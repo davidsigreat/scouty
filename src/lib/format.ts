@@ -1,0 +1,37 @@
+export function fmt(n: number | null | undefined, digits = 1): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  return n.toFixed(digits);
+}
+
+export function place(...parts: (string | null | undefined)[]): string {
+  return parts.filter(Boolean).join(", ");
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Jan 24" or "Jan 24 – 26, 2026" from ISO dates (YYYY-MM-DD), without timezone shifts. */
+export function dateRange(start: string, end: string, withYear = true): string {
+  const [sy, sm, sd] = start.slice(0, 10).split("-").map(Number);
+  const [ey, em, ed] = end.slice(0, 10).split("-").map(Number);
+  const s = `${MONTHS[sm - 1]} ${sd}`;
+  let out = s;
+  if (start.slice(0, 10) !== end.slice(0, 10)) {
+    out += sm === em && sy === ey ? `–${ed}` : ` – ${MONTHS[em - 1]} ${ed}`;
+  }
+  return withYear ? `${out}, ${ey}` : out;
+}
+
+export function monthLabel(isoDate: string): string {
+  const [y, m] = isoDate.slice(0, 10).split("-").map(Number);
+  return `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`;
+}
+
+export function isLive(start: string, end: string, today: string): boolean {
+  return start.slice(0, 10) <= today && today <= end.slice(0, 10);
+}
+
+/** TBA status strings contain <b> tags. */
+export const stripTags = (s: string) => s.replace(/<[^>]+>/g, "");
+
+/** "LeagueMeet" → "League Meet" */
+export const spaced = (s: string) => s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");

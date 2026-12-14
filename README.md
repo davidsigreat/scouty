@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Scouty
 
-## Getting Started
+FRC and FTC rankings, results and stats in one place. It's a free community project, built with Next.js and hosted on Vercel.
 
-First, run the development server:
+| Program | Source | Key needed |
+|---|---|---|
+| FRC | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
+| FRC EPA | [Statbotics](https://api.statbotics.io/docs) API v3 | none; optional, pages work without it |
+| FTC | [FTCScout](https://ftcscout.org/api) GraphQL + REST | none |
+
+Research notes and design decisions are in [docs/research.md](docs/research.md).
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then paste your TBA read key into it
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without a TBA key, the FTC pages still work. The FRC pages show a notice explaining how to add the key.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy to Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Push this repo to GitHub.
+2. In Vercel, choose **Add New → Project**, import the repo, and keep the default Next.js settings.
+3. Under **Settings → Environment Variables**, add `TBA_API_KEY` for Production and Preview.
+4. Deploy. Use the Hobby (free) plan: it's for non-commercial projects, and all of our data sources are non-commercial too.
 
-## Learn More
+## Pages
 
-To learn more about Next.js, take a look at the following resources:
+| Route | What |
+|---|---|
+| `/` | Events happening now and coming up, for both programs |
+| `/search?q=` | Team number (shows both programs), team name or event name |
+| `/frc/team/[number]?year=` | Team info, EPA, events with rank and result |
+| `/frc/event/[key]` | Rankings with OPR + EPA, matches. Refreshes every 60s while live |
+| `/frc/events?year=` | All events for a year, with a filter |
+| `/ftc/team/[number]?season=` | Team info, season npOPR and world rank, events, awards |
+| `/ftc/event/[season]/[code]` | Rankings with npOPR / auto / teleop OPR, matches, awards. Live refresh |
+| `/ftc/events?season=` | All events for a season, with a filter |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How data stays fresh
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+There's no database yet. Every upstream call in `src/lib/` is a `"use cache"` function with a `cacheLife` profile:
 
-## Deploy on Vercel
+- live data (matches, rankings, OPR): `minutes`, re-checked about once a minute
+- event lists, team lists: `hours`
+- team info, search index: `days`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Each function also sets a `cacheTag` (`frc-event:<key>`, `ftc-event:<season>:<code>`, `frc-team:<n>`, `ftc-team:<n>`), so a future webhook route (for example TBA webhooks) can call `revalidateTag()` to refresh a page immediately.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Live event pages also re-render in the browser every 60 seconds (`AutoRefresh`).
+
+## Attribution
+
+The footer links to FIRST, The Blue Alliance, FTCScout and Statbotics. Their terms ask for this, and none of the data may be used commercially.

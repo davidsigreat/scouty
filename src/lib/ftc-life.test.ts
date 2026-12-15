@@ -41,3 +41,13 @@ test("one live event among finished ones keeps the whole team fresh", () => {
 test("treats missing dates as live", () => {
   assert.equal(ftcLife([{ start: "", end: "" }], true, at("2026-12-20T00:00:00Z")).revalidate, 60);
 });
+
+test("keeps checking for late scores for weeks, then settles", () => {
+  const late = { ...event, noResults: true };
+  for (const t of ["2026-12-16T00:00:00Z", "2027-01-05T00:00:00Z"]) assert.equal(ftcLife([late], false, at(t)).expire, 6 * HOUR, t);
+  assert.equal(ftcLife([late], false, at("2027-01-07T00:00:00Z")).expire, 3 * DAY);
+  // Still fresh on the day, and never past the next event.
+  assert.equal(ftcLife([late], false, at("2026-12-13T12:00:00Z")).revalidate, 60);
+  const next = { start: "2026-12-18", end: "2026-12-18", noResults: true };
+  assert.ok(ftcLife([late, next], false, at("2026-12-16T20:00:00Z")).expire <= 4 * HOUR);
+});

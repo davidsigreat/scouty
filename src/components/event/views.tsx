@@ -58,7 +58,7 @@ export function QualsView({ ev }: { ev: NEvent }) {
       <MatchTable program={ev.program} matches={withHref(ev, list)} bonusLabels={ev.bonusLabels} empty="The qualification schedule hasn't been published yet." />
       {ev.preview && (
         <p className="mt-2 text-sm">
-          <Link href={`${ev.basePath}/preview`} className="text-sky-300 hover:underline">
+          <Link href={ev.basePath} className="text-sky-300 hover:underline">
             Preview: how these teams have done so far →
           </Link>
         </p>

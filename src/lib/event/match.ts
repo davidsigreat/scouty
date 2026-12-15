@@ -141,7 +141,9 @@ async function cachedFtcEventMatchesFull(season: number, code: string): Promise<
     }`,
     { s: season, c: code },
   );
-  cacheLife(data.eventByCode ? ftcLife([data.eventByCode], true, Date.now()) : LIVE_LIFE);
+  const ev = data.eventByCode;
+  const scored = ev?.matches.some((m) => m.scores) ?? false;
+  cacheLife(ev ? ftcLife([{ ...ev, noResults: !scored }], scored, Date.now()) : LIVE_LIFE);
   return data.eventByCode?.matches ?? null;
 }
 

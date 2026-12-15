@@ -7,16 +7,23 @@ import { loadPreview } from "@/lib/event/preview";
 import { topIn, type PreviewKey } from "@/lib/event/preview-rank";
 import type { NChart, NEvent } from "@/lib/event/types";
 import { fmt } from "@/lib/format";
+import { currentSeasons } from "@/lib/seasons";
 import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { EventChart } from "./EventChart";
+import { QualsView } from "./views";
 
-/** Before an event: its teams ranked by how they have done so far. */
+/** An event's main page: the preview until scores are in, then the results. */
+export function EventHome({ ev }: { ev: NEvent }) {
+  return ev.preview ? <PreviewView ev={ev} /> : <QualsView ev={ev} />;
+}
+
+/** Before an event's scores are in: its teams ranked by how they have done so far. */
 export function PreviewView({ ev }: { ev: NEvent }) {
   if (!ev.preview) {
     return (
       <Card title="Preview">
         <Empty>
-          {ev.matches.some((m) => m.redScore !== null) ? "Matches have started, so the preview is over." : "There's no preview for this event."}{" "}
+          {ev.matches.some((m) => m.redScore !== null) ? "Results are in, so the preview is over." : "There's no preview for this event."}{" "}
           <Link href={ev.basePath} className="text-sky-300 hover:underline">
             See the results
           </Link>
@@ -32,7 +39,7 @@ export function PreviewView({ ev }: { ev: NEvent }) {
 }
 
 async function Body({ ev }: { ev: NEvent }) {
-  const res = await attempt(loadPreview(ev));
+  const [res, { today }] = await Promise.all([attempt(loadPreview(ev)), currentSeasons()]);
   if (res.error) return <DataError error={res.error} />;
   const { rows, stat, season, lastSeason, failed } = res.data;
   const known = rows.filter((r) => r.v.total !== null).length;
@@ -70,13 +77,18 @@ async function Body({ ev }: { ev: NEvent }) {
   return (
     <div className="space-y-5">
       <div className="space-y-1 text-sm text-neutral-400">
+        {ev.end.slice(0, 10) < today && (
+          <p className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-neutral-200">
+            This event is over, but its scores haven&apos;t been posted yet. They can take a few days. Until then, here is how its teams are doing this season.
+          </p>
+        )}
         {lastSeason ? (
           <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">
             These are {season} numbers, because the {ev.seasonLabel} season hasn&apos;t started. The game changes every year, so treat them as a rough guide.
           </p>
         ) : (
           <p>
-            {stat === "EPA" ? `Each team's current ${season} EPA.` : `Each team's best OPR at any event so far in ${season}.`} This tab goes away once matches begin.
+            {stat === "EPA" ? `Each team's current ${season} EPA.` : `Each team's best OPR at any event so far in ${season}.`} This tab goes away once scores are in.
           </p>
         )}
         {known < rows.length && (

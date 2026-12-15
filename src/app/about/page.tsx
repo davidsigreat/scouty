@@ -64,8 +64,8 @@ export default function Page() {
           ads, and is a community project that isn&apos;t run by <i>FIRST</i>.
         </p>
         <p>
-          Press the star on a team&apos;s page to keep it on your home page under My Teams. Before an event starts, its Preview tab shows how
-          the teams going there have done so far.
+          Press the star on a team&apos;s page to keep it on your home page under My Teams. Until an event&apos;s scores are in, its Preview
+          tab shows how its teams have done so far this season.
         </p>
       </Section>
 

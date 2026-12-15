@@ -16,7 +16,11 @@ export function eventTabs(ev: NEvent): EventTab[] {
   return tabs.length ? ["about", ...tabs] : [];
 }
 
-/** Whether an event gets a preview: teams are known, it isn't over, and nobody has played. */
-export function hasPreview(ev: Pick<NEvent, "kind" | "teams" | "matches" | "end">, today: string): boolean {
-  return !ev.kind.noMatches && ev.teams.length > 0 && ev.end.slice(0, 10) >= today && !ev.matches.some((m) => m.redScore !== null);
+/**
+ * Whether an event gets a preview: teams are known and no scores are in. That includes events that
+ * are over, because FTC scores often arrive days later. Past seasons don't get one (`current` is
+ * false): the preview shows how teams are doing now.
+ */
+export function hasPreview(ev: Pick<NEvent, "kind" | "teams" | "matches">, current: boolean): boolean {
+  return current && !ev.kind.noMatches && ev.teams.length > 0 && !ev.matches.some((m) => m.redScore !== null);
 }

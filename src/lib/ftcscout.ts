@@ -173,7 +173,7 @@ export async function ftcTeam(number: number, season: number): Promise<FtcTeamDe
   );
   const team = data.teamByNumber;
   const now = new Date();
-  cacheLife(team ? ftcLife(team.events.map((e) => e.event), season < ftcSeasonFor(now), now.getTime()) : LIVE_LIFE);
+  cacheLife(team ? ftcLife(team.events.map((e) => ({ ...e.event, noResults: !e.stats })), season < ftcSeasonFor(now), now.getTime()) : LIVE_LIFE);
   return team;
 }
 

@@ -8,7 +8,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { ftcEvent, type FtcEventDetail, type FtcMatch } from "@/lib/ftcscout";
 import { place, spaced } from "@/lib/format";
 import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
-import { ftcSeasonLabel } from "@/lib/seasons";
+import { ftcSeasonFor, ftcSeasonLabel } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow } from "./types";
 
 function toMatch(m: FtcMatch, order: number, rpFields: string[]): NMatch {
@@ -133,7 +133,8 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
   cacheTag(`ftc-event:${season}:${code}`);
 
   const loaded = await ftcEvent(season, code);
-  cacheLife(loaded?.complete ? ftcLife([loaded.event], true, Date.now()) : LIVE_LIFE);
+  const scored = loaded?.event.matches.some((m) => m.scores) ?? false;
+  cacheLife(loaded?.complete ? ftcLife([{ ...loaded.event, noResults: !scored }], scored, Date.now()) : LIVE_LIFE);
   if (!loaded) return null;
   const ev = loaded.event;
 
@@ -219,7 +220,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     awards: awards(ev),
     notes: [],
   };
-  return { ...result, preview: hasPreview(result, new Date().toISOString().slice(0, 10)) };
+  return { ...result, preview: hasPreview(result, season >= ftcSeasonFor(new Date())) };
 }
 
 export function loadFtcEvent(season: number, code: string): Promise<NEvent | null> {

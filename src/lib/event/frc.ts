@@ -229,7 +229,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     awards: nAwards,
     notes,
   };
-  return { ...result, preview: hasPreview(result, today) };
+  return { ...result, preview: hasPreview(result, ev.year >= Number(today.slice(0, 4))) };
 }
 
 /** The key check happens outside the cache so the "add a TBA key" notice survives production builds. */

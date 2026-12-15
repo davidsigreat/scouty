@@ -91,7 +91,7 @@ export type NEvent = {
   end: string;
   location: string;
   live: boolean;
-  /** The team list is out and no match has been played yet, so a preview makes sense. */
+  /** The team list is out and no scores are in yet, so a preview makes sense. Can be true after the event. */
   preview: boolean;
   streams: NLink[];
   external: NLink[];

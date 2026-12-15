@@ -95,7 +95,7 @@ async function TeamContent({ params, searchParams }: Props) {
       <Card title={`Season ${ftcSeasonLabel(season)} — Record and best OPR (non-penalty)`} action={<Link href="/about#opr" className="text-xs text-sky-300 hover:underline">What is OPR?</Link>}>
         {qs ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Suspense fallback={<RecordStat record={null} />}>
+            <Suspense fallback={<RecordStat record={null} loading />}>
               <SeasonRecord team={number} season={season} />
             </Suspense>
             <Stat label="Total npOPR" value={<Tinted tier={tierOfRank(qs.tot.rank, qs.count)}>{fmt(qs.tot.value)}</Tinted>} sub={`#${qs.tot.rank} of ${qs.count} worldwide`} />

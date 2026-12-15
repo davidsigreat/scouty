@@ -3,6 +3,7 @@ import { TeamAvatar } from "@/components/TeamAvatar";
 import { Card, Empty, TeamLink } from "@/components/ui";
 import type { Cell, MatchDetail } from "@/lib/event/match";
 import type { NEvent } from "@/lib/event/types";
+import type { TeamId } from "@/lib/team-id";
 
 const showCell = (v: Cell) => (v === null ? "–" : v === true ? "✓" : v === false ? "✗" : String(v));
 
@@ -11,11 +12,13 @@ function Alliance({
   color,
   side,
   won,
+  surrogates,
 }: {
   ev: NEvent;
   color: "red" | "blue";
   side: MatchDetail["red"];
   won: boolean;
+  surrogates: TeamId[];
 }) {
   const names = new Map(ev.teams.map((t) => [t.number, t.name]));
   const tone = color === "red" ? "border-red-500/40 bg-red-500/10" : "border-sky-500/40 bg-sky-500/10";
@@ -33,6 +36,7 @@ function Alliance({
             <TeamAvatar program={ev.program} number={t} size={28} />
             <TeamLink program={ev.program} number={t} className="font-semibold text-neutral-50" />
             <span className="text-neutral-300">{names.get(t)}</span>
+            {surrogates.includes(t) && <span className="text-xs text-amber-300">Surrogate</span>}
           </li>
         ))}
       </ul>
@@ -45,6 +49,7 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
   const idx = ev.matches.findIndex((x) => x.slug === slug);
   const prev = idx > 0 ? ev.matches[idx - 1] : null;
   const next = idx >= 0 && idx < ev.matches.length - 1 ? ev.matches[idx + 1] : null;
+  const surrogates = ev.matches[idx]?.surrogates ?? [];
   const href = (s: string) => `${ev.basePath}/matches/${s}`;
 
   // Bold the higher number in each breakdown row.
@@ -82,9 +87,12 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Alliance ev={ev} color="red" side={m.red} won={m.winner === "red"} />
-        <Alliance ev={ev} color="blue" side={m.blue} won={m.winner === "blue"} />
+        <Alliance ev={ev} color="red" side={m.red} won={m.winner === "red"} surrogates={surrogates} />
+        <Alliance ev={ev} color="blue" side={m.blue} won={m.winner === "blue"} surrogates={surrogates} />
       </div>
+      {surrogates.length > 0 && (
+        <p className="text-xs text-neutral-400">This match doesn&apos;t count toward a surrogate team&apos;s ranking.</p>
+      )}
       {m.winner === "tie" && <p className="text-center text-sm text-neutral-400">Tie</p>}
 
       {m.prediction && (

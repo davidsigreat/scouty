@@ -1,6 +1,7 @@
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SurrogateMark, SurrogateNote } from "./Surrogate";
 import { Empty, type Program } from "./ui";
 
 export type MatchRow = {
@@ -12,6 +13,7 @@ export type MatchRow = {
   group?: string;
   red: TeamId[];
   blue: TeamId[];
+  surrogates?: TeamId[];
   redScore: number | null;
   blueScore: number | null;
   /** Bonus ranking points earned, in `bonusLabels` order. */
@@ -65,6 +67,7 @@ export function MatchTable({
       <table className="w-full min-w-max border-separate border-spacing-y-0.5 text-sm">
         <tbody>{rows}</tbody>
       </table>
+      {matches.some((m) => m.surrogates?.length) && <SurrogateNote />}
     </div>
   );
 }
@@ -80,13 +83,15 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
     <td className={`px-2 py-1 ${won ? TONE[color].won : TONE[color].lost} ${color === "red" ? "rounded-l-md" : "rounded-r-md"}`}>
       <div className="flex justify-around gap-3 tabular-nums">
         {teams.map((n) => (
-          <Link
-            key={n}
-            href={`/${program}/team/${teamNumberOf(n)}`}
-            className={`hover:underline ${n === highlight ? "font-bold underline underline-offset-2" : won ? "font-semibold" : ""}`}
-          >
-            {n}
-          </Link>
+          <span key={n} className="whitespace-nowrap">
+            <Link
+              href={`/${program}/team/${teamNumberOf(n)}`}
+              className={`hover:underline ${n === highlight ? "font-bold underline underline-offset-2" : won ? "font-semibold" : ""}`}
+            >
+              {n}
+            </Link>
+            {m.surrogates?.includes(n) && <SurrogateMark />}
+          </span>
         ))}
       </div>
     </td>

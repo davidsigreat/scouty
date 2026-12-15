@@ -52,10 +52,10 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 }
 
 /** A season's wins, losses and ties. Full width on phones, where the stats sit two to a row. */
-export function RecordStat({ record }: { record: WLT | null }) {
+export function RecordStat({ record, loading = false }: { record: WLT | null; loading?: boolean }) {
   return (
     <div className="col-span-full sm:col-span-1">
-      <Stat label="Record (W-L-T)" value={record ? wltText(record) : "–"} sub={record ? winShare(record) : undefined} />
+      <Stat label="Record (W-L-T)" value={record ? wltText(record) : loading ? "…" : "–"} sub={record ? winShare(record) : undefined} />
     </div>
   );
 }

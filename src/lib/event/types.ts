@@ -31,6 +31,8 @@ export type NMatch = {
   finalsLevel: boolean;
   red: TeamId[];
   blue: TeamId[];
+  /** Teams playing an extra match that doesn't count toward their ranking. */
+  surrogates: TeamId[];
   redScore: number | null;
   blueScore: number | null;
   /** Bonus ranking points earned, in the order of NEvent.bonusLabels (quals only). */

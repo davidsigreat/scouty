@@ -71,7 +71,7 @@ export type FtcMatch = {
   hasBeenPlayed: boolean;
   scheduledStartTime: string | null;
   scores: { red: FtcAllianceScore; blue: FtcAllianceScore } | null;
-  teams: { teamNumber: number; alliance: "Red" | "Blue"; station: string; allianceRole: string }[];
+  teams: { teamNumber: number; alliance: "Red" | "Blue"; station: string; allianceRole: string; surrogate: boolean }[];
 };
 
 export type FtcEventDetail = {
@@ -188,7 +188,7 @@ export async function ftcEvent(season: number, code: string): Promise<FtcEventDe
         matches {
           id matchNum description tournamentLevel series hasBeenPlayed scheduledStartTime
           scores { ${scoresFragment(season, rpFields)} }
-          teams { teamNumber alliance station allianceRole }
+          teams { teamNumber alliance station allianceRole surrogate }
         }
         awards { type placement teamNumber personName }
       }

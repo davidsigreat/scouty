@@ -18,7 +18,8 @@ export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; 
   const won = awards.some((a) => /winner|winning alliance/i.test(a) && !/finalist/i.test(a));
   const finalist = !won && awards.some((a) => /finalist/i.test(a));
 
-  // Record over every played match (qualifications and playoffs).
+  // Record over every played match (qualifications and playoffs). Surrogate matches count, like
+  // in the season record, but not in the "quals" record, which is the official one.
   let w = 0, l = 0, t = 0;
   for (const m of mine) {
     if (m.redScore === null || m.blueScore === null) continue;

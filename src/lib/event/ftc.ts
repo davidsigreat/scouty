@@ -23,6 +23,7 @@ function toMatch(m: FtcMatch, order: number, rpFields: string[]): NMatch {
     order,
     red: side("Red"),
     blue: side("Blue"),
+    surrogates: m.teams.filter((t) => t.surrogate).map((t) => t.teamNumber),
     redScore: s?.red.totalPoints ?? null,
     blueScore: s?.blue.totalPoints ?? null,
     redParts: s ? { auto: s.red.autoPoints, teleop: s.red.dcPoints } : null,

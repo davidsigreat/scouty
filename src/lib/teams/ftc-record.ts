@@ -13,13 +13,15 @@ type RawTeam = {
   matches: {
     eventCode: string;
     alliance: string;
+    surrogate: boolean;
     match: { tournamentLevel: string; hasBeenPlayed: boolean; scores: { red?: Score; blue?: Score } | null };
   }[];
 };
 
 /**
- * Qualification results come from each event's standings, which already handle surrogate matches and
- * disqualifications. Those leave out playoffs, so playoff matches are counted from their scores.
+ * Qualification results come from each event's standings, which already handle disqualifications.
+ * Those leave out playoffs and surrogate matches, so both are counted from their scores. (FRC's
+ * records, from Statbotics, count surrogate matches too.)
  */
 function countRecord(t: RawTeam): WLT | null {
   const official = new Set(t.events.filter((e) => !UNOFFICIAL.has(e.event.type)).map((e) => e.eventCode));
@@ -30,9 +32,9 @@ function countRecord(t: RawTeam): WLT | null {
     r.losses += e.stats?.losses ?? 0;
     r.ties += e.stats?.ties ?? 0;
   }
-  for (const { eventCode, alliance, match: m } of t.matches) {
+  for (const { eventCode, alliance, surrogate, match: m } of t.matches) {
     const { red, blue } = m.scores ?? {};
-    if (!official.has(eventCode) || m.tournamentLevel === "Quals" || !m.hasBeenPlayed || !red || !blue) continue;
+    if (!official.has(eventCode) || (m.tournamentLevel === "Quals" && !surrogate) || !m.hasBeenPlayed || !red || !blue) continue;
     const diff = (red.totalPoints - blue.totalPoints) * (alliance === "Red" ? 1 : -1);
     if (diff > 0) r.wins++;
     else if (diff < 0) r.losses++;
@@ -61,7 +63,7 @@ async function batchedTeam(team: number, season: number): Promise<RawTeam | null
           (n) => `t${n}: teamByNumber(number: ${n}) {
             events(season: $s) { eventCode event { type } stats { ... on TeamEventStats${type} { wins losses ties } } }
             matches(season: $s) {
-              eventCode alliance
+              eventCode alliance surrogate
               match { tournamentLevel hasBeenPlayed scores { ... on MatchScores${type} { red { totalPoints } blue { totalPoints } } } }
             }
           }`,

@@ -98,6 +98,11 @@ export default function Page() {
           year&apos;s game.
         </p>
         <p>
+          Sometimes the schedule needs a team to play one extra match so every match is full. That team is a{" "}
+          <strong className="text-neutral-100">surrogate</strong>, marked with a small <span className="font-bold text-amber-300">S</span> in
+          results. The match counts as usual for the other teams, but not toward the surrogate&apos;s own ranking. It does count in the season records shown on Scouty.
+        </p>
+        <p>
           Then the top teams choose partners, and those alliances stay together for the <strong className="text-neutral-100">playoffs</strong>{" "}
           until one wins the event.
         </p>
@@ -136,8 +141,7 @@ export default function Page() {
       <Section id="epa" title="EPA: Expected Points Added">
         <p>
           EPA also estimates <strong className="text-neutral-100">how many points a team adds to its alliance&apos;s score</strong>, but it
-          follows the team through the whole season. It was created by <Ext href={STATBOTICS_SITE}>Statbotics</Ext> and is only available for
-          FRC.
+          follows the team through the whole season. It was created by <Ext href={STATBOTICS_SITE}>Statbotics</Ext> for FRC, and Scouty only shows it for FRC teams.
         </p>
         <p>
           Each team starts the season with an estimate based on its past years. Before a match, EPA predicts the score. Afterwards, teams that

@@ -32,6 +32,7 @@ function toMatch(m: TbaEventMatches["matches"][number], order: number, year: num
     order,
     red: m.alliances.red.team_keys.map(teamIdFromKey),
     blue: m.alliances.blue.team_keys.map(teamIdFromKey),
+    surrogates: [...(m.alliances.red.surrogate_team_keys ?? []), ...(m.alliances.blue.surrogate_team_keys ?? [])].map(teamIdFromKey),
     redScore: score(m.alliances.red.score),
     blueScore: score(m.alliances.blue.score),
   };

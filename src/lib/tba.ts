@@ -76,8 +76,8 @@ export type TbaMatch = {
   set_number: number;
   match_number: number;
   alliances: {
-    red: { score: number; team_keys: string[] };
-    blue: { score: number; team_keys: string[] };
+    red: { score: number; team_keys: string[]; surrogate_team_keys?: string[] };
+    blue: { score: number; team_keys: string[]; surrogate_team_keys?: string[] };
   };
   winning_alliance: "red" | "blue" | "";
   event_key: string;

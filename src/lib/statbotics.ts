@@ -3,11 +3,16 @@ import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson } from "./http";
 
 /**
- * Statbotics (https://www.statbotics.io) — FRC EPA ratings, no key.
+ * Statbotics — FRC EPA ratings, no key.
+ *
+ * statbotics.io itself is paused (HTTP 402) and its public /v3 API returns 500s, so by default we use
+ * the community mirror at statbotics.popcornpenguins.com (a fork of the same code, same API).
+ * Set STATBOTICS_API_URL to switch back (e.g. "https://api.statbotics.io/v3") once it recovers.
+ *
  * The API publishes no response schemas, so every field is read defensively,
  * and failures return null: Statbotics is optional, pages must work without it.
  */
-const BASE = "https://api.statbotics.io/v3";
+export const STATBOTICS_API = (process.env.STATBOTICS_API_URL || "https://api-statbotics.popcornpenguins.com/v3").replace(/\/+$/, "");
 
 export type Epa = {
   total: number | null;
@@ -45,23 +50,23 @@ function parseEpa(raw: unknown): Epa | null {
   };
 }
 
-const TIMEOUT_MS = 2500;
+const TIMEOUT_MS = 4000;
 
 // Cached functions throw on failure, so errors are never cached: once Statbotics recovers, the next
 // request picks the data up. The exported wrappers turn failures into "no data".
 async function cachedTeamYear(team: number, year: number): Promise<Epa | null> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   cacheTag(`frc-team:${team}`);
-  return parseEpa(await fetchJson<Raw>("Statbotics", `${BASE}/team_year/${team}/${year}`, {}, TIMEOUT_MS));
+  return parseEpa(await fetchJson<Raw>("Statbotics", `${STATBOTICS_API}/team_year/${team}/${year}`, {}, TIMEOUT_MS));
 }
 
 async function cachedEventEpas(eventKey: string): Promise<Record<number, Epa>> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag(`frc-event:${eventKey}`);
   const rows =
-    (await fetchJson<Raw[]>("Statbotics", `${BASE}/team_events?event=${eventKey}&limit=100`, {}, TIMEOUT_MS)) ?? [];
+    (await fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/team_events?event=${eventKey}&limit=100`, {}, TIMEOUT_MS)) ?? [];
   const out: Record<number, Epa> = {};
   for (const r of rows) {
     const team = num(get(r, "team"));
@@ -85,5 +90,27 @@ export async function sbEventEpas(eventKey: string): Promise<Record<number, Epa>
     return await cachedEventEpas(eventKey);
   } catch {
     return {};
+  }
+}
+
+export type MatchPrediction = { redWinProb: number; redScore: number | null; blueScore: number | null };
+
+async function cachedMatchPred(matchKey: string): Promise<MatchPrediction | null> {
+  "use cache: remote";
+  cacheLife("hours");
+  cacheTag(`frc-event:${matchKey.split("_")[0]}`);
+  const raw = await fetchJson<Raw>("Statbotics", `${STATBOTICS_API}/match/${matchKey}`, {}, TIMEOUT_MS);
+  const p = get(raw, "pred");
+  const prob = num(get(p, "red_win_prob"));
+  if (prob === null) return null;
+  return { redWinProb: prob, redScore: num(get(p, "red_score")), blueScore: num(get(p, "blue_score")) };
+}
+
+/** Statbotics' pre-match prediction (win probability, scores), or null if unavailable. */
+export async function sbMatchPrediction(matchKey: string): Promise<MatchPrediction | null> {
+  try {
+    return await cachedMatchPred(matchKey);
+  } catch {
+    return null;
   }
 }

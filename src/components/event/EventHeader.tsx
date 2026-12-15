@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import { EventTypeBadge } from "@/components/EventTypeBadge";
+import { LiveBadge, ProgramBadge } from "@/components/ui";
+import { dateRange } from "@/lib/format";
+import type { NEvent } from "@/lib/event/types";
+import { EventTabs } from "./EventTabs";
+
+export function EventHeader({ ev }: { ev: NEvent }) {
+  return (
+    <header className="space-y-3">
+      <div>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
+          <ProgramBadge program={ev.program} />
+          <Link href={ev.seasonHref} className="hover:underline">
+            {ev.seasonLabel}
+          </Link>
+          <EventTypeBadge kind={ev.kind} full />
+          {ev.week && <span>· {ev.week}</span>}
+          {ev.live && <LiveBadge />}
+        </div>
+        <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{ev.name}</h1>
+        <p className="text-neutral-400">
+          {dateRange(ev.start, ev.end)}
+          {ev.location && ` · ${ev.location}`}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          {ev.streams.map((s) => (
+            <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="text-sky-300 hover:underline">
+              Watch on {s.label} ↗
+            </a>
+          ))}
+          {ev.external.map((l) => (
+            <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
+              {l.label} ↗
+            </a>
+          ))}
+          {ev.live && <AutoRefresh seconds={60} />}
+        </div>
+      </div>
+      <EventTabs basePath={ev.basePath} />
+    </header>
+  );
+}

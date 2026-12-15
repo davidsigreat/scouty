@@ -1,0 +1,70 @@
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import type { Metadata } from "next";
+import { attempt, DataError, Skeleton } from "@/components/ui";
+import type { NEvent } from "@/lib/event/types";
+import { EventHeader } from "./EventHeader";
+
+/**
+ * Factories for the event layout and its tab pages. Every tab loads the same cached `NEvent`
+ * (one upstream fetch per event, shared by all tabs), so switching tabs is cheap.
+ *
+ * `resolve` turns route params into an event; it returns null for invalid params (never calls
+ * notFound itself, because `attempt` would swallow that).
+ */
+type Resolve<P> = (params: P) => Promise<NEvent | null>;
+type View = (props: { ev: NEvent }) => ReactNode;
+
+export function eventMetadata<P>(resolve: Resolve<P>, fallback: (p: P) => string) {
+  return async function generateMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
+    const p = await params;
+    const res = await attempt(resolve(p));
+    return { title: res.data?.name ?? fallback(p) };
+  };
+}
+
+export function eventLayout<P>(resolve: Resolve<P>) {
+  async function Header({ params }: { params: Promise<P> }) {
+    const res = await attempt(params.then(resolve));
+    if (res.error) return null; // the tab page shows the error
+    if (!res.data) notFound();
+    return <EventHeader ev={res.data} />;
+  }
+  return function EventLayout({ children, params }: { children: ReactNode; params: Promise<P> }) {
+    return (
+      <div className="space-y-5">
+        <Suspense fallback={<HeaderSkeleton />}>
+          <Header params={params} />
+        </Suspense>
+        {children}
+      </div>
+    );
+  };
+}
+
+export function eventPage<P>(resolve: Resolve<P>, View: View) {
+  async function Body({ params }: { params: Promise<P> }) {
+    const res = await attempt(params.then(resolve));
+    if (res.error) return <DataError error={res.error} />;
+    if (!res.data) notFound();
+    return <View ev={res.data} />;
+  }
+  return function EventTabPage({ params }: { params: Promise<P> }) {
+    return (
+      <Suspense fallback={<Skeleton lines={10} />}>
+        <Body params={params} />
+      </Suspense>
+    );
+  };
+}
+
+function HeaderSkeleton() {
+  return (
+    <div className="animate-pulse space-y-2">
+      <div className="h-4 w-40 rounded bg-white/10" />
+      <div className="h-8 w-2/3 rounded bg-white/10" />
+      <div className="h-4 w-1/2 rounded bg-white/5" />
+      <div className="h-9 rounded bg-white/5" />
+    </div>
+  );
+}

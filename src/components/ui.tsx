@@ -1,3 +1,4 @@
+import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MissingTbaKeyError } from "@/lib/tba";
@@ -84,12 +85,12 @@ export function TeamLink({
   className = "text-sky-300",
 }: {
   program: Program;
-  number: number;
+  number: TeamId;
   children?: ReactNode;
   className?: string;
 }) {
   return (
-    <Link href={`/${program}/team/${number}`} className={`${className} hover:underline`}>
+    <Link href={`/${program}/team/${teamNumberOf(number)}`} className={`${className} hover:underline`}>
       {children ?? number}
     </Link>
   );

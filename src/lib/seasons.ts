@@ -11,7 +11,7 @@ export function frcSeasonFor(date: Date): number {
 }
 
 export async function currentSeasons() {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const now = new Date();
   return { frc: frcSeasonFor(now), ftc: ftcSeasonFor(now), today: now.toISOString().slice(0, 10) };

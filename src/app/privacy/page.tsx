@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { CONTACT_EMAIL } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Privacy & contact",
+  description: "What Scouty stores, which services it uses, and how to ask for a correction or removal.",
+};
+
+const link = "text-sky-300 hover:underline";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-lg font-semibold text-neutral-100">{title}</h2>
+      <div className="mt-1 space-y-2">{children}</div>
+    </section>
+  );
+}
+
+const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className={link}>
+    {children}
+  </a>
+);
+
+export default function Page() {
+  return (
+    <article className="mx-auto max-w-2xl space-y-6 text-neutral-300">
+      <header>
+        <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">Privacy &amp; contact</h1>
+        <p className="mt-1 text-sm text-neutral-500">Last updated December 14, 2026</p>
+      </header>
+
+      <Section title="The short version">
+        <p>Scouty has no accounts, ads or analytics, and sets no cookies of its own. It doesn&apos;t ask for or sell personal information.</p>
+      </Section>
+
+      <Section title="What's stored in your browser">
+        <p>
+          If you choose which columns to show in a team list, that choice is saved in your browser so it&apos;s there next time. It stays on
+          your device, and clearing your browser&apos;s site data removes it.
+        </p>
+      </Section>
+
+      <Section title="Services that see your visit">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <b>Vercel</b> hosts Scouty. Like any web host, it processes technical details such as your IP address, browser type and the pages
+            requested. See <Ext href="https://vercel.com/legal/privacy-policy">Vercel&apos;s privacy policy</Ext>.
+          </li>
+          <li>
+            <b>YouTube</b> videos are embedded on some match pages, using YouTube&apos;s privacy-enhanced mode. Your browser contacts YouTube
+            when one of those pages loads. See <Ext href="https://policies.google.com/privacy">Google&apos;s privacy policy</Ext>.
+          </li>
+          <li>
+            <b>FTCScout</b> hosts the FTC team logos, so your browser loads them from its servers. See{" "}
+            <Ext href="https://ftcscout.org/privacy">FTCScout&apos;s privacy policy</Ext>.
+          </li>
+        </ul>
+        <p>
+          If you search for something, the words you type may be sent from our server to FTCScout to find matching teams, without your IP
+          address.
+        </p>
+      </Section>
+
+      <Section title="Names of people">
+        <p>
+          Scouty is about teams. Event and award data comes from public sources, and some awards go to individuals. We show names only for
+          mentor and volunteer awards. For student awards, such as the <i>FIRST</i> Leadership Award and Dean&apos;s List, we show only the
+          team.
+        </p>
+      </Section>
+
+      <Section title="Corrections, removals and questions">
+        {CONTACT_EMAIL ? (
+          <p>
+            Email{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
+              {CONTACT_EMAIL}
+            </a>
+            . If your name, your child&apos;s name or a team&apos;s logo appears here and you&apos;d like it removed, include a link to the
+            page.
+          </p>
+        ) : (
+          <p>A contact address hasn&apos;t been set up yet.</p>
+        )}
+        <p>
+          Scores and team details come from <Ext href="https://www.thebluealliance.com">The Blue Alliance</Ext>,{" "}
+          <Ext href="https://ftcscout.org">FTCScout</Ext> and Statbotics. If a result is wrong there too, it needs to be corrected at the
+          source.
+        </p>
+      </Section>
+    </article>
+  );
+}

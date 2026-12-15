@@ -2,18 +2,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { SearchBox } from "@/components/SearchBox";
+import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, type DataErr } from "@/components/ui";
 import { ftcEvents } from "@/lib/ftcscout";
 import { tbaEvents } from "@/lib/tba";
 import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
-import { dateRange, place, spaced } from "@/lib/format";
+import { frcEventKind, ftcEventKind, type EventKind } from "@/lib/events/kind";
+import { dateRange, place } from "@/lib/format";
 
 const NON_COMPETITION = new Set(["Kickoff", "VolunteerSignup", "DemoExhibition", "Workshop"]);
 
-type Row = { href: string; name: string; start: string; end: string; where: string; tag?: string };
+type Row = { href: string; name: string; start: string; end: string; where: string; kind: EventKind };
 
 async function homeData() {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const { frc, ftc, today } = await currentSeasons();
 
@@ -31,7 +33,7 @@ async function homeData() {
       start: e.start,
       end: e.end,
       where: place(e.city, e.state, e.country),
-      tag: spaced(e.type),
+      kind: ftcEventKind(e.type, e.name),
     }));
 
   const frcRes = await attempt(tbaEvents(frc));
@@ -41,6 +43,7 @@ async function homeData() {
     start: e.start_date,
     end: e.end_date,
     where: place(e.city, e.state_prov, e.country),
+    kind: frcEventKind(e.event_type),
   }));
 
   return {
@@ -54,14 +57,15 @@ function EventList({ rows, live }: { rows: Row[]; live?: boolean }) {
   return (
     <ul className="divide-y divide-white/5">
       {rows.map((r) => (
-        <li key={r.href} className="flex items-center justify-between gap-3 py-2">
-          <div className="min-w-0">
+        <li key={r.href} className="flex items-center gap-3 py-2">
+          <EventTypeBadge kind={r.kind} />
+          <div className="min-w-0 flex-1">
             <Link href={r.href} className="block truncate font-medium text-neutral-100 hover:text-sky-300">
               {r.name}
             </Link>
             <div className="truncate text-xs text-neutral-500">
               {r.where}
-              {r.tag ? ` · ${r.tag}` : ""}
+              {` · ${r.kind.label}`}
             </div>
           </div>
           <div className="shrink-0 text-right text-xs text-neutral-400">

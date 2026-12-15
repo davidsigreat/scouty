@@ -2,9 +2,27 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, Stat, Table, Td, Th } from "@/components/ui";
-import { tbaTeam, tbaTeamEvents, tbaTeamEventStatuses, tbaTeamYears } from "@/lib/tba";
+import { TeamEventCard } from "@/components/event/TeamEventCard";
+import {
+  attempt,
+  Card,
+  DataError,
+  Empty,
+  LiveBadge,
+  ProgramBadge,
+  Skeleton,
+  Stat,
+} from "@/components/ui";
+import { loadFrcEvent } from "@/lib/event/frc";
+import {
+  tbaTeam,
+  tbaTeamAvatar,
+  tbaTeamEvents,
+  tbaTeamEventStatuses,
+  tbaTeamYears,
+} from "@/lib/tba";
 import { sbTeamYear } from "@/lib/statbotics";
+import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import { dateRange, fmt, isLive, place, stripTags } from "@/lib/format";
 import { currentSeasons } from "@/lib/seasons";
 
@@ -28,43 +46,79 @@ async function TeamContent({ params, searchParams }: Props) {
   const team = teamRes.data;
   if (!team) notFound();
 
-  const years = ((await attempt(tbaTeamYears(number))).data ?? []).sort((a, b) => b - a);
+  const years = ((await attempt(tbaTeamYears(number))).data ?? []).sort(
+    (a, b) => b - a,
+  );
   const year = Number(sp.year) || years.find((y) => y <= current) || current;
 
-  const [eventsRes, statusesRes] = await Promise.all([
+  const [eventsRes, statusesRes, avatarRes] = await Promise.all([
     attempt(tbaTeamEvents(number, year)),
     attempt(tbaTeamEventStatuses(number, year)),
+    attempt(tbaTeamAvatar(number, year)),
   ]);
-  const events = [...(eventsRes.data ?? [])].sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const avatar = avatarRes.data ?? null;
+  const events = [...(eventsRes.data ?? [])].sort((a, b) =>
+    a.start_date.localeCompare(b.start_date),
+  );
   const statuses = statusesRes.data ?? {};
 
   return (
     <div className="space-y-5">
-      <header>
-        <div className="flex items-center gap-2 text-sm text-neutral-400">
-          <ProgramBadge program="frc" /> Team {team.team_number}
-        </div>
-        <h1 className="text-2xl font-bold sm:text-3xl">{team.nickname}</h1>
-        <p className="text-neutral-400">
-          {place(team.city, team.state_prov, team.country)}
-          {team.rookie_year ? ` · Rookie ${team.rookie_year}` : ""}
-        </p>
-        {team.school_name && <p className="text-sm text-neutral-500">{team.school_name}</p>}
-        <div className="mt-1 flex gap-3 text-sm">
-          {team.website && (
-            <a href={team.website} target="_blank" rel="noreferrer" className="text-sky-300 hover:underline">
-              Website ↗
-            </a>
+      <header className="flex items-start gap-4">
+        {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 40×40 FIRST avatar, inlined as a data URL
+          <img
+            src={avatar}
+            alt=""
+            width={56}
+            height={56}
+            className="rounded-lg bg-[#0066b3] p-1 [image-rendering:pixelated]"
+          />
+        ) : (
+          <span title="No team logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-medium text-neutral-400">
+            n/a
+          </span>
+        )}
+        <div>
+          <div className="flex items-center gap-2 text-sm text-neutral-400">
+            <ProgramBadge program="frc" /> Team {team.team_number}
+          </div>
+          <h1 className="text-2xl font-bold sm:text-3xl">{team.nickname}</h1>
+          <p className="text-neutral-400">
+            {place(team.city, team.state_prov, team.country)}
+            {team.rookie_year ? ` · Rookie ${team.rookie_year}` : ""}
+          </p>
+          {team.school_name && (
+            <p className="text-sm text-neutral-500">{team.school_name}</p>
           )}
-          <a href={`https://www.thebluealliance.com/team/${number}/${year}`} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
-            TBA ↗
-          </a>
-          <a href={`https://www.statbotics.io/team/${number}`} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
-            Statbotics ↗
-          </a>
-          <Link href={`/ftc/team/${number}`} className="text-neutral-400 hover:underline">
-            FTC {number} →
-          </Link>
+          <div className="mt-1 flex gap-3 text-sm">
+            {team.website && (
+              <a
+                href={team.website}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sky-300 hover:underline"
+              >
+                Website ↗
+              </a>
+            )}
+            <a
+              href={`https://www.thebluealliance.com/team/${number}/${year}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-neutral-400 hover:underline"
+            >
+              TBA ↗
+            </a>
+            <a
+              href={`${STATBOTICS_SITE}/team/${number}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-neutral-400 hover:underline"
+            >
+              Statbotics ↗
+            </a>
+          </div>
         </div>
       </header>
 
@@ -75,7 +129,9 @@ async function TeamContent({ params, searchParams }: Props) {
               key={y}
               href={`/frc/team/${number}?year=${y}`}
               className={`rounded-md px-2.5 py-1 text-sm ${
-                y === year ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"
+                y === year
+                  ? "bg-sky-500/20 text-sky-200"
+                  : "bg-white/5 text-neutral-300 hover:bg-white/10"
               }`}
             >
               {y}
@@ -84,54 +140,98 @@ async function TeamContent({ params, searchParams }: Props) {
         </nav>
       )}
 
-      <Suspense fallback={<Card title={`${year} — EPA (Statbotics)`}><Skeleton lines={2} /></Card>}>
+      <Suspense
+        fallback={
+          <Card title={`${year} — EPA (Statbotics)`}>
+            <Skeleton lines={2} />
+          </Card>
+        }
+      >
         <EpaCard number={number} year={year} />
       </Suspense>
 
-      <Card title="Events">
-        {eventsRes.error ? (
-          <DataError error={eventsRes.error} />
-        ) : events.length ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Event</Th>
-                <Th>Date</Th>
-                <Th right>Rank</Th>
-                <Th right>W-L-T</Th>
-                <Th>Result</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((e) => {
-                const st = statuses[e.key];
-                const r = st?.qual?.ranking;
-                return (
-                  <tr key={e.key} className="hover:bg-white/[0.03]">
-                    <Td>
-                      <Link href={`/frc/event/${e.key}`} className="text-sky-300 hover:underline">
-                        {e.name}
-                      </Link>{" "}
-                      {isLive(e.start_date, e.end_date, today) && <LiveBadge />}
-                    </Td>
-                    <Td className="text-neutral-400">{dateRange(e.start_date, e.end_date)}</Td>
-                    <Td right className="font-semibold">
-                      {r ? `${r.rank}/${st?.qual?.num_teams}` : "—"}
-                    </Td>
-                    <Td right>{r?.record ? `${r.record.wins}-${r.record.losses}-${r.record.ties}` : "—"}</Td>
-                    <Td className="max-w-md whitespace-normal text-xs text-neutral-400">
-                      {st?.overall_status_str ? stripTags(st.overall_status_str) : ""}
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        ) : (
+      {eventsRes.error ? (
+        <DataError error={eventsRes.error} />
+      ) : events.length ? (
+        <div className="space-y-4">
+          {events.map((e) => (
+            <Suspense
+              key={e.key}
+              fallback={<EventCardSkeleton name={e.name} />}
+            >
+              <FrcTeamEvent
+                eventKey={e.key}
+                name={e.name}
+                team={number}
+                status={statuses[e.key]?.overall_status_str}
+                today={today}
+                start={e.start_date}
+                end={e.end_date}
+              />
+            </Suspense>
+          ))}
+        </div>
+      ) : (
+        <Card title="Events">
           <Empty>No events in {year}.</Empty>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
+  );
+}
+
+function EventCardSkeleton({ name }: { name: string }) {
+  return (
+    <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+      <p className="mb-3 font-bold text-neutral-300">{name}</p>
+      <Skeleton lines={4} />
+    </section>
+  );
+}
+
+async function FrcTeamEvent({
+  eventKey,
+  name,
+  team,
+  status,
+  today,
+  start,
+  end,
+}: {
+  eventKey: string;
+  name: string;
+  team: number;
+  status?: string | null;
+  today: string;
+  start: string;
+  end: string;
+}) {
+  const res = await attempt(loadFrcEvent(eventKey));
+  if (!res.data) {
+    return (
+      <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm">
+        <Link
+          href={`/frc/event/${eventKey}`}
+          className="font-bold text-sky-300 hover:underline"
+        >
+          {name}
+        </Link>{" "}
+        {isLive(start, end, today) && <LiveBadge />}
+        <p className="text-neutral-400">{dateRange(start, end)}</p>
+        {res.error && (
+          <p className="mt-1 text-neutral-500">
+            Couldn&apos;t load this event&apos;s matches.
+          </p>
+        )}
+      </section>
+    );
+  }
+  return (
+    <TeamEventCard
+      ev={res.data}
+      team={team}
+      status={status ? stripTags(status) : undefined}
+    />
   );
 }
 
@@ -145,14 +245,21 @@ async function EpaCard({ number, year }: { number: number; year: number }) {
           <Stat
             label="Total EPA"
             value={fmt(epa.total)}
-            sub={epa.rank ? `#${epa.rank}${epa.teamCount ? ` of ${epa.teamCount}` : ""} worldwide` : undefined}
+            sub={
+              epa.rank
+                ? `#${epa.rank}${epa.teamCount ? ` of ${epa.teamCount}` : ""} worldwide`
+                : undefined
+            }
           />
           <Stat label="Auto" value={fmt(epa.auto)} />
           <Stat label="Teleop" value={fmt(epa.teleop)} />
           <Stat label="Endgame" value={fmt(epa.endgame)} />
         </div>
       ) : (
-        <Empty>EPA isn&apos;t available right now (Statbotics may be down, or the team has no matches this season).</Empty>
+        <Empty>
+          EPA isn&apos;t available right now (Statbotics may be down, or the
+          team has no matches this season).
+        </Empty>
       )}
     </Card>
   );

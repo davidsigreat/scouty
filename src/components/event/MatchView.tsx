@@ -1,0 +1,167 @@
+import Link from "next/link";
+import { TeamAvatar } from "@/components/TeamAvatar";
+import { Card, Empty, TeamLink } from "@/components/ui";
+import type { Cell, MatchDetail } from "@/lib/event/match";
+import type { NEvent } from "@/lib/event/types";
+
+const showCell = (v: Cell) => (v === null ? "–" : v === true ? "✓" : v === false ? "✗" : String(v));
+
+function Alliance({
+  ev,
+  color,
+  side,
+  won,
+}: {
+  ev: NEvent;
+  color: "red" | "blue";
+  side: MatchDetail["red"];
+  won: boolean;
+}) {
+  const names = new Map(ev.teams.map((t) => [t.number, t.name]));
+  const tone = color === "red" ? "border-red-500/40 bg-red-500/10" : "border-sky-500/40 bg-sky-500/10";
+  return (
+    <div className={`flex-1 rounded-xl border p-4 ${tone} ${won ? "ring-2 ring-amber-300/60" : ""}`}>
+      <div className="flex items-baseline justify-between">
+        <span className={`text-xs font-semibold uppercase tracking-wider ${color === "red" ? "text-red-300" : "text-sky-300"}`}>
+          {color} alliance {won && <span className="ml-1 text-amber-300">· winner</span>}
+        </span>
+        <span className="text-4xl font-bold tabular-nums">{side.score ?? "–"}</span>
+      </div>
+      <ul className="mt-2 space-y-1 text-sm">
+        {side.teams.map((t) => (
+          <li key={t} className="flex items-center gap-2">
+            <TeamAvatar program={ev.program} number={t} size={28} />
+            <TeamLink program={ev.program} number={t} className="font-semibold text-neutral-50" />
+            <span className="text-neutral-300">{names.get(t)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: string }) {
+  // Previous / next match in event order.
+  const idx = ev.matches.findIndex((x) => x.slug === slug);
+  const prev = idx > 0 ? ev.matches[idx - 1] : null;
+  const next = idx >= 0 && idx < ev.matches.length - 1 ? ev.matches[idx + 1] : null;
+  const href = (s: string) => `${ev.basePath}/matches/${s}`;
+
+  // Bold the higher number in each breakdown row.
+  const better = (r: Cell, b: Cell, side: "red" | "blue") =>
+    typeof r === "number" && typeof b === "number" && r !== b && (side === "red" ? r > b : b > r);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">{m.title}</h2>
+          {m.time && (
+            <p className="text-sm text-neutral-400">
+              {new Date(m.time).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-2 text-sm">
+          {prev && (
+            <Link href={href(prev.slug)} className="rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
+              ← {prev.label}
+            </Link>
+          )}
+          {next && (
+            <Link href={href(next.slug)} className="rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
+              {next.label} →
+            </Link>
+          )}
+          {m.external.map((l) => (
+            <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
+              {l.label} ↗
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Alliance ev={ev} color="red" side={m.red} won={m.winner === "red"} />
+        <Alliance ev={ev} color="blue" side={m.blue} won={m.winner === "blue"} />
+      </div>
+      {m.winner === "tie" && <p className="text-center text-sm text-neutral-400">Tie</p>}
+
+      {m.prediction && (
+        <Card title="Statbotics prediction">
+          <div className="space-y-2 text-sm">
+            <div className="flex h-3 overflow-hidden rounded-full">
+              <div className="bg-red-500/80" style={{ width: `${m.prediction.redWinProb * 100}%` }} />
+              <div className="flex-1 bg-sky-500/80" />
+            </div>
+            <div className="flex justify-between tabular-nums">
+              <span className="text-red-300">
+                {(m.prediction.redWinProb * 100).toFixed(0)}% win
+                {m.prediction.redScore !== null && ` · predicted ${m.prediction.redScore.toFixed(0)}`}
+              </span>
+              <span className="text-sky-300">
+                {m.prediction.blueScore !== null && `predicted ${m.prediction.blueScore.toFixed(0)} · `}
+                {((1 - m.prediction.redWinProb) * 100).toFixed(0)}% win
+              </span>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {m.videos.some((v) => v.youtubeId) && (
+        <Card title="Video">
+          <div className="grid gap-3 lg:grid-cols-2">
+            {m.videos
+              .filter((v) => v.youtubeId)
+              .map((v) => (
+                <div key={v.url} className="aspect-video overflow-hidden rounded-lg bg-black">
+                  <iframe
+                    className="h-full w-full"
+                    src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}`}
+                    title={`${m.title} video`}
+                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ))}
+          </div>
+        </Card>
+      )}
+
+      <Card title="Score breakdown">
+        {m.breakdown.length ? (
+          <div className="-mx-4 overflow-x-auto sm:mx-0">
+            <table className="w-full min-w-max border-collapse text-sm">
+              <thead>
+                <tr className="text-xs uppercase tracking-wider">
+                  <th className="border-b border-white/10 px-2 py-2 text-right font-medium text-red-300">Red</th>
+                  <th className="border-b border-white/10 px-2 py-2 text-center font-medium text-neutral-400" />
+                  <th className="border-b border-white/10 px-2 py-2 text-left font-medium text-sky-300">Blue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {m.breakdown.map((row) => (
+                  <tr key={row.label} className="hover:bg-white/[0.03]">
+                    <td
+                      className={`w-1/3 border-b border-white/5 bg-red-500/[0.05] px-2 py-1 text-right tabular-nums ${better(row.red, row.blue, "red") ? "font-bold text-red-200" : "text-neutral-300"}`}
+                    >
+                      {showCell(row.red)}
+                    </td>
+                    <td className="border-b border-white/5 px-3 py-1 text-center text-neutral-400">{row.label}</td>
+                    <td
+                      className={`w-1/3 border-b border-white/5 bg-sky-500/[0.05] px-2 py-1 tabular-nums ${better(row.red, row.blue, "blue") ? "font-bold text-sky-200" : "text-neutral-300"}`}
+                    >
+                      {showCell(row.blue)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty>No score breakdown for this match{m.red.score === null ? " yet" : ""}.</Empty>
+        )}
+      </Card>
+    </div>
+  );
+}

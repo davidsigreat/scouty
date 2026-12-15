@@ -1,0 +1,197 @@
+import { ftcEventKind } from "@/lib/events/kind";
+import { cleanRecipients } from "./awards";
+import { compareTeams } from "@/lib/team-id";
+import { humanize } from "@/lib/humanize";
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { ftcEvent, type FtcEventDetail, type FtcMatch } from "@/lib/ftcscout";
+import { place, spaced } from "@/lib/format";
+import { ftcSeasonLabel } from "@/lib/seasons";
+import type { NAlliance, NAward, NEvent, NMatch, NRankCol, NRankRow } from "./types";
+
+function toMatch(m: FtcMatch, order: number, rpFields: string[]): NMatch {
+  const side = (alliance: "Red" | "Blue") =>
+    m.teams
+      .filter((t) => t.alliance === alliance)
+      .sort((a, b) => a.station.localeCompare(b.station))
+      .map((t) => t.teamNumber);
+  const s = m.scores;
+  const base = {
+    key: String(m.id),
+    slug: String(m.id),
+    label: m.description,
+    order,
+    red: side("Red"),
+    blue: side("Blue"),
+    redScore: s?.red.totalPoints ?? null,
+    blueScore: s?.blue.totalPoints ?? null,
+    redParts: s ? { auto: s.red.autoPoints, teleop: s.red.dcPoints } : null,
+    blueParts: s ? { auto: s.blue.autoPoints, teleop: s.blue.dcPoints } : null,
+  };
+  switch (m.tournamentLevel) {
+    case "Quals":
+      return {
+        ...base,
+        redBonus: s && rpFields.length ? rpFields.map((f) => s.red[f] === true) : null,
+        blueBonus: s && rpFields.length ? rpFields.map((f) => s.blue[f] === true) : null,
+        level: "qual",
+        series: null,
+        seriesLabel: null,
+        winsNeeded: 1,
+        finalsLevel: false,
+      };
+    case "DoubleElim":
+      return {
+        ...base,
+        level: "playoff",
+        series: `de${m.series}`,
+        seriesLabel: `Match ${m.series}`,
+        winsNeeded: 1,
+        finalsLevel: false,
+      };
+    case "Finals":
+      return { ...base, level: "playoff", series: "f", seriesLabel: "Finals", winsNeeded: 2, finalsLevel: true };
+    default: // "Semis" (best of 3, seasons before 2023)
+      return {
+        ...base,
+        level: "playoff",
+        series: `sf${m.series}`,
+        seriesLabel: `Semifinal ${m.series}`,
+        winsNeeded: 2,
+        finalsLevel: false,
+      };
+  }
+}
+
+/** FTCScout has no alliance list: rebuild alliances from playoff matches (allianceRole) and seed by captain rank. */
+function deriveAlliances(ev: FtcEventDetail): NAlliance[] {
+  const ranks = new Map(ev.teams.map((t) => [t.teamNumber, t.stats?.rank ?? 9999]));
+  const roleOrder: Record<string, number> = { Captain: 0, FirstPick: 1, SecondPick: 2, Solo: 0 };
+  const byCaptain = new Map<number, Map<number, number>>(); // captain -> (team -> role order)
+
+  for (const m of ev.matches) {
+    if (m.tournamentLevel === "Quals") continue;
+    for (const color of ["Red", "Blue"] as const) {
+      const side = m.teams.filter((t) => t.alliance === color);
+      if (!side.length) continue;
+      const captain = side.find((t) => t.allianceRole === "Captain")?.teamNumber ?? Math.min(...side.map((t) => t.teamNumber));
+      const members = byCaptain.get(captain) ?? new Map<number, number>();
+      for (const t of side) members.set(t.teamNumber, roleOrder[t.allianceRole] ?? 3);
+      byCaptain.set(captain, members);
+    }
+  }
+
+  return [...byCaptain.entries()]
+    .sort(([a], [b]) => (ranks.get(a) ?? 9999) - (ranks.get(b) ?? 9999))
+    .map(([, members], i) => ({
+      seed: i + 1,
+      name: `Alliance ${i + 1}`,
+      teams: [...members.entries()].sort((a, b) => a[1] - b[1]).map(([t]) => t),
+      backup: null,
+    }));
+}
+
+const AWARD_ORDER = [
+  "Inspire", "Winner", "Finalist", "Think", "Connect", "Innovate", "Control", "Motivate", "Reach", "Sustain",
+  "Design", "Promote", "Compass", "JudgesChoice", "TopRanked", "DivisionWinner", "DivisionFinalist",
+  "ConferenceFinalist", "DeansListWinner", "DeansListFinalist", "DeansListSemiFinalist",
+];
+const AWARD_NAMES: Record<string, string> = {
+  Winner: "Winning Alliance",
+  Finalist: "Finalist Alliance",
+  JudgesChoice: "Judges' Choice Award",
+  TopRanked: "Top Ranked Team",
+  DeansListWinner: "Dean's List Winner",
+  DeansListFinalist: "Dean's List Finalist",
+  DeansListSemiFinalist: "Dean's List Semi-Finalist",
+  DivisionWinner: "Division Winner",
+  DivisionFinalist: "Division Finalist",
+  ConferenceFinalist: "Conference Finalist",
+};
+const PLACE = ["", "", " — 2nd place", " — 3rd place"];
+
+// The Compass Award goes to a mentor; other awards naming a person (Dean's List) name a student, so
+// those show only the team.
+function awards(ev: FtcEventDetail): NAward[] {
+  const groups = new Map<string, NAward & { sort: number }>();
+  for (const a of ev.awards) {
+    const teamAward = a.type === "Winner" || a.type === "Finalist";
+    const name = (AWARD_NAMES[a.type] ?? `${spaced(a.type)} Award`) + (teamAward ? "" : (PLACE[a.placement] ?? ` — #${a.placement}`));
+    const idx = AWARD_ORDER.indexOf(a.type);
+    const g = groups.get(name) ?? { name, recipients: [], sort: (idx < 0 ? 99 : idx) * 10 + a.placement };
+    g.recipients.push({ team: a.teamNumber, person: a.type === "Compass" ? a.personName : null });
+    groups.set(name, g);
+  }
+  return [...groups.values()].sort((a, b) => a.sort - b.sort).map(({ name, recipients }) => ({ name, recipients: cleanRecipients(recipients) }));
+}
+
+async function cachedFtcEvent(season: number, code: string): Promise<NEvent | null> {
+  "use cache: remote";
+  cacheLife("minutes");
+  cacheTag(`ftc-event:${season}:${code}`);
+
+  const ev = await ftcEvent(season, code);
+  if (!ev) return null;
+
+  const rankCols: NRankCol[] = [
+    { key: "rp", label: "RP", digits: 2 },
+    { key: "npopr", label: "npOPR", digits: 1, leader: true },
+    { key: "auto", label: "Auto OPR", digits: 1, leader: true },
+    { key: "teleop", label: "TeleOp OPR", digits: 1, leader: true },
+    { key: "avg", label: "Avg (np)", digits: 1 },
+  ];
+  const rankings: NRankRow[] = ev.teams
+    .filter((t) => t.stats)
+    .map(({ teamNumber, stats }) => ({
+      rank: stats!.rank,
+      team: teamNumber,
+      record: `${stats!.wins}-${stats!.losses}-${stats!.ties}`,
+      values: {
+        rp: stats!.rp,
+        npopr: stats!.opr.totalPointsNp,
+        auto: stats!.opr.autoPoints,
+        teleop: stats!.opr.dcPoints,
+        avg: stats!.avg.totalPointsNp,
+      },
+    }))
+    .sort((a, b) => a.rank - b.rank);
+
+  return {
+    program: "ftc",
+    basePath: `/ftc/event/${season}/${code}`,
+    name: ev.name,
+    kind: ftcEventKind(ev.type, ev.name),
+    week: "",
+    seasonLabel: ftcSeasonLabel(season),
+    seasonHref: `/ftc/events?season=${season}`,
+    start: ev.start,
+    end: ev.end,
+    location: place(ev.location.venue, ev.location.city, ev.location.state, ev.location.country),
+    live: ev.ongoing,
+    streams: ev.liveStreamURL ? [{ label: "stream", url: ev.liveStreamURL }] : [],
+    external: [
+      { label: "FTCScout", url: `https://ftcscout.org/events/${season}/${code}/matches` },
+      { label: "FIRST", url: `https://ftc-events.firstinspires.org/${season}/${code}` },
+    ],
+    teams: ev.teams
+      .map((t) => ({
+        number: t.teamNumber,
+        name: t.team.name,
+        location: place(t.team.location.city, t.team.location.state, t.team.location.country),
+        rookieYear: t.team.rookieYear,
+      }))
+      .sort((a, b) => compareTeams(a.number, b.number)),
+    matches: [...ev.matches].sort((a, b) => a.id - b.id).map((m, i) => toMatch(m, i, ev.rpFields)),
+    // "movementRp" -> "Movement RP", "pollinator1Rp" -> "Pollinator 1 RP"
+    bonusLabels: ev.rpFields.map((f) => `${humanize(f.replace(/Rp$/, ""))} RP`),
+    rankCols,
+    rankings,
+    alliances: deriveAlliances(ev),
+    awards: awards(ev),
+    notes: [],
+  };
+}
+
+export function loadFtcEvent(season: number, code: string): Promise<NEvent | null> {
+  return cachedFtcEvent(season, code);
+}

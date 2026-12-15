@@ -1,0 +1,92 @@
+import type { TeamId } from "@/lib/team-id";
+import type { EventKind } from "@/lib/events/kind";
+
+/**
+ * A program-neutral view of an event. FRC (TBA) and FTC (FTCScout) loaders both produce this,
+ * so every event tab (results, bracket, rankings, awards, teams, insights) is written once.
+ */
+export type Program = "frc" | "ftc";
+
+export type NTeam = {
+  number: TeamId;
+  name: string;
+  location: string;
+  rookieYear: number | null;
+};
+
+export type NMatch = {
+  key: string;
+  /** URL segment of the match page: TBA match suffix ("qm12") or FTCScout match id. */
+  slug: string;
+  label: string;
+  level: "qual" | "playoff";
+  /** Playoff series this game belongs to (e.g. "sf7", "f1", "de3"); null for quals. */
+  series: string | null;
+  seriesLabel: string | null;
+  /** Sort order of the match within the event. */
+  order: number;
+  /** Games needed to win the series: 1 (FRC 2023+ / FTC double elim) or 2 (best of 3). */
+  winsNeeded: 1 | 2;
+  /** True for the finals series (FRC "f", FTC "Finals"). */
+  finalsLevel: boolean;
+  red: TeamId[];
+  blue: TeamId[];
+  redScore: number | null;
+  blueScore: number | null;
+  /** Bonus ranking points earned, in the order of NEvent.bonusLabels (quals only). */
+  redBonus?: boolean[] | null;
+  blueBonus?: boolean[] | null;
+  /** Optional per-alliance breakdown (FTC has auto / teleop). */
+  redParts?: { auto: number; teleop: number } | null;
+  blueParts?: { auto: number; teleop: number } | null;
+};
+
+export type NAlliance = {
+  seed: number;
+  name: string;
+  /** Captain first, then picks in order. */
+  teams: TeamId[];
+  backup: TeamId | null;
+};
+
+export type NRankCol = { key: string; label: string; digits: number; leader?: boolean };
+
+export type NRankRow = {
+  rank: number;
+  team: TeamId;
+  record: string | null;
+  values: Record<string, number | null>;
+};
+
+/** `person` is only set for awards that go to adults (mentors, volunteers); student names are dropped. */
+export type NAward = { name: string; recipients: { team: TeamId | null; person: string | null }[] };
+
+export type NLink = { label: string; url: string };
+
+export type NEvent = {
+  program: Program;
+  /** URL base for the event's tabs, e.g. "/frc/event/2026casnv". */
+  basePath: string;
+  name: string;
+  kind: EventKind;
+  /** Extra text after the type, e.g. "Week 2"; "" if none. */
+  week: string;
+  seasonLabel: string;
+  seasonHref: string;
+  start: string;
+  end: string;
+  location: string;
+  live: boolean;
+  streams: NLink[];
+  external: NLink[];
+  teams: NTeam[];
+  matches: NMatch[];
+  rankCols: NRankCol[];
+  rankings: NRankRow[];
+  alliances: NAlliance[];
+  awards: NAward[];
+  /** Names of the season's bonus ranking points ("Auto Bonus", "Coral Bonus", ...); empty if none. */
+  bonusLabels: string[];
+  /** Notes about missing sources, shown on the relevant tab (e.g. Statbotics down). */
+  notes: string[];
+};

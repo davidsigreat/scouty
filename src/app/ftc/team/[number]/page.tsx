@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, Stat, Table, Td, Th } from "@/components/ui";
+import { TeamEventCard } from "@/components/event/TeamEventCard";
+import { EventTypeBadge } from "@/components/EventTypeBadge";
+import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, Stat } from "@/components/ui";
+import { loadFtcEvent } from "@/lib/event/ftc";
+import { ftcEventKind } from "@/lib/events/kind";
 import { ftcTeam } from "@/lib/ftcscout";
 import { dateRange, fmt, place, spaced } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
@@ -38,9 +42,13 @@ async function TeamContent({ params, searchParams }: Props) {
   return (
     <div className="space-y-5">
       <header className="flex items-start gap-4">
-        {team.avatar && (
+        {team.avatar ? (
           // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FTCScout's CDN
           <img src={team.avatar} alt="" width={56} height={56} className="rounded-lg bg-white/10 [image-rendering:pixelated]" />
+        ) : (
+          <span title="No team logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-medium text-neutral-400">
+            n/a
+          </span>
         )}
         <div>
           <div className="flex items-center gap-2 text-sm text-neutral-400">
@@ -61,9 +69,6 @@ async function TeamContent({ params, searchParams }: Props) {
             <a href={`https://ftcscout.org/teams/${team.number}`} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
               FTCScout ↗
             </a>
-            <Link href={`/frc/team/${team.number}`} className="text-neutral-400 hover:underline">
-              FRC {team.number} →
-            </Link>
           </div>
         </div>
       </header>
@@ -95,42 +100,27 @@ async function TeamContent({ params, searchParams }: Props) {
         )}
       </Card>
 
-      <Card title="Events">
-        {events.length ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Event</Th>
-                <Th>Date</Th>
-                <Th right>Rank</Th>
-                <Th right>W-L-T</Th>
-                <Th right>RP</Th>
-                <Th right>npOPR</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map(({ eventCode, event, stats }) => (
-                <tr key={eventCode} className="hover:bg-white/[0.03]">
-                  <Td>
-                    <Link href={`/ftc/event/${season}/${eventCode}`} className="text-sky-300 hover:underline">
-                      {event.name}
-                    </Link>{" "}
-                    {event.ongoing && <LiveBadge />}
-                    <div className="text-xs text-neutral-500">{spaced(event.type)}</div>
-                  </Td>
-                  <Td className="text-neutral-400">{dateRange(event.start, event.end)}</Td>
-                  <Td right className="font-semibold">{stats?.rank ?? "—"}</Td>
-                  <Td right>{stats ? `${stats.wins}-${stats.losses}-${stats.ties}` : "—"}</Td>
-                  <Td right>{fmt(stats?.rp, 2)}</Td>
-                  <Td right>{fmt(stats?.opr.totalPointsNp)}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        ) : (
+      {events.length ? (
+        <div className="space-y-4">
+          {events.map(({ eventCode, event }) => (
+            <Suspense
+              key={eventCode}
+              fallback={
+                <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                  <p className="mb-3 font-bold text-neutral-300">{event.name}</p>
+                  <Skeleton lines={4} />
+                </section>
+              }
+            >
+              <FtcTeamEvent season={season} code={eventCode} team={number} name={event.name} start={event.start} end={event.end} ongoing={event.ongoing} type={event.type} />
+            </Suspense>
+          ))}
+        </div>
+      ) : (
+        <Card title="Events">
           <Empty>No events this season yet.</Empty>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {team.awards.length > 0 && (
         <Card title="Awards">
@@ -147,6 +137,43 @@ async function TeamContent({ params, searchParams }: Props) {
       )}
     </div>
   );
+}
+
+async function FtcTeamEvent({
+  season,
+  code,
+  team,
+  name,
+  start,
+  end,
+  ongoing,
+  type,
+}: {
+  season: number;
+  code: string;
+  team: number;
+  name: string;
+  start: string;
+  end: string;
+  ongoing: boolean;
+  type: string;
+}) {
+  const res = await attempt(loadFtcEvent(season, code));
+  if (!res.data) {
+    return (
+      <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-sm">
+        <Link href={`/ftc/event/${season}/${code}`} className="font-bold text-sky-300 hover:underline">
+          {name}
+        </Link>{" "}
+        {ongoing && <LiveBadge />}
+        <p className="text-neutral-400">
+          {dateRange(start, end)} · <EventTypeBadge kind={ftcEventKind(type, name)} full />
+        </p>
+        {res.error && <p className="mt-1 text-neutral-500">Couldn&apos;t load this event&apos;s matches.</p>}
+      </section>
+    );
+  }
+  return <TeamEventCard ev={res.data} team={team} />;
 }
 
 export default function Page(props: Props) {

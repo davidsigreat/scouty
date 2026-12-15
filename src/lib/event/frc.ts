@@ -1,0 +1,205 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import {
+  hasTbaKey,
+  MissingTbaKeyError,
+  sortMatches,
+  tbaEvent,
+  tbaEventAlliances,
+  tbaEventAwards,
+  tbaEventMatches,
+  tbaEventOprs,
+  tbaEventRankings,
+  tbaEventTeams,
+  type TbaEventMatches,
+} from "@/lib/tba";
+import { sbEventEpas } from "@/lib/statbotics";
+import { STATBOTICS_SITE } from "@/lib/statbotics-site";
+import { isLive, place } from "@/lib/format";
+import { frcEventKind } from "@/lib/events/kind";
+import { cleanRecipients } from "./awards";
+import { compareTeams, teamIdFromKey, teamNumberOf, type TeamId } from "@/lib/team-id";
+import { currentSeasons } from "@/lib/seasons";
+import type { NAlliance, NAward, NEvent, NMatch, NRankCol, NRankRow, NTeam } from "./types";
+
+const LEVEL_NAME: Record<string, string> = { ef: "Eighthfinal", qf: "Quarterfinal", sf: "Semifinal" };
+
+function toMatch(m: TbaEventMatches["matches"][number], order: number, year: number): NMatch {
+  const score = (s: number) => (s >= 0 ? s : null);
+  const base = {
+    key: m.key,
+    slug: m.key.slice(m.key.indexOf("_") + 1),
+    order,
+    red: m.alliances.red.team_keys.map(teamIdFromKey),
+    blue: m.alliances.blue.team_keys.map(teamIdFromKey),
+    redScore: score(m.alliances.red.score),
+    blueScore: score(m.alliances.blue.score),
+  };
+  if (m.comp_level === "qm") {
+    return { ...base, redBonus: m.bonus?.red ?? null, blueBonus: m.bonus?.blue ?? null, label: `Q${m.match_number}`, level: "qual", series: null, seriesLabel: null, winsNeeded: 1, finalsLevel: false };
+  }
+  if (m.comp_level === "f") {
+    return { ...base, label: `F${m.match_number}`, level: "playoff", series: "f1", seriesLabel: "Finals", winsNeeded: 2, finalsLevel: true };
+  }
+  // Since 2023 FRC uses double elimination: "sf" sets are bracket matches 1–13, one game each (replays on ties).
+  const doubleElim = year >= 2023 && m.comp_level === "sf";
+  if (doubleElim) {
+    const replay = m.match_number > 1 ? ` (replay)` : "";
+    return {
+      ...base,
+      label: `M${m.set_number}${replay}`,
+      level: "playoff",
+      series: `sf${m.set_number}`,
+      seriesLabel: `Match ${m.set_number}`,
+      winsNeeded: 1,
+      finalsLevel: false,
+    };
+  }
+  const short = m.comp_level.toUpperCase();
+  return {
+    ...base,
+    label: `${short}${m.set_number}-${m.match_number}`,
+    level: "playoff",
+    series: `${m.comp_level}${m.set_number}`,
+    seriesLabel: `${LEVEL_NAME[m.comp_level] ?? short} ${m.set_number}`,
+    winsNeeded: 2,
+    finalsLevel: false,
+  };
+}
+
+/**
+ * Awards whose winners' names we show: Woodie Flowers (3, mentors) and Volunteer of the Year (5).
+ * Anything else naming a person may name a student, so it shows only the team.
+ */
+const ADULT_AWARDS = new Set([3, 5]);
+
+/** TBA's team list leaves out second robots ("4414B"), so add the ones that were ranked or played. */
+function withExtraRobots(teams: NTeam[], seen: TeamId[]): NTeam[] {
+  const byNumber = new Map(teams.map((t) => [t.number, t]));
+  const extra = [...new Set(seen)]
+    .filter((id) => typeof id === "string" && !byNumber.has(id))
+    .map((id): NTeam => {
+      const main = byNumber.get(teamNumberOf(id));
+      return { number: id, name: main?.name ?? "", location: main?.location ?? "", rookieYear: main?.rookieYear ?? null };
+    });
+  return [...teams, ...extra].sort((a, b) => compareTeams(a.number, b.number));
+}
+
+async function cachedFrcEvent(key: string): Promise<NEvent | null> {
+  "use cache: remote";
+  cacheLife("minutes");
+  cacheTag(`frc-event:${key}`);
+
+  const ev = await tbaEvent(key);
+  if (!ev) return null;
+
+  // Secondary sources may fail independently; the event page still renders what it has.
+  const soft = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+  const [teams, matchData, rankings, oprs, alliances, awards, epas, { today }] = await Promise.all([
+    soft(tbaEventTeams(key), []),
+    soft(tbaEventMatches(key), { matches: [], bonusLabels: [] }),
+    soft(tbaEventRankings(key), null),
+    soft(tbaEventOprs(key), null),
+    soft(tbaEventAlliances(key), []),
+    soft(tbaEventAwards(key), []),
+    sbEventEpas(key),
+    currentSeasons(),
+  ]);
+
+  const notes: string[] = [];
+  const hasEpa = Object.keys(epas).length > 0;
+  if (!hasEpa) notes.push("EPA is unavailable right now (Statbotics didn't respond).");
+
+  const firstSort = rankings?.sort_order_info?.[0];
+  const rankCols: NRankCol[] = [
+    ...(firstSort ? [{ key: "rs", label: firstSort.name, digits: firstSort.precision }] : []),
+    { key: "opr", label: "OPR", digits: 1, leader: true },
+    ...(hasEpa ? [{ key: "epa", label: "EPA", digits: 1, leader: true }] : []),
+    { key: "ccwm", label: "CCWM", digits: 1 },
+  ];
+  const rankRows: NRankRow[] = (rankings?.rankings ?? []).map((r) => {
+    const n = teamIdFromKey(r.team_key);
+    return {
+      rank: r.rank,
+      team: n,
+      record: r.record ? `${r.record.wins}-${r.record.losses}-${r.record.ties}` : null,
+      values: {
+        rs: r.sort_orders?.[0] ?? null,
+        opr: oprs?.oprs?.[r.team_key] ?? null,
+        epa: (typeof n === "number" ? epas[n]?.total : null) ?? null,
+        ccwm: oprs?.ccwms?.[r.team_key] ?? null,
+      },
+    };
+  });
+
+  const nTeams: NTeam[] = teams.map((t) => ({
+    number: t.team_number,
+    name: t.nickname,
+    location: place(t.city, t.state_prov, t.country),
+    rookieYear: t.rookie_year,
+  }));
+  const nMatches = sortMatches(matchData.matches).map((m, i) => toMatch(m, i, ev.year));
+
+  const nAlliances: NAlliance[] = alliances.map((a, i) => ({
+    seed: i + 1,
+    name: a.name || `Alliance ${i + 1}`,
+    teams: a.picks.map(teamIdFromKey),
+    backup: a.backup?.in ? teamIdFromKey(a.backup.in) : null,
+  }));
+
+  const nAwards: NAward[] = [...awards]
+    .sort((a, b) => a.award_type - b.award_type)
+    .map((a) => ({
+      name: a.name,
+      recipients: cleanRecipients(
+        a.recipient_list.map((r) => ({
+          team: r.team_key ? teamIdFromKey(r.team_key) : null,
+          person: ADULT_AWARDS.has(a.award_type) ? r.awardee : null,
+        })),
+      ),
+    }));
+
+  const casts = ev.webcasts.filter((w) => w.type === "twitch" || w.type === "youtube");
+  const streams = casts.map((w, i) => {
+    const label = w.type === "twitch" ? "Twitch" : "YouTube";
+    const nth = casts.slice(0, i + 1).filter((x) => x.type === w.type).length;
+    const many = casts.filter((x) => x.type === w.type).length > 1;
+    return {
+      label: many ? `${label} (${nth})` : label,
+      url: w.type === "twitch" ? `https://twitch.tv/${w.channel}` : `https://youtube.com/watch?v=${w.channel}`,
+    };
+  });
+
+  return {
+    program: "frc",
+    basePath: `/frc/event/${key}`,
+    name: ev.name,
+    kind: frcEventKind(ev.event_type),
+    week: ev.week !== null ? `Week ${ev.week + 1}` : "",
+    seasonLabel: String(ev.year),
+    seasonHref: `/frc/events?year=${ev.year}`,
+    start: ev.start_date,
+    end: ev.end_date,
+    location: place(ev.location_name, ev.city, ev.state_prov, ev.country),
+    live: isLive(ev.start_date, ev.end_date, today),
+    streams,
+    external: [
+      { label: "TBA", url: `https://www.thebluealliance.com/event/${key}` },
+      { label: "Statbotics", url: `${STATBOTICS_SITE}/event/${key}` },
+      { label: "FIRST", url: `https://frc-events.firstinspires.org/${ev.year}/${ev.event_code.toUpperCase()}` },
+    ],
+    teams: withExtraRobots(nTeams, [...rankRows.map((r) => r.team), ...nMatches.flatMap((m) => [...m.red, ...m.blue])]),
+    matches: nMatches,
+    bonusLabels: matchData.bonusLabels,
+    rankCols,
+    rankings: rankRows,
+    alliances: nAlliances,
+    awards: nAwards,
+    notes,
+  };
+}
+
+/** The key check happens outside the cache so the "add a TBA key" notice survives production builds. */
+export function loadFrcEvent(key: string): Promise<NEvent | null> {
+  return hasTbaKey() ? cachedFrcEvent(key) : Promise.reject(new MissingTbaKeyError());
+}

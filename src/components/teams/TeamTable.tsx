@@ -7,7 +7,8 @@ import { TeamAvatar } from "@/components/TeamAvatar";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { tierOf, type Cutoffs } from "@/lib/percentile";
 import { ColumnPicker } from "./ColumnPicker";
-import { listQueryString, type ListQuery } from "@/lib/teams/filters";
+import { wltText, type WLT } from "@/lib/teams/record";
+import { listQueryString, PAGE_SIZE, type ListQuery } from "@/lib/teams/filters";
 import type { ListRow, StatCatalog, TeamPage } from "@/lib/teams/types";
 
 // "-0.0" reads like a mistake, so drop the sign when a value rounds to zero.
@@ -84,6 +85,28 @@ export function TeamTable({
     return () => stop.abort();
   }, [program, season, breakdown]);
 
+  // FTC season records need every match a team played, so they arrive after the list.
+  const [records, setRecords] = useState<Record<number, WLT | null>>({});
+  const asked = useRef(new Set<number>());
+  useEffect(() => {
+    if (program !== "ftc" || breakdown) return;
+    const missing = rows.map((r) => r.n).filter((n) => !asked.current.has(n));
+    for (let i = 0; i < missing.length; i += PAGE_SIZE) {
+      const part = missing.slice(i, i + PAGE_SIZE);
+      part.forEach((n) => asked.current.add(n));
+      const none = Object.fromEntries(part.map((n) => [n, null]));
+      fetch(`/api/teams/ftc/records?season=${season}&teams=${part.join(",")}`)
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}))
+        .then((got: Record<number, WLT | null>) => setRecords((cur) => ({ ...cur, ...none, ...got })));
+    }
+  }, [program, season, breakdown, rows]);
+  const recordOf = (r: ListRow) => {
+    if (program === "frc") return r.record ?? "–";
+    const rec = records[r.n];
+    return rec ? wltText(rec) : rec === null ? "–" : "…";
+  };
+
   const changeCols = (next: string[]) => {
     setColKeys(next);
     try {
@@ -139,7 +162,7 @@ export function TeamTable({
     startSort(() => router.push(`?${qs}`, { scroll: false }));
   };
 
-  const hasRecord = !breakdown && rows.some((r) => r.record);
+  const hasRecord = !breakdown && (program === "ftc" || rows.some((r) => r.record));
   const max = Math.max(0, ...rows.map((r) => r.v[sortKey] ?? 0));
   const th = "border-b border-white/10 py-2 font-medium";
 
@@ -198,7 +221,11 @@ export function TeamTable({
               <th className={`${th} px-2 text-right`}>#</th>
               <th className={`${th} px-2 text-left`}>Team</th>
               {!breakdown && <th className={`${th} px-2 text-left`}>Location</th>}
-              {hasRecord && <th className={`${th} px-2 text-right`}>W-L-T</th>}
+              {hasRecord && (
+                <th className={`${th} px-2 text-right`} title="Whole season, playoffs included. Offseason events and scrimmages don't count.">
+                  W-L-T
+                </th>
+              )}
               {cols.map((c) => (
                 <th key={c.key} className={`${th} ${padX} whitespace-nowrap text-right${divider(c.key)}`} title={c.sortable ? c.title : `${c.title ?? c.label} (can't sort by this)`}>
                   {c.sortable ? (
@@ -243,7 +270,7 @@ export function TeamTable({
                   </td>
                 )}
                 {hasRecord && (
-                  <td className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums text-neutral-300">{r.record ?? "–"}</td>
+                  <td className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums text-neutral-300">{recordOf(r)}</td>
                 )}
                 {cols.map((c) => {
                   const val = r.v[c.key] ?? null;

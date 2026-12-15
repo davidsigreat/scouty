@@ -1,3 +1,4 @@
+import { winShare, wltText, type WLT } from "@/lib/teams/record";
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -46,6 +47,15 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
       <div className="text-xs text-neutral-400">{label}</div>
       <div className="text-xl font-semibold tabular-nums">{value}</div>
       {sub && <div className="text-xs text-neutral-500">{sub}</div>}
+    </div>
+  );
+}
+
+/** A season's wins, losses and ties. Full width on phones, where the stats sit two to a row. */
+export function RecordStat({ record }: { record: WLT | null }) {
+  return (
+    <div className="col-span-full sm:col-span-1">
+      <Stat label="Record (W-L-T)" value={record ? wltText(record) : "–"} sub={record ? winShare(record) : undefined} />
     </div>
   );
 }

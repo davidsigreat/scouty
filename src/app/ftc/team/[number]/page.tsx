@@ -8,10 +8,11 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { TeamEventCard } from "@/components/event/TeamEventCard";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
-import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, Stat } from "@/components/ui";
+import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, RecordStat, Skeleton, Stat } from "@/components/ui";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcEventKind } from "@/lib/events/kind";
 import { ftcTeam } from "@/lib/ftcscout";
+import { ftcSeasonRecord } from "@/lib/teams/ftc-record";
 import { dateRange, fmt, place, spaced } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 
@@ -91,9 +92,12 @@ async function TeamContent({ params, searchParams }: Props) {
         ))}
       </nav>
 
-      <Card title={`Season ${ftcSeasonLabel(season)} — best OPR (non-penalty)`} action={<Link href="/about#opr" className="text-xs text-sky-300 hover:underline">What is OPR?</Link>}>
+      <Card title={`Season ${ftcSeasonLabel(season)} — Record and best OPR (non-penalty)`} action={<Link href="/about#opr" className="text-xs text-sky-300 hover:underline">What is OPR?</Link>}>
         {qs ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <Suspense fallback={<RecordStat record={null} />}>
+              <SeasonRecord team={number} season={season} />
+            </Suspense>
             <Stat label="Total npOPR" value={<Tinted tier={tierOfRank(qs.tot.rank, qs.count)}>{fmt(qs.tot.value)}</Tinted>} sub={`#${qs.tot.rank} of ${qs.count} worldwide`} />
             <Stat label="Auto" value={<Tinted tier={tierOfRank(qs.auto.rank, qs.count)}>{fmt(qs.auto.value)}</Tinted>} sub={`#${qs.auto.rank}`} />
             <Stat label="TeleOp" value={<Tinted tier={tierOfRank(qs.dc.rank, qs.count)}>{fmt(qs.dc.value)}</Tinted>} sub={`#${qs.dc.rank}`} />
@@ -150,6 +154,10 @@ async function TeamContent({ params, searchParams }: Props) {
       )}
     </div>
   );
+}
+
+async function SeasonRecord({ team, season }: { team: number; season: number }) {
+  return <RecordStat record={(await attempt(ftcSeasonRecord(team, season))).data ?? null} />;
 }
 
 async function FtcTeamEvent({

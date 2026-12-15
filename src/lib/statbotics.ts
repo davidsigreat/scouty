@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson } from "./http";
+import type { WLT } from "./teams/record";
 
 /**
  * Statbotics — FRC EPA ratings, no key.
@@ -21,6 +22,8 @@ export type Epa = {
   endgame: number | null;
   rank: number | null;
   teamCount: number | null;
+  /** Official matches, playoffs included. */
+  record: WLT | null;
 };
 
 type Raw = Record<string, unknown>;
@@ -39,6 +42,7 @@ function get(obj: unknown, ...path: string[]): unknown {
 function parseEpa(raw: unknown): Epa | null {
   const epa = get(raw, "epa");
   if (!epa) return null;
+  const [wins, losses, ties] = ["wins", "losses", "ties"].map((k) => num(get(raw, "record", k)));
   const meanOr = (v: unknown) => num(get(v, "mean")) ?? num(v);
   return {
     total: meanOr(get(epa, "total_points")),
@@ -47,6 +51,7 @@ function parseEpa(raw: unknown): Epa | null {
     endgame: num(get(epa, "breakdown", "endgame_points")),
     rank: num(get(epa, "ranks", "total", "rank")),
     teamCount: num(get(epa, "ranks", "total", "team_count")),
+    record: wins === null || losses === null ? null : { wins, losses, ties: ties ?? 0 },
   };
 }
 

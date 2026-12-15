@@ -90,7 +90,7 @@ type Raw = {
       eventCode: string;
       event: { name: string };
       team: { name: string; location: { city: string | null; state: string | null; country: string | null } };
-      stats: ({ wins: number; losses: number; ties: number } & Record<string, Record<string, number | null>>) | null;
+      stats: Record<string, Record<string, number | null>> | null;
     };
   }[];
 };
@@ -129,7 +129,7 @@ async function cachedPage(season: number, region: string, sort: string, asc: boo
           data { data {
             teamNumber eventCode event { name }
             team { name location { city state country } }
-            stats { ... on ${type} { wins losses ties ${GROUPS.map((g) => `${g.id} { ${fields} }`).join(" ")} } }
+            stats { ... on ${type} { ${GROUPS.map((g) => `${g.id} { ${fields} }`).join(" ")} } }
           } }
         }
       }`,
@@ -144,7 +144,7 @@ async function cachedPage(season: number, region: string, sort: string, asc: boo
         place: [d.team.location.city, d.team.location.state, d.team.location.country].filter(Boolean).join(", "),
         tag: "",
         sub: { label: d.event.name, href: `/ftc/event/${season}/${d.eventCode}` },
-        record: `${d.stats!.wins}-${d.stats!.losses}-${d.stats!.ties}`,
+        record: null, // the season record is loaded separately, see ftc-record.ts
         v: Object.fromEntries(
           GROUPS.flatMap((g) => Object.entries(d.stats![g.id] ?? {}).map(([f, val]) => [`${f}${g.sortSuffix}`, typeof val === "number" ? val : null])),
         ),

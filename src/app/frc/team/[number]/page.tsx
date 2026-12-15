@@ -15,6 +15,7 @@ import {
   Empty,
   LiveBadge,
   ProgramBadge,
+  RecordStat,
   Skeleton,
   Stat,
 } from "@/components/ui";
@@ -147,7 +148,7 @@ async function TeamContent({ params, searchParams }: Props) {
 
       <Suspense
         fallback={
-          <Card title={`${year} — EPA (Statbotics)`}>
+          <Card title={`${year} — Record and EPA (Statbotics)`}>
             <Skeleton lines={2} />
           </Card>
         }
@@ -251,9 +252,10 @@ async function EpaCard({ number, year }: { number: number; year: number }) {
   const [epa, cutoffs] = await Promise.all([sbTeamYear(number, year), frcCutoffs(year).catch(() => null)]);
   const tint = (key: string, v: number | null) => <Tinted tier={tierOf(v, cutoffs?.[key])}>{fmt(v)}</Tinted>;
   return (
-    <Card title={`${year} — EPA (Statbotics)`} action={<Link href="/about#epa" className="text-xs text-sky-300 hover:underline">What is EPA?</Link>}>
+    <Card title={`${year} — Record and EPA (Statbotics)`} action={<Link href="/about#epa" className="text-xs text-sky-300 hover:underline">What is EPA?</Link>}>
       {epa && epa.total !== null ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <RecordStat record={epa.record} />
           <Stat
             label="Total EPA"
             value={tint("epa", epa.total)}

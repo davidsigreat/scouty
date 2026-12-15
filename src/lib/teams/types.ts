@@ -31,7 +31,7 @@ export type ListRow = {
   place: string; // display location
   tag: string; // small label after the location (FRC district), "" if none
   sub?: { label: string; href: string }; // small line under the team name (FTC: the event of this result)
-  record: string | null; // "W-L-T"
+  record: string | null; // season "W-L-T"; null for FTC, which loads it after the list
   v: Record<string, number | null>; // stat key -> value
 };
 

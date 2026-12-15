@@ -5,6 +5,7 @@ import { currentSeasons } from "@/lib/seasons";
 import { STATBOTICS_API } from "@/lib/statbotics";
 import { PAGE_SIZE, type ListQuery } from "./filters";
 import { humanize } from "@/lib/humanize";
+import { RP_CUTOFFS, type Cutoffs } from "@/lib/percentile";
 import type { ListRow, StatCatalog, StatDef, TeamPage } from "./types";
 
 /** Stats Statbotics can sort team_years by: stat key -> `metric`. */
@@ -24,7 +25,29 @@ const SORT_METRIC: Record<string, string> = {
 /** Breakdown fields already covered by the fixed stats. */
 const COVERED = /^(total_points|auto_points|teleop_points|endgame_points|tiebreaker_points|rp_\d|.*_rp)$/;
 
-function buildCatalog(sample: Raw | undefined): StatCatalog {
+/** Game pieces to group a season's breakdown by; other stats are grouped by part of the match. */
+const PIECES: Record<number, string[]> = { 2026: ["fuel", "tower"], 2025: ["coral", "algae"] };
+const PHASES: [string, string][] = [
+  ["auto_", "Auto"],
+  ["teleop_", "Teleop"],
+  ["endgame_", "Endgame"],
+];
+
+function breakdownSections(year: number, keys: string[]): StatCatalog["breakdown"] {
+  if (!keys.length) return [];
+  const sections = new Map<string, string[]>([["Overall", ["epa"]]]);
+  const other: string[] = [];
+  for (const k of keys) {
+    const piece = PIECES[year]?.find((p) => k.includes(p));
+    const name = k.startsWith("total_") ? "Overall" : piece ? humanize(piece) : PHASES.find(([p]) => k.startsWith(p))?.[1];
+    if (name) sections.set(name, [...(sections.get(name) ?? []), `b:${k}`]);
+    else other.push(`b:${k}`);
+  }
+  if (other.length) sections.set("Other", other);
+  return [...sections].map(([label, list]) => ({ label, keys: list }));
+}
+
+function buildCatalog(sample: Raw | undefined, year: number): StatCatalog {
   const b = (sample?.epa?.breakdown ?? {}) as Record<string, unknown>;
   // RP names for the season ("energized_rp" ...), in rp_1, rp_2, rp_3 order.
   const rpNames = Object.keys(b).filter((k) => k.endsWith("_rp"));
@@ -60,7 +83,8 @@ function buildCatalog(sample: Raw | undefined): StatCatalog {
       })),
   ];
   const defaults = ["epa", "auto", "teleop", "endgame", "winrate"].filter((k) => stats.some((x) => x.key === k));
-  return { stats, defaults, defaultSort: "epa" };
+  const parts = stats.filter((x) => x.key.startsWith("b:")).map((x) => x.key.slice(2));
+  return { stats, defaults, defaultSort: "epa", breakdown: breakdownSections(year, parts) };
 }
 
 type Rank = { rank?: number; team_count?: number };
@@ -97,12 +121,31 @@ async function frcLatestSeason(): Promise<number> {
 async function frcCatalog(year: number): Promise<StatCatalog> {
   "use cache: remote";
   cacheLife("hours");
-  return buildCatalog((await topTeam(year))?.[0]);
+  return buildCatalog((await topTeam(year))?.[0], year);
+}
+
+/** Season-wide percentile cutoffs per stat key, as published by Statbotics. */
+export async function frcCutoffs(year: number): Promise<Record<string, Cutoffs>> {
+  "use cache: remote";
+  cacheLife("hours");
+  const raw = await fetchJson<{ percentiles?: Record<string, Partial<Cutoffs> | null> }>("Statbotics", `${STATBOTICS_API}/year/${year}`, {}, 8000);
+  const out: Record<string, Cutoffs> = { rp1: RP_CUTOFFS, rp2: RP_CUTOFFS, rp3: RP_CUTOFFS };
+  const main: Record<string, string> = { total_points: "epa", auto_points: "auto", teleop_points: "teleop", endgame_points: "endgame" };
+  for (const [k, c] of Object.entries(raw?.percentiles ?? {})) {
+    const key = main[k] ?? (COVERED.test(k) ? null : `b:${k}`);
+    if (key && c && [c.p99, c.p90, c.p75, c.p25].every((x) => typeof x === "number")) out[key] = c as Cutoffs;
+  }
+  return out;
 }
 
 /** Seasons Statbotics covers, newest first. There was no 2021 season. */
 function frcListSeasons(latest: number): number[] {
   return Array.from({ length: latest - 2002 + 1 }, (_, i) => latest - i).filter((y) => y !== 2021);
+}
+
+/** Seasons to choose from, newest first. */
+export async function frcSeasonList(): Promise<number[]> {
+  return frcListSeasons(await frcLatestSeason().catch(async () => (await currentSeasons()).frc));
 }
 
 async function cachedPage(year: number, q: ListQuery, offset: number): Promise<TeamPage> {
@@ -174,10 +217,10 @@ export async function frcTeamsPage(
   const latest = await frcLatestSeason().catch(async () => (await currentSeasons()).frc);
   const seasons = frcListSeasons(latest);
   const season = seasons.includes(q.season) ? q.season : latest;
-  const catalog = await frcCatalog(season).catch(() => buildCatalog(undefined));
+  const catalog = await frcCatalog(season).catch(() => buildCatalog(undefined, season));
   // Only what Statbotics filters/sorts by is part of the cache key (not the column choice).
   const sort = SORT_METRIC[q.sort] && catalog.stats.some((s) => s.key === q.sort) ? q.sort : catalog.defaultSort;
-  const key: ListQuery = { season, country: q.country, state: q.state, district: q.district, sort, asc: q.asc, cols: [] };
+  const key: ListQuery = { season, country: q.country, state: q.state, district: q.district, sort, asc: q.asc, cols: [], view: "" };
   const start = Math.max(0, Math.floor(offset / PAGE_SIZE) * PAGE_SIZE);
   return { season, seasons, sort, catalog, page: await cachedPage(season, key, start) };
 }

@@ -7,7 +7,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { ftcEvent, type FtcEventDetail, type FtcMatch } from "@/lib/ftcscout";
 import { place, spaced } from "@/lib/format";
 import { ftcSeasonLabel } from "@/lib/seasons";
-import type { NAlliance, NAward, NEvent, NMatch, NRankCol, NRankRow } from "./types";
+import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow } from "./types";
 
 function toMatch(m: FtcMatch, order: number, rpFields: string[]): NMatch {
   const side = (alliance: "Red" | "Blue") =>
@@ -156,6 +156,29 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     }))
     .sort((a, b) => a.rank - b.rank);
 
+  const teamNames = new Map(ev.teams.map((t) => [t.teamNumber, t.team.name]));
+  const points: NChart["points"] = rankings.flatMap((r) =>
+    typeof r.values.auto === "number" && typeof r.values.teleop === "number"
+      ? [{ team: r.team, name: teamNames.get(Number(r.team)) ?? "", v: r.values }]
+      : [],
+  );
+  const chart: NChart | null =
+    points.length < 3
+      ? null
+      : {
+          axes: [
+            { key: "teleop", label: "TeleOp OPR" },
+            { key: "auto", label: "Auto OPR" },
+            { key: "npopr", label: "npOPR" },
+            { key: "avg", label: "Average score (no penalties)" },
+          ],
+          x: "teleop",
+          y: "auto",
+          total: "npopr",
+          points,
+          note: "OPR from FTCScout.",
+        };
+
   return {
     program: "ftc",
     basePath: `/ftc/event/${season}/${code}`,
@@ -186,6 +209,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     bonusLabels: ev.rpFields.map((f) => `${humanize(f.replace(/Rp$/, ""))} RP`),
     rankCols,
     rankings,
+    chart,
     alliances: deriveAlliances(ev),
     awards: awards(ev),
     notes: [],

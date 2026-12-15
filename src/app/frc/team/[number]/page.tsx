@@ -1,3 +1,8 @@
+import { CompareLink } from "@/components/teams/CompareLink";
+import { HistoryChart } from "@/components/teams/HistoryChart";
+import { PercentileKey, Tinted } from "@/components/Percentile";
+import { tierOf } from "@/lib/percentile";
+import { frcCutoffs } from "@/lib/teams/frc";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -150,6 +155,12 @@ async function TeamContent({ params, searchParams }: Props) {
         <EpaCard number={number} year={year} />
       </Suspense>
 
+      {year >= 2002 && (
+        <Card title={`EPA through ${year}`} action={<CompareLink program="frc" team={number} season={year} />}>
+          <HistoryChart key={`${number}-${year}`} program="frc" season={year} seasonLabel={String(year)} teams={[number]} />
+        </Card>
+      )}
+
       {eventsRes.error ? (
         <DataError error={eventsRes.error} />
       ) : events.length ? (
@@ -237,23 +248,29 @@ async function FrcTeamEvent({
 
 /** Loaded separately so a slow or down Statbotics never delays the rest of the page. */
 async function EpaCard({ number, year }: { number: number; year: number }) {
-  const epa = await sbTeamYear(number, year);
+  const [epa, cutoffs] = await Promise.all([sbTeamYear(number, year), frcCutoffs(year).catch(() => null)]);
+  const tint = (key: string, v: number | null) => <Tinted tier={tierOf(v, cutoffs?.[key])}>{fmt(v)}</Tinted>;
   return (
-    <Card title={`${year} — EPA (Statbotics)`}>
+    <Card title={`${year} — EPA (Statbotics)`} action={<Link href="/about#epa" className="text-xs text-sky-300 hover:underline">What is EPA?</Link>}>
       {epa && epa.total !== null ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat
             label="Total EPA"
-            value={fmt(epa.total)}
+            value={tint("epa", epa.total)}
             sub={
               epa.rank
                 ? `#${epa.rank}${epa.teamCount ? ` of ${epa.teamCount}` : ""} worldwide`
                 : undefined
             }
           />
-          <Stat label="Auto" value={fmt(epa.auto)} />
-          <Stat label="Teleop" value={fmt(epa.teleop)} />
-          <Stat label="Endgame" value={fmt(epa.endgame)} />
+          <Stat label="Auto" value={tint("auto", epa.auto)} />
+          <Stat label="Teleop" value={tint("teleop", epa.teleop)} />
+          <Stat label="Endgame" value={tint("endgame", epa.endgame)} />
+          {cutoffs?.epa && (
+            <div className="col-span-full pt-1">
+              <PercentileKey note={`among all ${year} teams`} />
+            </div>
+          )}
         </div>
       ) : (
         <Empty>

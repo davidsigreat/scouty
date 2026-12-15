@@ -113,6 +113,8 @@ export type ListQuery = {
   sort: string;
   asc: boolean;
   cols: string[];
+  /** Like `cols`, this only affects display. */
+  view: "" | "breakdown";
 };
 
 const STAT_KEY = /^[\w:]{1,60}$/;
@@ -131,10 +133,11 @@ export function parseListQuery(get: (k: string) => string | null | undefined): L
       .split(",")
       .filter((c) => STAT_KEY.test(c))
       .slice(0, 30),
+    view: get("view") === "breakdown" ? "breakdown" : "",
   };
 }
 
-/** Query string for the list. `withCols: false` leaves out the display-only column choice. */
+/** Query string for the list. `withCols: false` leaves out the display-only choices (columns, view). */
 export function listQueryString(q: ListQuery, extra: Record<string, string | number> = {}, withCols = true): string {
   const p = new URLSearchParams();
   if (q.season) p.set("season", String(q.season));
@@ -144,6 +147,7 @@ export function listQueryString(q: ListQuery, extra: Record<string, string | num
   if (q.sort) p.set("sort", q.sort);
   if (q.asc) p.set("dir", "asc");
   if (withCols && q.cols.length) p.set("cols", q.cols.join(","));
+  if (withCols && q.view) p.set("view", q.view);
   for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
   return p.toString();
 }

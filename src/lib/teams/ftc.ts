@@ -4,6 +4,7 @@ import { gql } from "@/lib/ftcscout";
 import { humanize } from "@/lib/humanize";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonTypeSuffix } from "@/lib/seasons";
 import { ftcRegion, PAGE_SIZE, type ListQuery } from "./filters";
+import type { Cutoffs } from "@/lib/percentile";
 import type { ListRow, StatCatalog, StatDef, TeamPage } from "./types";
 
 /** Stat groups FTCScout keeps per team-event; the sort key is `${field}${Group}`, e.g. "autoPointsOpr". */
@@ -36,6 +37,27 @@ async function ftcStatFields(season: number): Promise<string[]> {
   return [...FIRST.filter((f) => fields.includes(f)), ...fields.filter((f) => !FIRST.includes(f))];
 }
 
+/** Scoring parts worth a Breakdown column: no penalties, ranking points or per-robot repeats. */
+const NOT_A_PART = /Committed|ByOpp|Individual|Combined|Rp$|^totalPoints$/;
+const PHASES: [string, string][] = [
+  ["auto", "Auto"],
+  ["dc", "TeleOp"],
+  ["eg", "Endgame"],
+];
+const OVERALL = ["totalPointsNp", "autoPoints", "dcPoints", "egPoints"];
+
+function breakdownSections(fields: string[]): StatCatalog["breakdown"] {
+  const parts = fields.filter((f) => !NOT_A_PART.test(f) && !OVERALL.includes(f));
+  if (!parts.length) return [];
+  const phase = (f: string) => PHASES.find(([p]) => f.startsWith(p))?.[1] ?? "Other";
+  return [
+    { label: "Overall", list: OVERALL.filter((f) => fields.includes(f)) },
+    ...["Auto", "TeleOp", "Endgame", "Other"].map((label) => ({ label, list: parts.filter((f) => phase(f) === label) })),
+  ]
+    .filter((s) => s.list.length)
+    .map((s) => ({ label: s.label, keys: s.list.map((f) => `${f}Opr`) }));
+}
+
 function buildCatalog(fields: string[]): StatCatalog {
   const stats: StatDef[] = GROUPS.flatMap((g) =>
     fields.map((f) => ({
@@ -51,6 +73,7 @@ function buildCatalog(fields: string[]): StatCatalog {
     stats,
     defaults: ["totalPointsNpOpr", "autoPointsOpr", "dcPointsOpr", "totalPointsNpAvg", "totalPointsNpMax"],
     defaultSort: "totalPointsNpOpr",
+    breakdown: breakdownSections(fields),
   };
 }
 
@@ -144,4 +167,69 @@ export async function ftcTeamsPage(
   if (!region) return { ...base, page: { rows: [], offset: 0, total: null, next: null, error: null } };
   const start = Math.max(0, Math.floor(offset / PAGE_SIZE) * PAGE_SIZE);
   return { ...base, page: await cachedPage(season, region, sort, q.asc, start) };
+}
+
+/** Seasons to choose from, newest first. */
+export async function ftcSeasonList(): Promise<number[]> {
+  const latest = await ftcLatestSeason().catch(async () => (await currentSeasons()).ftc);
+  return Array.from({ length: latest - FTC_FIRST_SEASON + 1 }, (_, i) => latest - i);
+}
+
+/** How far down the sorted list each cutoff sits. */
+const CUTS = { p99: 0.01, p90: 0.1, p75: 0.25, p25: 0.75 } as const;
+
+async function resultCount(season: number): Promise<number> {
+  "use cache: remote";
+  cacheLife("days");
+  const d = await gql<{ tepRecords: { count: number } }>(
+    `query($season: Int!) {
+      tepRecords(season: $season, region: All, remote: Trad, sortBy: "totalPointsNpOpr", sortDir: Desc, skip: 0, take: 1) { count }
+    }`,
+    { season },
+  );
+  return d.tepRecords.count;
+}
+
+/** Cutoffs for a few stats, read from FTCScout's sorted list at the right positions. */
+async function cutoffsFor(season: number, keys: string[]): Promise<Record<string, Cutoffs>> {
+  "use cache: remote";
+  cacheLife("days");
+  const count = await resultCount(season);
+  if (count < 100) return {};
+  const type = `TeamEventStats${season}${ftcSeasonTypeSuffix(season)}`;
+  const stats = keys.map((key) => {
+    const g = GROUPS.find((x) => key.endsWith(x.sortSuffix))!;
+    return { key, group: g.id, field: key.slice(0, -g.sortSuffix.length) };
+  });
+  const parts = stats.flatMap((s, i) =>
+    Object.entries(CUTS).map(
+      ([p, share]) =>
+        `s${i}_${p}: tepRecords(season: $season, region: All, remote: Trad, sortBy: "${s.key}", sortDir: Desc, skip: ${Math.floor(count * share)}, take: 1) {
+          data { data { stats { ... on ${type} { g: ${s.group} { v: ${s.field} } } } } }
+        }`,
+    ),
+  );
+  type Cell = { data: { data: { stats: { g?: { v: number | null } } | null } }[] };
+  const d = await gql<Record<string, Cell>>(`query($season: Int!) { ${parts.join(" ")} }`, { season });
+  const out: Record<string, Cutoffs> = {};
+  stats.forEach((s, i) => {
+    const at = (p: string) => d[`s${i}_${p}`]?.data[0]?.data.stats?.g?.v;
+    const c = { p99: at("p99"), p90: at("p90"), p75: at("p75"), p25: at("p25") };
+    if (Object.values(c).every((v) => typeof v === "number")) out[s.key] = c as Cutoffs;
+  });
+  return out;
+}
+
+/**
+ * Percentile cutoffs among all of a season's in-person event results, for the default columns or
+ * the Breakdown view. Reads a few stats at a time to go easy on FTCScout.
+ */
+export async function ftcCutoffs(season: number, breakdown: boolean): Promise<Record<string, Cutoffs>> {
+  if (season < FTC_FIRST_SEASON || season > (await currentSeasons()).ftc) return {};
+  const catalog = buildCatalog(await ftcStatFields(season));
+  const known = new Set(catalog.stats.map((s) => s.key));
+  const keys = (breakdown ? catalog.breakdown.flatMap((s) => s.keys) : catalog.defaults).filter((k) => known.has(k));
+  const out: Record<string, Cutoffs> = {};
+  for (let i = 0; i < keys.length; i += 5) Object.assign(out, await cutoffsFor(season, keys.slice(i, i + 5)));
+  return out;
 }

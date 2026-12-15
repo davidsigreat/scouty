@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { TeamAvatar } from "@/components/TeamAvatar";
+import { PercentileKey, Tinted } from "@/components/Percentile";
+import { tierOf, type Cutoffs } from "@/lib/percentile";
 import { ColumnPicker } from "./ColumnPicker";
 import { listQueryString, type ListQuery } from "@/lib/teams/filters";
 import type { ListRow, StatCatalog, TeamPage } from "@/lib/teams/types";
 
-const fmt = (v: number | null, digits: number) => (v === null ? "–" : v.toFixed(digits));
+// "-0.0" reads like a mistake, so drop the sign when a value rounds to zero.
+const fmt = (v: number | null, digits: number) => (v === null ? "–" : v.toFixed(digits).replace(/^-(0(\.0+)?)$/, "$1"));
 
 /** Keep each team's first row (sources may list a team more than once, best result first). */
 function uniqueTeams(rows: ListRow[], seen = new Set<number>()): ListRow[] {
@@ -56,6 +59,24 @@ export function TeamTable({
     } catch {}
   }, [q.cols.length, storeKey, valid]);
 
+  const [view, setView] = useState(q.view);
+  const breakdown = view === "breakdown" && catalog.breakdown.length > 0;
+  const changeView = (next: ListQuery["view"]) => {
+    setView(next);
+    window.history.replaceState(null, "", `?${listQueryString({ ...q, view: next })}`);
+  };
+
+  // Percentile colors arrive after the table: FTC's can take a while the first time each day.
+  const [cutoffs, setCutoffs] = useState<Record<string, Cutoffs>>({});
+  useEffect(() => {
+    const stop = new AbortController();
+    fetch(`/api/teams/${program}/percentiles?season=${season}${breakdown ? "&view=breakdown" : ""}`, { signal: stop.signal })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((c: Record<string, Cutoffs>) => setCutoffs((cur) => ({ ...cur, ...c })))
+      .catch(() => {}); // the table works without colors
+    return () => stop.abort();
+  }, [program, season, breakdown]);
+
   const changeCols = (next: string[]) => {
     setColKeys(next);
     try {
@@ -66,7 +87,11 @@ export function TeamTable({
     // Display-only: update the URL without a server round trip.
     window.history.replaceState(null, "", `?${listQueryString({ ...q, cols: next })}`);
   };
-  const cols = colKeys.map((k) => byKey.get(k)!).filter(Boolean);
+  const shownKeys = breakdown ? catalog.breakdown.flatMap((s) => s.keys) : colKeys;
+  // First column of each Breakdown section, for the divider.
+  const starts = new Set(breakdown ? catalog.breakdown.map((s) => s.keys[0]) : []);
+  const divider = (key: string) => (starts.has(key) ? " border-l border-l-white/15" : "");
+  const cols = shownKeys.map((k) => byKey.get(k)!).filter(Boolean);
   const sortKey = q.sort || catalog.defaultSort;
   const sortStat = byKey.get(sortKey);
   const busy = useRef(false);
@@ -101,34 +126,71 @@ export function TeamTable({
 
   const sortBy = (key: string) => {
     const patch = sortKey === key ? { asc: !q.asc } : { sort: key, asc: false };
-    const qs = listQueryString({ ...q, ...patch, cols: colKeys });
+    const qs = listQueryString({ ...q, ...patch, cols: colKeys, view });
     startSort(() => router.push(`?${qs}`, { scroll: false }));
   };
 
-  const hasRecord = rows.some((r) => r.record);
+  const hasRecord = !breakdown && rows.some((r) => r.record);
   const max = Math.max(0, ...rows.map((r) => r.v[sortKey] ?? 0));
   const th = "border-b border-white/10 px-2 py-2 font-medium";
 
   return (
     <div className={sorting ? "opacity-60 transition-opacity" : ""}>
-      <div className="mb-3 flex flex-wrap items-center justify-end gap-3 text-sm">
-        {sortStat && !colKeys.includes(sortKey) && (
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        {catalog.breakdown.length > 0 && (
+          <div className="flex gap-1.5" role="group" aria-label="View">
+            {(["", "breakdown"] as const).map((v) => {
+              const on = breakdown === (v === "breakdown");
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => changeView(v)}
+                  className={`rounded-md px-3 py-1.5 font-medium ${on ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
+                >
+                  {v === "breakdown" ? "Breakdown" : "Overview"}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <span className="flex-1" />
+        {sortStat && !shownKeys.includes(sortKey) && (
           <span className="text-neutral-400">
             Sorted by <span className="text-neutral-200">{sortStat.label}</span> {q.asc ? "▲" : "▼"}
           </span>
         )}
-        <ColumnPicker stats={catalog.stats} cols={colKeys} defaults={catalog.defaults} onChange={changeCols} />
+        {!breakdown && <ColumnPicker stats={catalog.stats} cols={colKeys} defaults={catalog.defaults} onChange={changeCols} />}
       </div>
+      {cols.some((c) => cutoffs[c.key]) && (
+        <div className="mb-3">
+          <PercentileKey
+            note={program === "frc" ? `among all ${season} teams` : "among all event results this season"}
+            rp={program === "frc" && cols.some((c) => /^rp\d$/.test(c.key))}
+          />
+        </div>
+      )}
       <div className="-mx-4 overflow-x-auto sm:mx-0">
         <table className="w-full min-w-max border-collapse text-sm">
           <thead>
+            {breakdown && (
+              <tr className="text-xs text-neutral-300">
+                <th colSpan={2} />
+                {catalog.breakdown.map((s) => (
+                  <th key={s.label} colSpan={s.keys.length} className="border-l border-white/15 px-2 pt-1 text-center font-semibold">
+                    {s.label}
+                  </th>
+                ))}
+              </tr>
+            )}
             <tr className="text-xs uppercase tracking-wider text-neutral-400">
               <th className={`${th} text-right`}>#</th>
               <th className={`${th} text-left`}>Team</th>
-              <th className={`${th} text-left`}>Location</th>
+              {!breakdown && <th className={`${th} text-left`}>Location</th>}
               {hasRecord && <th className={`${th} text-right`}>W-L-T</th>}
               {cols.map((c) => (
-                <th key={c.key} className={`${th} text-right`} title={c.sortable ? c.title : `${c.title ?? c.label} (can't sort by this)`}>
+                <th key={c.key} className={`${th} text-right${divider(c.key)}`} title={c.sortable ? c.title : `${c.title ?? c.label} (can't sort by this)`}>
                   {c.sortable ? (
                     <button
                       onClick={() => sortBy(c.key)}
@@ -164,10 +226,12 @@ export function TeamTable({
                     </div>
                   </div>
                 </td>
-                <td className="border-b border-white/5 px-2 py-1.5 text-neutral-400">
-                  {r.place}
-                  {r.tag && <span className="ml-1.5 text-xs text-neutral-500">{r.tag}</span>}
-                </td>
+                {!breakdown && (
+                  <td className="border-b border-white/5 px-2 py-1.5 text-neutral-400">
+                    {r.place}
+                    {r.tag && <span className="ml-1.5 text-xs text-neutral-500">{r.tag}</span>}
+                  </td>
+                )}
                 {hasRecord && (
                   <td className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums text-neutral-300">{r.record ?? "–"}</td>
                 )}
@@ -175,13 +239,20 @@ export function TeamTable({
                   const val = r.v[c.key] ?? null;
                   const sorted = sortKey === c.key;
                   return (
-                    <td key={c.key} className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums">
-                      <div className={sorted ? "font-semibold text-neutral-50" : "text-neutral-300"}>{fmt(val, c.digits)}</div>
-                      {sorted && !q.asc && val !== null && max > 0 && (
-                        <div className="ml-auto mt-0.5 h-0.5 w-16 rounded bg-white/5">
-                          <div className="ml-auto h-0.5 rounded bg-sky-400/70" style={{ width: `${Math.max(0, (val / max) * 100)}%` }} />
-                        </div>
-                      )}
+                    <td key={c.key} className={`border-b border-white/5 px-2 py-1.5 text-right tabular-nums${divider(c.key)}`}>
+                      <div className={sorted ? "flex items-center justify-end gap-3.5 font-semibold text-neutral-50" : "text-neutral-300"}>
+                        {sorted && !q.asc && val !== null && max > 0 && (
+                          <span aria-hidden className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-white/5">
+                            <span className="block h-full rounded-full bg-sky-400/70" style={{ width: `${Math.max(0, (val / max) * 100)}%` }} />
+                          </span>
+                        )}
+                        {/* Same width in every row, so the bars line up. */}
+                        <span className={sorted ? "min-w-[5ch]" : undefined}>
+                          <Tinted tier={tierOf(val, cutoffs[c.key])} fixed={/^rp\d$/.test(c.key)}>
+                            {fmt(val, c.digits)}
+                          </Tinted>
+                        </span>
+                      </div>
                     </td>
                   );
                 })}

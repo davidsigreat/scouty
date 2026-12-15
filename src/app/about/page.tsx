@@ -1,0 +1,206 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { PercentileKey } from "@/components/Percentile";
+import { ProgramBadge } from "@/components/ui";
+import { STATBOTICS_SITE } from "@/lib/statbotics-site";
+
+export const metadata: Metadata = {
+  title: "About Scouty, FRC and FTC",
+  description: "What Scouty is for, how FRC and FTC work, and what OPR and EPA mean.",
+};
+
+const link = "text-sky-300 hover:underline";
+
+const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className={link}>
+    {children}
+  </a>
+);
+
+/** `id` is the link target, e.g. /about#epa. The margin keeps the heading clear of the sticky header. */
+function Section({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-28">
+      <h2 className="flex items-center gap-2 text-lg font-semibold text-neutral-100">{title}</h2>
+      <div className="mt-1 space-y-2">{children}</div>
+    </section>
+  );
+}
+
+const CONTENTS = [
+  ["scouty", "Scouty"],
+  ["frc", "FRC"],
+  ["ftc", "FTC"],
+  ["matches", "Events"],
+  ["opr", "OPR"],
+  ["epa", "EPA"],
+  ["which", "OPR or EPA?"],
+  ["colors", "Colors"],
+  ["sources", "Sources"],
+];
+
+export default function Page() {
+  return (
+    <article className="mx-auto max-w-2xl space-y-7 text-neutral-300">
+      <header className="space-y-3">
+        <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">About Scouty, FRC and FTC</h1>
+        <nav aria-label="On this page" className="flex flex-wrap gap-1.5 text-sm">
+          {CONTENTS.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
+              {label}
+            </a>
+          ))}
+        </nav>
+      </header>
+
+      <Section id="scouty" title="What Scouty is for">
+        <p>
+          Scouty puts results and stats for two robotics competitions, FRC and FTC, in one place. That information is usually spread over
+          several sites, and few of them cover both programs.
+        </p>
+        <p>
+          Use it to follow an event, look up a team, see who is strong at what, or pick alliance partners. It&apos;s free, has no accounts or
+          ads, and is a community project that isn&apos;t run by <i>FIRST</i>.
+        </p>
+      </Section>
+
+      <Section id="frc" title={<><ProgramBadge program="frc" /> <span><i>FIRST</i> Robotics Competition</span></>}>
+        <p>
+          FRC is the high school program (grades 9–12). Teams build large robots, most weighing over 100 pounds, to play a game that changes every
+          year. The new game is revealed in January, and events run from late February or March until the championship in April.
+        </p>
+        <p>
+          Each match has two alliances, red and blue, with <strong className="text-neutral-100">three teams</strong> on each side. Robots start
+          by driving themselves (<em>auto</em>), then drivers take over (<em>teleop</em>). The last part of the match is the <em>endgame</em>.
+        </p>
+      </Section>
+
+      <Section id="ftc" title={<><ProgramBadge program="ftc" /> <span><i>FIRST</i> Tech Challenge</span></>}>
+        <p>
+          FTC is for grades 7–12. Its robots are much smaller: they must fit in an 18-inch cube at the start of a match. The game also changes
+          every year. It&apos;s revealed in September, and the season runs until the championship in April, so a season has two years in its
+          name, like 2026–27.
+        </p>
+        <p>
+          Matches are red against blue with <strong className="text-neutral-100">two teams</strong> on each side, again with an auto part and a
+          teleop part.
+        </p>
+        <p>
+          FRC and FTC number their teams separately. FRC team 100 and FTC team 100 are usually unrelated.
+        </p>
+      </Section>
+
+      <Section id="matches" title="How an event works">
+        <p>
+          <strong className="text-neutral-100">Qualification matches</strong> come first. Partners change every match, and teams are ranked by{" "}
+          <strong className="text-neutral-100">ranking points (RP)</strong>, which they earn for winning and for reaching goals set by that
+          year&apos;s game.
+        </p>
+        <p>
+          Then the top teams choose partners, and those alliances stay together for the <strong className="text-neutral-100">playoffs</strong>{" "}
+          until one wins the event.
+        </p>
+        <p>Because partners change, a team&apos;s rank depends partly on luck. OPR and EPA try to measure the team itself.</p>
+      </Section>
+
+      <Section id="opr" title="OPR: Offensive Power Rating">
+        <p>
+          OPR estimates <strong className="text-neutral-100">how many points a team adds to its alliance&apos;s score</strong> at one event.
+          Only the alliance&apos;s total is recorded, so OPR looks at every qualification match together and finds the set of team numbers that
+          best explains all the scores.
+        </p>
+        <p>
+          For example, if a team&apos;s alliances keep scoring about 30 points more than their partners&apos; other matches would suggest, that
+          team&apos;s OPR is about 30 higher than a typical team&apos;s.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong className="text-neutral-100">npOPR</strong> is the same thing without penalty points. Scouty uses it for FTC.
+          </li>
+          <li>
+            <strong className="text-neutral-100">Auto OPR</strong> and <strong className="text-neutral-100">TeleOp OPR</strong> cover only that
+            part of the match.
+          </li>
+          <li>
+            <strong className="text-neutral-100">CCWM</strong> (calculated contribution to winning margin) is similar, but uses how much the
+            alliance won or lost by.
+          </li>
+        </ul>
+        <p>
+          OPR is shaky early in an event, when there are few matches to work from. It also can&apos;t see defense, and it can be thrown off when
+          a partner&apos;s robot breaks down.
+        </p>
+      </Section>
+
+      <Section id="epa" title="EPA: Expected Points Added">
+        <p>
+          EPA also estimates <strong className="text-neutral-100">how many points a team adds to its alliance&apos;s score</strong>, but it
+          follows the team through the whole season. It was created by <Ext href={STATBOTICS_SITE}>Statbotics</Ext> and is only available for
+          FRC.
+        </p>
+        <p>
+          Each team starts the season with an estimate based on its past years. Before a match, EPA predicts the score. Afterwards, teams that
+          did better than predicted go up, and teams that did worse go down. Adding up three partners&apos; EPAs gives roughly the score to
+          expect from them.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong className="text-neutral-100">Auto, Teleop and Endgame EPA</strong> split the total by part of the match. The Breakdown view
+            on the <Link href="/frc/teams?view=breakdown" className={link}>FRC team list</Link> goes further, into that year&apos;s scoring.
+          </li>
+          <li>
+            <strong className="text-neutral-100">Normalized EPA</strong> puts every season on one scale, where about 1500 is average, so you can
+            compare different years&apos; games.
+          </li>
+          <li>
+            Small negative values are normal. They mean a team scores slightly less than the model expects from a typical team, not that it
+            loses points.
+          </li>
+        </ul>
+      </Section>
+
+      <Section id="which" title="Which one should I look at?">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong className="text-neutral-100">How good is this FRC team overall?</strong> EPA, because it uses the whole season.
+          </li>
+          <li>
+            <strong className="text-neutral-100">How did this team do at this event?</strong> OPR.
+          </li>
+          <li>
+            <strong className="text-neutral-100">FTC teams:</strong> npOPR.
+          </li>
+        </ul>
+        <p>
+          Don&apos;t compare points between different years or between FRC and FTC, since the games score differently. Both numbers are estimates:
+          they&apos;re a good place to start, but watching matches tells you things they can&apos;t.
+        </p>
+      </Section>
+
+      <Section id="colors" title="What the colors mean">
+        <p>
+          Colored numbers show a team&apos;s <strong className="text-neutral-100">percentile</strong>: how it compares with others. At the 90th
+          percentile, a team is ahead of 90% of them.
+        </p>
+        <PercentileKey note="colors" rp />
+        <p>
+          Each page says who the comparison is with. FRC team lists compare with every team that season, FTC team lists with every event result
+          that season, and event rankings only with teams at that event. A number can be a different color on different pages.
+        </p>
+      </Section>
+
+      <Section id="sources" title="Where the numbers come from">
+        <p>
+          FRC results and OPR come from <Ext href="https://www.thebluealliance.com">The Blue Alliance</Ext>, and EPA from{" "}
+          <Ext href={STATBOTICS_SITE}>Statbotics</Ext>. FTC results and OPR come from <Ext href="https://ftcscout.org">FTCScout</Ext>. The
+          original event data is from <Ext href="https://www.firstinspires.org">FIRST</Ext>, where you can also learn how to join or start a
+          team.
+        </p>
+        <p>
+          Found a mistake? See <Link href="/privacy" className={link}>Privacy &amp; contact</Link>.
+        </p>
+      </Section>
+    </article>
+  );
+}

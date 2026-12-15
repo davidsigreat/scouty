@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { TeamFilters } from "@/components/teams/TeamFilters";
@@ -29,6 +30,14 @@ async function Content({ searchParams }: PageProps<"/frc/teams">) {
             Statbotics
           </a>{" "}
           EPA. Filter by country, state or district; click a column to sort, or pick your own columns. More teams load as you scroll.
+        </p>
+        <p className="mt-1 flex gap-4 text-sm">
+          <Link href={`/frc/compare?season=${season}`} className="text-sky-300 hover:underline">
+            Compare teams over the season →
+          </Link>
+          <Link href="/about#epa" className="text-sky-300 hover:underline">
+            What is EPA?
+          </Link>
         </p>
       </header>
       <Card>

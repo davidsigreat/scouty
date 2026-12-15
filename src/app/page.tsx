@@ -136,6 +136,12 @@ export default function Home() {
         <div className="mt-5">
           <SearchBox big />
         </div>
+        <p className="mt-3 text-sm text-neutral-500">
+          New here?{" "}
+          <Link href="/about" className="text-sky-300 hover:underline">
+            What FRC, FTC, OPR and EPA mean
+          </Link>
+        </p>
       </section>
       <Suspense fallback={<Skeleton lines={10} />}>
         <Events />

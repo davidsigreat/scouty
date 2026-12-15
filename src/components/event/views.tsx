@@ -4,6 +4,9 @@ import { MatchTable } from "@/components/MatchTable";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { Card, Empty, Stat, Table, Td, TeamLink, Th } from "@/components/ui";
 import { buildBracket } from "@/lib/event/bracket";
+import { PercentileKey, Tinted } from "@/components/Percentile";
+import { cutoffsOf, tierOf } from "@/lib/percentile";
+import { EventChart } from "./EventChart";
 import { eventTabs } from "@/lib/event/tabs";
 import type { NEvent, NMatch } from "@/lib/event/types";
 import { fmt } from "@/lib/format";
@@ -151,13 +154,16 @@ export function RankingsView({ ev }: { ev: NEvent }) {
   const rankedSet = new Set(ev.rankings.map((r) => r.team));
   const unranked = ev.teams.filter((t) => !rankedSet.has(t.number));
   const names = new Map(ev.teams.map((t) => [t.number, t.name]));
-  // Highlight the best value in each "leader" column.
-  const best = Object.fromEntries(
-    ev.rankCols.filter((c) => c.leader).map((c) => [c.key, Math.max(...ev.rankings.map((r) => r.values[c.key] ?? -Infinity))]),
-  );
+  // Color the "leader" columns by how each team compares with the others here.
+  const cutoffs = Object.fromEntries(ev.rankCols.filter((c) => c.leader).map((c) => [c.key, cutoffsOf(ev.rankings.map((r) => r.values[c.key]))]));
 
   return (
     <Card title="Rankings">
+      {Object.values(cutoffs).some(Boolean) && (
+        <div className="mb-3">
+          <PercentileKey note="among teams at this event" />
+        </div>
+      )}
       {ev.rankings.length ? (
         <Table>
           <thead>
@@ -186,10 +192,9 @@ export function RankingsView({ ev }: { ev: NEvent }) {
                 <Td right>{r.record ?? "–"}</Td>
                 {ev.rankCols.map((c) => {
                   const v = r.values[c.key];
-                  const top = c.leader && v !== null && v === best[c.key];
                   return (
-                    <Td key={c.key} right className={top ? "font-bold text-amber-300" : c.leader ? "font-medium" : ""}>
-                      {fmt(v, c.digits)}
+                    <Td key={c.key} right className={c.leader ? "font-medium" : ""}>
+                      <Tinted tier={tierOf(v, cutoffs[c.key])}>{fmt(v, c.digits)}</Tinted>
                     </Td>
                   );
                 })}
@@ -329,6 +334,19 @@ function MatchRef({ ev, side }: { ev: NEvent; side: Side }) {
 }
 
 export function InsightsView({ ev }: { ev: NEvent }) {
+  return (
+    <div className="space-y-5">
+      {ev.chart && (
+        <Card title="Team strengths">
+          <EventChart chart={ev.chart} program={ev.program} />
+        </Card>
+      )}
+      <MatchInsights ev={ev} />
+    </div>
+  );
+}
+
+function MatchInsights({ ev }: { ev: NEvent }) {
   const q = quals(ev).filter(played);
   const all = ev.matches.filter(played);
   if (!all.length) {

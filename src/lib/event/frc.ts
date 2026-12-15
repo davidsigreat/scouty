@@ -20,7 +20,7 @@ import { frcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
 import { compareTeams, teamIdFromKey, teamNumberOf, type TeamId } from "@/lib/team-id";
 import { currentSeasons } from "@/lib/seasons";
-import type { NAlliance, NAward, NEvent, NMatch, NRankCol, NRankRow, NTeam } from "./types";
+import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow, NTeam } from "./types";
 
 const LEVEL_NAME: Record<string, string> = { ef: "Eighthfinal", qf: "Quarterfinal", sf: "Semifinal" };
 
@@ -170,6 +170,34 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     };
   });
 
+  const allTeams = withExtraRobots(nTeams, [...rankRows.map((r) => r.team), ...nMatches.flatMap((m) => [...m.red, ...m.blue])]);
+  const rowOf = new Map(rankRows.map((r) => [r.team, r.values]));
+  const points: NChart["points"] = allTeams.flatMap((t) => {
+    const e = typeof t.number === "number" ? epas[t.number] : undefined;
+    if (!e || e.auto === null || e.teleop === null || e.endgame === null) return [];
+    const r = rowOf.get(t.number);
+    const v = { teleop: e.teleop, ae: e.auto + e.endgame, epa: e.total, auto: e.auto, endgame: e.endgame, opr: r?.opr ?? null, ccwm: r?.ccwm ?? null };
+    return [{ team: t.number, name: t.name, v }];
+  });
+  const chart: NChart | null =
+    points.length < 3
+      ? null
+      : {
+          axes: [
+            { key: "teleop", label: "Teleop EPA" },
+            { key: "ae", label: "Auto + Endgame EPA" },
+            { key: "epa", label: "Total EPA" },
+            { key: "auto", label: "Auto EPA" },
+            { key: "endgame", label: "Endgame EPA" },
+            ...(points.some((p) => p.v.opr !== null) ? [{ key: "opr", label: "OPR" }, { key: "ccwm", label: "CCWM" }] : []),
+          ],
+          x: "teleop",
+          y: "ae",
+          total: "epa",
+          points,
+          note: "EPA from Statbotics.",
+        };
+
   return {
     program: "frc",
     basePath: `/frc/event/${key}`,
@@ -188,11 +216,12 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
       { label: "Statbotics", url: `${STATBOTICS_SITE}/event/${key}` },
       { label: "FIRST", url: `https://frc-events.firstinspires.org/${ev.year}/${ev.event_code.toUpperCase()}` },
     ],
-    teams: withExtraRobots(nTeams, [...rankRows.map((r) => r.team), ...nMatches.flatMap((m) => [...m.red, ...m.blue])]),
+    teams: allTeams,
     matches: nMatches,
     bonusLabels: matchData.bonusLabels,
     rankCols,
     rankings: rankRows,
+    chart,
     alliances: nAlliances,
     awards: nAwards,
     notes,

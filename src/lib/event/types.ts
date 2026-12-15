@@ -63,6 +63,17 @@ export type NAward = { name: string; recipients: { team: TeamId | null; person: 
 
 export type NLink = { label: string; url: string };
 
+/** Data for the event's chart: one dot per team, any two stats as axes. */
+export type NChart = {
+  axes: { key: string; label: string }[];
+  /** Starting axes. Together they add up to `total`. */
+  x: string;
+  y: string;
+  total: string;
+  points: { team: TeamId; name: string; v: Record<string, number | null> }[];
+  note: string;
+};
+
 export type NEvent = {
   program: Program;
   /** URL base for the event's tabs, e.g. "/frc/event/2026casnv". */
@@ -83,6 +94,8 @@ export type NEvent = {
   matches: NMatch[];
   rankCols: NRankCol[];
   rankings: NRankRow[];
+  /** Null until enough teams have numbers. */
+  chart: NChart | null;
   alliances: NAlliance[];
   awards: NAward[];
   /** Names of the season's bonus ranking points ("Auto Bonus", "Coral Bonus", ...); empty if none. */

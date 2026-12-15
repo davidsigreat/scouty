@@ -1,3 +1,7 @@
+import { CompareLink } from "@/components/teams/CompareLink";
+import { HistoryChart } from "@/components/teams/HistoryChart";
+import { PercentileKey, Tinted } from "@/components/Percentile";
+import { tierOfRank } from "@/lib/percentile";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -87,18 +91,27 @@ async function TeamContent({ params, searchParams }: Props) {
         ))}
       </nav>
 
-      <Card title={`Season ${ftcSeasonLabel(season)} — best OPR (non-penalty)`}>
+      <Card title={`Season ${ftcSeasonLabel(season)} — best OPR (non-penalty)`} action={<Link href="/about#opr" className="text-xs text-sky-300 hover:underline">What is OPR?</Link>}>
         {qs ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat label="Total npOPR" value={fmt(qs.tot.value)} sub={`#${qs.tot.rank} of ${qs.count} worldwide`} />
-            <Stat label="Auto" value={fmt(qs.auto.value)} sub={`#${qs.auto.rank}`} />
-            <Stat label="TeleOp" value={fmt(qs.dc.value)} sub={`#${qs.dc.rank}`} />
+            <Stat label="Total npOPR" value={<Tinted tier={tierOfRank(qs.tot.rank, qs.count)}>{fmt(qs.tot.value)}</Tinted>} sub={`#${qs.tot.rank} of ${qs.count} worldwide`} />
+            <Stat label="Auto" value={<Tinted tier={tierOfRank(qs.auto.rank, qs.count)}>{fmt(qs.auto.value)}</Tinted>} sub={`#${qs.auto.rank}`} />
+            <Stat label="TeleOp" value={<Tinted tier={tierOfRank(qs.dc.rank, qs.count)}>{fmt(qs.dc.value)}</Tinted>} sub={`#${qs.dc.rank}`} />
             <Stat label="Events" value={team.events.length} />
+            <div className="col-span-full pt-1">
+              <PercentileKey note="among all teams this season" />
+            </div>
           </div>
         ) : (
           <Empty>No match data for this season yet.</Empty>
         )}
       </Card>
+
+      {qs && (
+        <Card title={`OPR through ${ftcSeasonLabel(season)}`} action={<CompareLink program="ftc" team={number} season={season} />}>
+          <HistoryChart key={`${number}-${season}`} program="ftc" season={season} seasonLabel={ftcSeasonLabel(season)} teams={[number]} />
+        </Card>
+      )}
 
       {events.length ? (
         <div className="space-y-4">

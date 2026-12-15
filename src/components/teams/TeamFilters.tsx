@@ -30,7 +30,9 @@ export function TeamFilters({
   const router = useRouter();
   const [pending, start] = useTransition();
   const go = (patch: Partial<ListQuery>) => {
-    const qs = listQueryString({ ...q, ...patch }, {}, false);
+    // The table changes the view without a server round trip, so read it from the address.
+    const view = new URLSearchParams(window.location.search).get("view");
+    const qs = listQueryString({ ...q, ...patch }, view ? { view } : {}, false);
     start(() => router.push(qs ? `?${qs}` : "?", { scroll: false }));
   };
   const stateOpts = states[q.country] ?? [];

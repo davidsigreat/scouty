@@ -42,6 +42,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/ftc/teams" className="hover:text-white">
                 FTC teams
               </Link>
+              <Link href="/about" className="hidden hover:text-white sm:inline">
+                About
+              </Link>
             </nav>
             <div className="ml-auto min-w-0 max-w-xs flex-1">
               <SearchBox />
@@ -78,6 +81,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             ) which is not overseeing, involved with, or responsible for this activity, product, or service.
           </p>
           <p className="mt-2">
+            <Link href="/about" className="underline hover:text-neutral-200">
+              About Scouty, FRC and FTC
+            </Link>{" "}
+            ·{" "}
             <Link href="/privacy" className="underline hover:text-neutral-200">
               Privacy &amp; contact
             </Link>

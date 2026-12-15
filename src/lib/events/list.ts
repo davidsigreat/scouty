@@ -16,9 +16,12 @@ export type EventRow = {
   kind: EventKind;
   remote: boolean;
 };
-export type MonthInfo = { key: string; label: string; count: number };
+/** `types` counts the month's events by type code. */
+export type MonthInfo = { key: string; label: string; count: number; types: Record<string, number> };
+export type TypeInfo = { code: string; label: string; count: number };
 export type EventPage = { rows: EventRow[]; next: number | null; total: number };
-export type EventQuery = { q: string; month: string };
+/** `type` is a type code such as "LM"; "" for any. */
+export type EventQuery = { q: string; month: string; type: string };
 
 export const EVENT_PAGE_SIZE = 30;
 
@@ -26,11 +29,18 @@ const FTC_HIDDEN = new Set(["VolunteerSignup", "Workshop"]);
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const monthLabel = (key: string) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
 
+const byDate = (a: EventRow, b: EventRow) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name);
+
 /** Every event of a season, sorted by date. The upstream list is fetched once and cached. */
-export async function seasonEvents(program: "frc" | "ftc", season: number): Promise<EventRow[]> {
+export function seasonEvents(program: "frc" | "ftc", season: number): Promise<EventRow[]> {
+  return eventsWhere(program, season, () => true);
+}
+
+/** A season's events in the places `keep` accepts, sorted by date. */
+export async function eventsWhere(program: "frc" | "ftc", season: number, keep: (state: string | null, country: string | null) => boolean): Promise<EventRow[]> {
   const rows: EventRow[] =
     program === "frc"
-      ? (await tbaEvents(season)).map((e) => ({
+      ? (await tbaEvents(season)).filter((e) => keep(e.state_prov, e.country)).map((e) => ({
           href: `/frc/event/${e.key}`,
           code: e.key.slice(4),
           name: e.name,
@@ -41,7 +51,7 @@ export async function seasonEvents(program: "frc" | "ftc", season: number): Prom
           remote: false,
         }))
       : (await ftcEvents(season))
-          .filter((e) => !FTC_HIDDEN.has(e.type))
+          .filter((e) => !FTC_HIDDEN.has(e.type) && keep(e.state, e.country))
           .map((e) => ({
             href: `/ftc/event/${e.season}/${e.code}`,
             code: e.code,
@@ -52,7 +62,7 @@ export async function seasonEvents(program: "frc" | "ftc", season: number): Prom
             kind: ftcEventKind(e.type, e.name),
             remote: e.remote,
           }));
-  return rows.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
+  return rows.sort(byDate);
 }
 
 /** Months of the season with how many events each has. */
@@ -60,19 +70,32 @@ export function monthIndex(rows: EventRow[]): MonthInfo[] {
   const m = new Map<string, MonthInfo>();
   for (const r of rows) {
     const key = r.start.slice(0, 7);
-    const info = m.get(key) ?? { key, label: monthLabel(key), count: 0 };
+    const info = m.get(key) ?? { key, label: monthLabel(key), count: 0, types: {} };
     info.count++;
+    info.types[r.kind.code] = (info.types[r.kind.code] ?? 0) + 1;
     m.set(key, info);
   }
   return [...m.values()];
 }
 
-/** One page of events, filtered by month and search text. */
+/** The season's event types, most common first. */
+export function typeIndex(rows: EventRow[]): TypeInfo[] {
+  const m = new Map<string, TypeInfo>();
+  for (const { kind } of rows) {
+    const info = m.get(kind.code) ?? { code: kind.code, label: kind.label, count: 0 };
+    info.count++;
+    m.set(kind.code, info);
+  }
+  return [...m.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+/** One page of events, filtered by month, type and search text. */
 export function pageEvents(rows: EventRow[], query: EventQuery, offset: number): EventPage {
   const needle = query.q.trim().toLowerCase();
   const list = rows.filter(
     (r) =>
       (!query.month || r.start.startsWith(query.month)) &&
+      (!query.type || r.kind.code === query.type) &&
       (!needle || `${r.name} ${r.where} ${r.kind.label} ${r.remote ? "remote" : ""} ${r.code}`.toLowerCase().includes(needle)),
   );
   const end = offset + EVENT_PAGE_SIZE;
@@ -88,6 +111,6 @@ export async function initialEventsView(program: "frc" | "ftc", season: number, 
   const months = monthIndex(rows);
   const thisMonth = today.slice(0, 7);
   const openMonth = isCurrent ? (months.find((m) => m.key === thisMonth) ?? months.find((m) => m.key > thisMonth) ?? null)?.key ?? null : null;
-  const openPage = openMonth ? pageEvents(rows, { q: "", month: openMonth }, 0) : null;
-  return { months, openMonth, openPage };
+  const openPage = openMonth ? pageEvents(rows, { q: "", month: openMonth, type: "" }, 0) : null;
+  return { months, types: typeIndex(rows), openMonth, openPage };
 }

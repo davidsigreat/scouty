@@ -8,6 +8,7 @@ import type { NEvent } from "@/lib/event/types";
 import { dateRange, fmt } from "@/lib/format";
 import { parseTeams } from "@/lib/teams/history-types";
 import { wltText } from "@/lib/teams/record";
+import { teamRecap, type Recap } from "@/lib/teams/recap";
 import { teamSummary } from "@/lib/teams/summary";
 import type { TeamSummary } from "@/lib/teams/summary-types";
 
@@ -17,20 +18,23 @@ import type { TeamSummary } from "@/lib/teams/summary-types";
  *   /og/team/frc/4270?season=2026
  *   /og/event/frc/2026hiho, /og/event/ftc/2025/USHICMP
  *   /og/compare/ftc?season=2025&teams=1,2,3
+ *   /og/recap/ftc/22536?season=2026
  */
 type Program = "frc" | "ftc";
 
 /** Apps give up on slow previews, so after this long the card is drawn with just the name or number. */
 const DEADLINE_MS = 4000;
+/** A recap is also shown on its own page, where waiting beats an empty card. */
+const RECAP_DEADLINE_MS = 20_000;
 
 const ACCENT = { frc: "#38bdf8", ftc: "#fb923c" };
 const GRAY = "#a3a3a3";
 
 /** The data, or null if it's slow or fails. Slow data still finishes loading, so the next preview has it. */
-async function inTime<T>(p: Promise<T>): Promise<T | null> {
+async function inTime<T>(p: Promise<T>, ms = DEADLINE_MS): Promise<T | null> {
   const safe = p.catch(() => null);
   after(() => safe);
-  return Promise.race([safe, new Promise<null>((r) => setTimeout(() => r(null), DEADLINE_MS))]);
+  return Promise.race([safe, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 }
 
 const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
@@ -134,6 +138,49 @@ function CompareImage({ program, teams }: { program: Program; teams: { number: n
   );
 }
 
+function RecapImage({ program, number, r }: { program: Program; number: number; r: Recap | null }) {
+  const P = program.toUpperCase();
+  if (!r) {
+    return (
+      <Frame program={program} tag={P}>
+        <div style={{ display: "flex", fontSize: 80 }}>Team {number} season recap</div>
+      </Frame>
+    );
+  }
+  const { team: t, growth: g } = r;
+  const shown = r.awards.slice(0, 3).map((a) => clip(a.replace(/ Award( sponsored by .*?)?(?= ×|$)/i, ""), 28));
+  const more = r.awards.length - shown.length;
+  return (
+    <Frame program={program} tag={`${P} ${t.seasonLabel} ${r.ongoing ? "so far" : "recap"}`}>
+      <div style={{ display: "flex", alignItems: "center", fontSize: t.name.length > 22 ? 44 : 56, lineHeight: 1.1, marginTop: 12 }}>
+        <div style={{ display: "flex", color: ACCENT[program], marginRight: 22 }}>{number}</div>
+        <div style={{ display: "flex" }}>{clip(t.name, 36)}</div>
+      </div>
+      <div style={{ display: "flex", marginTop: 18 }}>
+        {t.record && <Tile label="Record (W-L-T)" value={wltText(t.record)} sub={`${r.events} ${r.events === 1 ? "event" : "events"}`} />}
+        {t.stat && <Tile label={t.stat.label} value={fmt(t.stat.value)} sub={rankText(t.stat)} />}
+        {g && <Tile label={program === "frc" ? r.ongoing ? "EPA, start to now" : "EPA, start to end" : "npOPR, first to latest event"} value={`${fmt(g.from)} → ${fmt(g.to)}`} sub={`${g.to >= g.from ? "+" : "−"}${fmt(Math.abs(g.to - g.from))}`} />}
+      </div>
+      {r.best && (
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 18 }}>
+          <div style={{ display: "flex", fontSize: 24, color: GRAY }}>Best event</div>
+          <div style={{ display: "flex", fontSize: 32 }}>{clip(r.best.name, 60)}</div>
+          <div style={{ display: "flex", fontSize: 28, color: ACCENT[program] }}>{r.best.result}</div>
+        </div>
+      )}
+      {shown.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 12 }}>
+          <div style={{ display: "flex", fontSize: 24, color: GRAY }}>Awards</div>
+          <div style={{ display: "flex", fontSize: 26 }}>
+            {shown.join(" · ")}
+            {more > 0 ? ` · +${more} more` : ""}
+          </div>
+        </div>
+      )}
+    </Frame>
+  );
+}
+
 function SiteImage() {
   return (
     <Frame tag="FRC + FTC">
@@ -160,6 +207,12 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/og/[...path]">) 
     const t = await inTime(teamSummary(program, number, season));
     complete = t !== null;
     image = <TeamImage program={program} number={number} t={t} />;
+  } else if (kind === "recap") {
+    const number = Number(rest[0]);
+    if (!Number.isInteger(number) || number <= 0 || number >= 1_000_000 || !season) return bad();
+    const r = await inTime(teamRecap(program, number, season), RECAP_DEADLINE_MS);
+    complete = r !== null;
+    image = <RecapImage program={program} number={number} r={r} />;
   } else if (kind === "event") {
     const id = (program === "frc" ? rest[0] : rest[1]) ?? "";
     const ok = program === "frc" ? /^\d{4}[a-z0-9]{1,20}$/.test(id) : /^\d{4}$/.test(rest[0]) && /^[A-Z0-9]{1,30}$/.test(id);

@@ -65,7 +65,8 @@ export default function Page() {
         </p>
         <p>
           Press the star on a team&apos;s page to keep it on your home page under My Teams. Until an event&apos;s scores are in, its Preview
-          tab shows how its teams have done so far this season.
+          tab shows how its teams have done so far this season. Before playoffs, its Alliance picks tab ranks the teams still available by what your
+          team needs. Match prep compares any two alliances and estimates who would win.
         </p>
       </Section>
 

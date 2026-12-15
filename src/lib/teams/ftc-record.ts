@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { ftcEventKind } from "@/lib/events/kind";
 import { gql } from "@/lib/ftcscout";
 import { ftcSeasonTypeSuffix } from "@/lib/seasons";
+import type { RecentMatch } from "@/lib/prep/predict";
 import type { WLT } from "./record";
 
 /** Events that don't count toward a season record, like FRC offseason events. */
@@ -10,15 +11,19 @@ const UNOFFICIAL = new Set(["Scrimmage", "OffSeason", "PracticeDay", "DemoExhibi
 /** Since 2026-27 many scrimmages are filed as "NonAdvancement"; ftcEventKind tells them apart by name. */
 const isScrimmage = (e: { type: string; name: string }) => ftcEventKind(e.type, e.name).code === "SC";
 
+/** Whether an event counts toward a team's season. */
+export const isOfficialFtc = (e: { type: string; name: string }) => !UNOFFICIAL.has(e.type) && !isScrimmage(e);
+
 type Score = { totalPoints: number };
 type Opr = { totalPointsNp: number; autoPoints: number; dcPoints: number };
 type RawTeam = {
+  name: string;
   events: { eventCode: string; event: { type: string; name: string }; stats: (Partial<WLT> & { opr?: Opr | null }) | null }[];
   matches: {
     eventCode: string;
     alliance: string;
     surrogate: boolean;
-    match: { tournamentLevel: string; hasBeenPlayed: boolean; scores: { red?: Score; blue?: Score } | null };
+    match: { id: number; actualStartTime: string | null; scheduledStartTime: string | null; tournamentLevel: string; hasBeenPlayed: boolean; scores: { red?: Score; blue?: Score } | null };
   }[];
 };
 
@@ -28,7 +33,7 @@ type RawTeam = {
  * records, from Statbotics, count surrogate matches too.)
  */
 function countRecord(t: RawTeam): WLT | null {
-  const official = new Set(t.events.filter((e) => !UNOFFICIAL.has(e.event.type) && !isScrimmage(e.event)).map((e) => e.eventCode));
+  const official = new Set(t.events.filter((e) => isOfficialFtc(e.event)).map((e) => e.eventCode));
   const r: WLT = { wins: 0, losses: 0, ties: 0 };
   for (const e of t.events) {
     if (!official.has(e.eventCode)) continue;
@@ -65,10 +70,11 @@ async function batchedTeam(team: number, season: number): Promise<RawTeam | null
         // Numbers are validated integers, so they're safe to put in the query.
         const teams = [...numbers].map(
           (n) => `t${n}: teamByNumber(number: ${n}) {
+            name
             events(season: $s) { eventCode event { type name } stats { ... on TeamEventStats${type} { wins losses ties opr { totalPointsNp autoPoints dcPoints } } } }
             matches(season: $s) {
               eventCode alliance surrogate
-              match { tournamentLevel hasBeenPlayed scores { ... on MatchScores${type} { red { totalPoints } blue { totalPoints } } } }
+              match { id actualStartTime scheduledStartTime tournamentLevel hasBeenPlayed scores { ... on MatchScores${type} { red { totalPoints } blue { totalPoints } } } }
             }
           }`,
         );
@@ -83,10 +89,13 @@ async function batchedTeam(team: number, season: number): Promise<RawTeam | null
 }
 
 export type FtcSeasonSummary = {
+  name: string;
   /** Over the season's official in-person events, playoffs included. Null if it hasn't played. */
   record: WLT | null;
   /** Best of each OPR at any event, like FTCScout's season stats. Null without any. */
   best: { npopr: number; auto: number; teleop: number } | null;
+  /** Latest matches, newest first. */
+  recent: RecentMatch[];
 };
 
 function bestOpr(t: RawTeam): FtcSeasonSummary["best"] {
@@ -96,13 +105,26 @@ function bestOpr(t: RawTeam): FtcSeasonSummary["best"] {
   return { npopr: top("totalPointsNp"), auto: top("autoPoints"), teleop: top("dcPoints") };
 }
 
-/** A team's record and best OPRs in a season. Null if FTCScout doesn't know the team. */
+function recentMatches(t: RawTeam): RecentMatch[] {
+  const at = (m: RawTeam["matches"][number]["match"]) => m.actualStartTime ?? m.scheduledStartTime ?? "";
+  return t.matches
+    .filter((x) => x.match.hasBeenPlayed && x.match.scores?.red && x.match.scores.blue)
+    .sort((a, b) => at(b.match).localeCompare(at(a.match)) || b.match.id - a.match.id)
+    .slice(0, 5)
+    .map(({ alliance, match }) => {
+      const { red, blue } = match.scores as { red: Score; blue: Score };
+      const [us, them] = alliance === "Red" ? [red.totalPoints, blue.totalPoints] : [blue.totalPoints, red.totalPoints];
+      return { us, them, result: us > them ? "W" : us < them ? "L" : "T" };
+    });
+}
+
+/** A team's record, best OPRs and latest matches in a season. Null if FTCScout doesn't know the team. */
 export async function ftcSeasonSummary(team: number, season: number): Promise<FtcSeasonSummary | null> {
   "use cache: remote";
   cacheLife("hours");
   cacheTag(`ftc-team:${team}`);
   const raw = await batchedTeam(team, season);
-  return raw && { record: countRecord(raw), best: bestOpr(raw) };
+  return raw && { name: raw.name, record: countRecord(raw), best: bestOpr(raw), recent: recentMatches(raw) };
 }
 
 export async function ftcSeasonRecord(team: number, season: number): Promise<WLT | null> {

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson } from "./http";
+import type { RecentMatch } from "./prep/predict";
 import type { WLT } from "./teams/record";
 
 /**
@@ -95,6 +96,49 @@ export async function sbEventEpas(eventKey: string): Promise<Record<number, Epa>
     return await cachedEventEpas(eventKey);
   } catch {
     return {};
+  }
+}
+
+async function cachedScoreSpread(year: number): Promise<number | null> {
+  "use cache: remote";
+  cacheLife("hours");
+  return num(get(await fetchJson<Raw>("Statbotics", `${STATBOTICS_API}/year/${year}`, {}, TIMEOUT_MS), "score_sd"));
+}
+
+/** Standard deviation of a season's alliance scores, which Statbotics' win chances depend on. */
+export async function sbScoreSpread(year: number): Promise<number | null> {
+  try {
+    return await cachedScoreSpread(year);
+  } catch {
+    return null;
+  }
+}
+
+async function cachedRecent(team: number, year: number): Promise<RecentMatch[]> {
+  "use cache: remote";
+  cacheLife("hours");
+  cacheTag(`frc-team:${team}`);
+  const raw = (await fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/matches?team=${team}&year=${year}&metric=time&ascending=false&limit=15`, {}, 8000)) ?? [];
+  const at = (m: Raw) => num(m.time) ?? num(m.predicted_time) ?? 0;
+  return raw
+    .filter((m) => m.status === "Completed")
+    .sort((a, b) => at(b) - at(a))
+    .flatMap((m): RecentMatch[] => {
+      const [red, blue] = [num(get(m, "result", "red_score")), num(get(m, "result", "blue_score"))];
+      const reds = get(m, "alliances", "red", "team_keys");
+      if (red === null || blue === null || !Array.isArray(reds)) return [];
+      const [us, them] = reds.includes(team) ? [red, blue] : [blue, red];
+      return [{ us, them, result: us > them ? "W" : us < them ? "L" : "T" }];
+    })
+    .slice(0, 5);
+}
+
+/** A team's latest matches, newest first. Empty if Statbotics is unavailable. */
+export async function sbRecentMatches(team: number, year: number): Promise<RecentMatch[]> {
+  try {
+    return await cachedRecent(team, year);
+  } catch {
+    return [];
   }
 }
 

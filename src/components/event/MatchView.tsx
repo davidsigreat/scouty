@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { MatchPrep } from "@/components/prep/MatchPrep";
 import { TeamAvatar } from "@/components/TeamAvatar";
-import { Card, Empty, TeamLink } from "@/components/ui";
+import { attempt, Card, Empty, Skeleton, TeamLink } from "@/components/ui";
 import type { Cell, MatchDetail } from "@/lib/event/match";
 import type { NEvent } from "@/lib/event/types";
+import { prepSeason } from "@/lib/prep/load";
+import { ALLIANCE_SIZE } from "@/lib/prep/predict";
 import type { TeamId } from "@/lib/team-id";
 
 const showCell = (v: Cell) => (v === null ? "–" : v === true ? "✓" : v === false ? "✗" : String(v));
@@ -44,6 +48,30 @@ function Alliance({
   );
 }
 
+/** Before a match is played: how its alliances compare. Past seasons don't get one, since it uses today's stats. */
+async function UpcomingPrep({ ev, m }: { ev: NEvent; m: MatchDetail }) {
+  const { data: s } = await attempt(prepSeason(ev.program));
+  if (!s || ev.seasonLabel < s.label) return null;
+  const [red, blue] = [m.red.teams, m.blue.teams];
+  return (
+    <Card
+      title="Match prep"
+      action={
+        <Link href={`/${ev.program}/match-prep?red=${red.join(",")}&blue=${blue.join(",")}`} className="text-xs text-sky-300 hover:underline">
+          Try other teams →
+        </Link>
+      }
+    >
+      {s.label !== ev.seasonLabel && (
+        <p className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          These are {s.label} numbers, from a different game. Treat them as a rough guide.
+        </p>
+      )}
+      <MatchPrep program={ev.program} season={s.label} spread={s.spread} red={red} blue={blue} showChance={!m.prediction} />
+    </Card>
+  );
+}
+
 export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: string }) {
   // Previous / next match in event order.
   const idx = ev.matches.findIndex((x) => x.slug === slug);
@@ -51,6 +79,9 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
   const next = idx >= 0 && idx < ev.matches.length - 1 ? ev.matches[idx + 1] : null;
   const surrogates = ev.matches[idx]?.surrogates ?? [];
   const href = (s: string) => `${ev.basePath}/matches/${s}`;
+
+  const size = ALLIANCE_SIZE[ev.program];
+  const upcoming = m.red.score === null && m.blue.score === null && m.red.teams.length === size && m.blue.teams.length === size;
 
   // Bold the higher number in each breakdown row.
   const better = (r: Cell, b: Cell, side: "red" | "blue") =>
@@ -114,6 +145,12 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
             </div>
           </div>
         </Card>
+      )}
+
+      {upcoming && (
+        <Suspense fallback={<Skeleton lines={6} />}>
+          <UpcomingPrep ev={ev} m={m} />
+        </Suspense>
       )}
 
       {m.videos.some((v) => v.youtubeId) && (

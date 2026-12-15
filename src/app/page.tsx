@@ -137,6 +137,17 @@ export default function Home() {
         <div className="mt-5">
           <SearchBox big />
         </div>
+        <nav aria-label="Tools" className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
+          {[
+            ["/frc/match-prep", "FRC match prep"],
+            ["/ftc/match-prep", "FTC match prep"],
+            ["/regions", "Regions"],
+          ].map(([href, label]) => (
+            <Link key={href} href={href} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-neutral-200 hover:bg-white/10">
+              {label}
+            </Link>
+          ))}
+        </nav>
         <p className="mt-3 text-sm text-neutral-500">
           New here?{" "}
           <Link href="/about" className="text-sky-300 hover:underline">

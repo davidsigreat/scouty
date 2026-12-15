@@ -47,6 +47,7 @@ export default function Page() {
         <p>
           Teams you star for My Teams are saved the same way. To show their latest results, your browser asks our server for those team
           numbers, but we don&apos;t keep a list of who starred what. Your stars don&apos;t carry over to other browsers or devices.
+          The teams you mark on an event&apos;s Alliance picks tab are also saved only in your browser and are never sent to us.
         </p>
       </Section>
 

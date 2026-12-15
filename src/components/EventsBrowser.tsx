@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
-import type { EventPage, EventRow, MonthInfo } from "@/lib/events/list";
+import type { EventPage, EventRow, MonthInfo, TypeInfo } from "@/lib/events/list";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
@@ -15,17 +15,19 @@ type Ctx = { program: "frc" | "ftc"; season: number; today: string };
 /**
  * A season's events, grouped by month. Months start collapsed except the current one; a month's
  * events are fetched when it opens, 30 at a time, with more loading as you scroll. Searching
- * switches to a flat, paged list of matches.
+ * switches to a flat, paged list of matches. Both can be narrowed to one type of event.
  */
 export function EventsBrowser({
   program,
   season,
   today,
   months,
+  types,
   openMonth,
   openPage,
 }: Ctx & {
   months: MonthInfo[];
+  types: TypeInfo[];
   /** Month expanded on load (the current month), with its first page already rendered. */
   openMonth: string | null;
   openPage: EventPage | null;
@@ -33,6 +35,7 @@ export function EventsBrowser({
   const ctx = { program, season, today };
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
+  const [type, setType] = useState("");
   const [open, setOpen] = useState<Set<string>>(() => new Set(openMonth ? [openMonth] : []));
 
   // Search after typing pauses.
@@ -41,8 +44,8 @@ export function EventsBrowser({
     return () => clearTimeout(t);
   }, [input]);
 
-  const visible = months;
-  const total = months.reduce((n, m) => n + m.count, 0);
+  const visible = type ? months.filter((m) => m.types[type]).map((m) => ({ ...m, count: m.types[type] })) : months;
+  const total = visible.reduce((n, m) => n + m.count, 0);
   const allOpen = visible.length > 0 && visible.every((m) => open.has(m.key));
   const toggle = (key: string) =>
     setOpen((cur) => {
@@ -58,10 +61,25 @@ export function EventsBrowser({
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Filter by name, event code, city, state, country or type…"
+          placeholder="Filter by name, event code, city, state or country…"
           className="w-full max-w-md rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm placeholder:text-neutral-500 focus:border-sky-400/60 focus:outline-none"
         />
-        {!q && <span className="text-sm text-neutral-500">{total} events</span>}
+        {types.length > 1 && (
+          <select
+            aria-label="Event type"
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            className={`rounded-lg border bg-neutral-900 px-2 py-2 text-sm focus:border-sky-400/60 focus:outline-none ${type ? "border-sky-400/50 text-sky-200" : "border-white/10"}`}
+          >
+            <option value="">All event types</option>
+            {types.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.label} ({t.count})
+              </option>
+            ))}
+          </select>
+        )}
+        {!q && <span className="text-sm text-neutral-500">{total} {total === 1 ? "event" : "events"}</span>}
         {!q && visible.length > 1 && (
           <button
             onClick={() => setOpen(allOpen ? new Set() : new Set(visible.map((m) => m.key)))}
@@ -73,17 +91,18 @@ export function EventsBrowser({
       </div>
 
       {q ? (
-        <SearchResults key={q} ctx={ctx} q={q} />
+        <SearchResults key={`${type}:${q}`} ctx={ctx} q={q} type={type} />
       ) : (
         <>
           {visible.map((m) => (
             <MonthSection
-              key={m.key}
+              key={`${type}:${m.key}`}
               ctx={ctx}
+              type={type}
               month={m}
               open={open.has(m.key)}
               onToggle={() => toggle(m.key)}
-              initial={m.key === openMonth ? openPage : null}
+              initial={!type && m.key === openMonth ? openPage : null}
             />
           ))}
           {visible.length === 0 && <p className="text-sm text-neutral-500">No events this season yet.</p>}
@@ -137,18 +156,20 @@ function usePagedEvents(ctx: Ctx, params: Record<string, string>, initial: Event
 
 function MonthSection({
   ctx,
+  type,
   month,
   open,
   onToggle,
   initial,
 }: {
   ctx: Ctx;
+  type: string;
   month: MonthInfo;
   open: boolean;
   onToggle: () => void;
   initial: EventPage | null;
 }) {
-  const { sentinel, ...p } = usePagedEvents(ctx, { month: month.key }, initial, open);
+  const { sentinel, ...p } = usePagedEvents(ctx, { month: month.key, ...(type && { type }) }, initial, open);
   const count = month.count;
   return (
     <section>
@@ -177,8 +198,8 @@ function MonthSection({
   );
 }
 
-function SearchResults({ ctx, q }: { ctx: Ctx; q: string }) {
-  const { sentinel, ...p } = usePagedEvents(ctx, { q }, null, true);
+function SearchResults({ ctx, q, type }: { ctx: Ctx; q: string; type: string }) {
+  const { sentinel, ...p } = usePagedEvents(ctx, { q, ...(type && { type }) }, null, true);
   // Group consecutive results by month.
   const groups: [string, EventRow[]][] = [];
   for (const r of p.rows) {

@@ -110,7 +110,7 @@ const topTeam = (year: number) =>
   fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/team_years?year=${year}&metric=epa&ascending=false&limit=1`);
 
 /** The latest season with data: the current one, or last year's early in a new season. */
-async function frcLatestSeason(): Promise<number> {
+export async function frcLatestSeason(): Promise<number> {
   "use cache: remote";
   cacheLife("hours");
   const { frc } = await currentSeasons();

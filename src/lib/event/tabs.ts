@@ -1,6 +1,6 @@
 import type { NEvent } from "./types";
 
-export type EventTab = "about" | "preview" | "results" | "rankings" | "awards" | "teams" | "insights";
+export type EventTab = "about" | "preview" | "picks" | "results" | "rankings" | "awards" | "teams" | "insights";
 
 /**
  * Tabs to show for an event. Competitions get all of them, even before there is data. Types that
@@ -8,12 +8,26 @@ export type EventTab = "about" | "preview" | "results" | "rankings" | "awards" |
  * none at all when there is nothing.
  */
 export function eventTabs(ev: NEvent): EventTab[] {
-  if (!ev.kind.noMatches || ev.matches.length) return [...(ev.preview ? (["preview"] as const) : []), "results", "rankings", "awards", "teams", "insights"];
+  if (!ev.kind.noMatches || ev.matches.length) return [...(ev.preview ? (["preview"] as const) : []), "results", "rankings", ...(hasPicks(ev) ? (["picks"] as const) : []), "awards", "teams", "insights"];
   const tabs: EventTab[] = [];
   if (ev.rankings.length) tabs.push("rankings");
   if (ev.awards.length) tabs.push("awards");
   if (ev.teams.length) tabs.push("teams");
   return tabs.length ? ["about", ...tabs] : [];
+}
+
+/** Types without an alliance selection: league meets, scrimmages, and finals between division winners. */
+const NO_SELECTION = new Set(["LM", "SC", "CF"]);
+
+/** Whether the alliance selection is still ahead, with something to base picks on. */
+export function hasPicks(ev: Pick<NEvent, "kind" | "preview" | "rankings" | "alliances" | "matches">): boolean {
+  return (
+    !ev.kind.noMatches &&
+    !NO_SELECTION.has(ev.kind.code) &&
+    (ev.preview || ev.rankings.length > 0) &&
+    ev.alliances.length === 0 &&
+    !ev.matches.some((m) => m.level === "playoff" && m.redScore !== null)
+  );
 }
 
 /**

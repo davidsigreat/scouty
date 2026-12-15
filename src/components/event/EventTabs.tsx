@@ -7,6 +7,7 @@ import type { EventTab } from "@/lib/event/tabs";
 const TABS: Record<EventTab, { label: string; path: string }> = {
   about: { label: "About", path: "" },
   preview: { label: "Preview", path: "" },
+  picks: { label: "Alliance picks", path: "/alliances" },
   results: { label: "Results", path: "" },
   rankings: { label: "Rankings", path: "/rankings" },
   awards: { label: "Awards", path: "/awards" },

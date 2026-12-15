@@ -66,7 +66,7 @@ export default function Page() {
         <p>
           Press the star on a team&apos;s page to keep it on your home page under My Teams. Until an event&apos;s scores are in, its Preview
           tab shows how its teams have done so far this season. Before playoffs, its Alliance picks tab ranks the teams still available by what your
-          team needs. Match prep compares any two alliances and estimates who would win.
+          team needs. Match prediction compares any two alliances and estimates who would win. Events that aren&apos;t over have it as a tab, with each match that has no score yet.
         </p>
       </Section>
 
@@ -156,7 +156,7 @@ export default function Page() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             <strong className="text-neutral-100">Auto, Teleop and Endgame EPA</strong> split the total by part of the match. The Breakdown view
-            on the <Link href="/frc/teams?view=breakdown" className={link}>FRC team list</Link> goes further, into that year&apos;s scoring.
+            on the <Link href="/teams?program=frc&view=breakdown" className={link}>FRC team list</Link> goes further, into that year&apos;s scoring.
           </li>
           <li>
             <strong className="text-neutral-100">Normalized EPA</strong> puts every season on one scale, where about 1500 is average, so you can

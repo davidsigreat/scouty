@@ -1,6 +1,6 @@
 import type { TeamId } from "@/lib/team-id";
 
-/** Match prep: how two alliances compare, from each team's season stats (shared by server and browser). */
+/** Match prediction: how two alliances compare, from each team's season stats (shared by server and browser). */
 
 export type PrepKey = "total" | "auto" | "teleop" | "endgame";
 export type PrepStats = Record<PrepKey, number | null>;

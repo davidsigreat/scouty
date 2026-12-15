@@ -66,7 +66,7 @@ export function ColumnPicker({
         Columns <span className="text-neutral-400">({cols.length})</span> ▾
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-2 flex max-h-[70vh] w-80 flex-col overflow-hidden rounded-lg border border-white/15 bg-neutral-900 shadow-xl">
+        <div className="absolute right-0 z-30 mt-2 flex max-h-[70dvh] w-80 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-lg border border-white/15 bg-neutral-900 shadow-xl">
           <div className="border-b border-white/10 p-3">
             <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-wider text-neutral-400">
               <span>Shown, in order</span>
@@ -97,18 +97,18 @@ export function ColumnPicker({
                   <span className="flex-1 truncate" title={byKey.get(key)?.title}>
                     {byKey.get(key)?.label ?? key}
                   </span>
-                  <button onClick={() => move(i, i - 1)} disabled={i === 0} className="px-1 text-neutral-400 hover:text-white disabled:opacity-30" aria-label="Move up">
+                  <button onClick={() => move(i, i - 1)} disabled={i === 0} className="px-1 pointer-coarse:px-2.5 text-neutral-400 hover:text-white disabled:opacity-30" aria-label="Move up">
                     ↑
                   </button>
                   <button
                     onClick={() => move(i, i + 1)}
                     disabled={i === cols.length - 1}
-                    className="px-1 text-neutral-400 hover:text-white disabled:opacity-30"
+                    className="px-1 pointer-coarse:px-2.5 text-neutral-400 hover:text-white disabled:opacity-30"
                     aria-label="Move down"
                   >
                     ↓
                   </button>
-                  <button onClick={() => toggle(key)} className="px-1 text-neutral-400 hover:text-red-300" aria-label="Remove">
+                  <button onClick={() => toggle(key)} className="px-1 pointer-coarse:px-2.5 text-neutral-400 hover:text-red-300" aria-label="Remove">
                     ✕
                   </button>
                 </li>

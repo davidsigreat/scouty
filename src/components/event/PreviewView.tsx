@@ -125,7 +125,7 @@ async function Body({ ev }: { ev: NEvent }) {
           <thead>
             <tr>
               <Th right>#</Th>
-              <Th>Team</Th>
+              <Th pin>Team</Th>
               {cols.map(([k, label]) => (
                 <Th key={k} right>
                   {label}
@@ -140,7 +140,7 @@ async function Body({ ev }: { ev: NEvent }) {
                 <Td right className="text-neutral-400">
                   {r.rank ?? "–"}
                 </Td>
-                <Td>
+                <Td pin>
                   <TeamAvatar program={ev.program} number={r.team} className="mr-1.5" />
                   <TeamLink program={ev.program} number={r.team} /> <span className="text-neutral-400">{r.name}</span>
                 </Td>

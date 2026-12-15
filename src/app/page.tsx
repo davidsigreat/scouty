@@ -58,10 +58,10 @@ function EventList({ rows, live }: { rows: Row[]; live?: boolean }) {
   return (
     <ul className="divide-y divide-white/5">
       {rows.map((r) => (
-        <li key={r.href} className="flex items-center gap-3 py-2">
+        <li key={r.href} className="relative flex items-center gap-3 py-2 hover:bg-white/[0.03]">
           <EventTypeBadge kind={r.kind} />
           <div className="min-w-0 flex-1">
-            <Link href={r.href} className="block truncate font-medium text-neutral-100 hover:text-sky-300">
+            <Link href={r.href} className="block truncate font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
               {r.name}
             </Link>
             <div className="truncate text-xs text-neutral-500">
@@ -95,7 +95,7 @@ function ProgramColumn({
         </span>
       }
       action={
-        <Link href={`/${program}/events`} className="text-xs text-sky-300 hover:underline">
+        <Link href={`/events?program=${program}`} className="text-xs text-sky-300 hover:underline">
           All events →
         </Link>
       }
@@ -139,11 +139,12 @@ export default function Home() {
         </div>
         <nav aria-label="Tools" className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
           {[
-            ["/frc/match-prep", "FRC match prep"],
-            ["/ftc/match-prep", "FTC match prep"],
-            ["/regions", "Regions"],
+            ["/frc/match-prediction", "FRC match prediction"],
+            ["/ftc/match-prediction", "FTC match prediction"],
+            ["/frc/compare", "Compare FRC teams"],
+            ["/ftc/compare", "Compare FTC teams"],
           ].map(([href, label]) => (
-            <Link key={href} href={href} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-neutral-200 hover:bg-white/10">
+            <Link key={href} href={href} className="tap rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-neutral-200 hover:bg-white/10">
               {label}
             </Link>
           ))}

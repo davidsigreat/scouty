@@ -20,7 +20,7 @@ const FTC: Record<string, EventKind> = {
   OffSeason: { code: "OS", label: "Offseason", tone: "other" },
   NonAdvancement: { code: "NA", label: "Non-Advancement Event", tone: "other" },
   Kickoff: { code: "KO", label: "Kickoff", tone: "other", noMatches: true },
-  DemoExhibition: { code: "DE", label: "Demo / Exhibition", tone: "other", noMatches: true },
+  DemoExhibition: { code: "DX", label: "Demo / Exhibition", tone: "other", noMatches: true },
   InnovationChallenge: { code: "IC", label: "Innovation Challenge", tone: "other", noMatches: true },
   Pilot: { code: "PI", label: "Pilot Event", tone: "other" },
   Workshop: { code: "WS", label: "Workshop", tone: "other", noMatches: true },

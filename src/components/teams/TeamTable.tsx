@@ -9,7 +9,8 @@ import { tierOf, type Cutoffs } from "@/lib/percentile";
 import { ColumnPicker } from "./ColumnPicker";
 import { wltText, type WLT } from "@/lib/teams/record";
 import { listQueryString, PAGE_SIZE, type ListQuery } from "@/lib/teams/filters";
-import type { ListRow, StatCatalog, TeamPage } from "@/lib/teams/types";
+import { unpackRows, type PackedPage } from "@/lib/teams/pack";
+import type { ListRow, StatCatalog } from "@/lib/teams/types";
 
 // "-0.0" reads like a mistake, so drop the sign when a value rounds to zero.
 const fmt = (v: number | null, digits: number) => (v === null ? "–" : v.toFixed(digits).replace(/^-(0(\.0+)?)$/, "$1"));
@@ -35,11 +36,11 @@ export function TeamTable({
   season: number;
   catalog: StatCatalog;
   q: ListQuery;
-  initial: TeamPage;
+  initial: PackedPage;
 }) {
   const router = useRouter();
   const [sorting, startSort] = useTransition();
-  const [rows, setRows] = useState<ListRow[]>(() => uniqueTeams(initial.rows));
+  const [rows, setRows] = useState<ListRow[]>(() => uniqueTeams(unpackRows(initial)));
   const [next, setNext] = useState<number | null>(initial.next);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,9 +136,9 @@ export function TeamTable({
     setError(null);
     try {
       const res = await fetch(`/api/teams/${program}?${listQueryString(q, { offset: next }, false)}`);
-      const page = (await res.json()) as TeamPage;
+      const page = (await res.json()) as PackedPage;
       if (!res.ok || page.error) throw new Error(page.error ?? `HTTP ${res.status}`);
-      setRows((cur) => [...cur, ...uniqueTeams(page.rows, new Set(cur.map((r) => r.n)))]);
+      setRows((cur) => [...cur, ...uniqueTeams(unpackRows(page), new Set(cur.map((r) => r.n)))]);
       setNext(page.next);
     } catch (e) {
       setError((e as Error).message);
@@ -219,7 +220,7 @@ export function TeamTable({
             )}
             <tr className="text-xs uppercase tracking-wider text-neutral-400">
               <th className={`${th} px-2 text-right`}>#</th>
-              <th className={`${th} px-2 text-left`}>Team</th>
+              <th className={`${th} pin-left px-2 text-left`}>Team</th>
               {!breakdown && <th className={`${th} px-2 text-left`}>Location</th>}
               {hasRecord && (
                 <th className={`${th} px-2 text-right`} title="Whole season, playoffs included. Offseason events and scrimmages don't count.">
@@ -247,14 +248,16 @@ export function TeamTable({
             {rows.map((r, idx) => (
               <tr key={r.n} className="hover:bg-white/[0.03]">
                 <td className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums text-neutral-400">{idx + 1}</td>
-                <td className="border-b border-white/5 px-2 py-1.5">
-                  <div className="flex items-center gap-2.5">
+                <td className="pin-left border-b border-white/5 px-2 py-1.5">
+                  <div className="flex max-w-40 items-center gap-2.5 sm:max-w-none">
                     <TeamAvatar program={program} number={r.n} size={28} />
                     <div className="min-w-0">
-                      <Link href={`/${program}/team/${r.n}?${program === "frc" ? "year" : "season"}=${season}`} className="text-sky-300 hover:underline">
-                        {r.n}
-                      </Link>{" "}
-                      <span className="text-neutral-300">{r.name}</span>
+                      <div className="truncate">
+                        <Link href={`/${program}/team/${r.n}?${program === "frc" ? "year" : "season"}=${season}`} className="text-sky-300 hover:underline">
+                          {r.n}
+                        </Link>{" "}
+                        <span className="text-neutral-300">{r.name}</span>
+                      </div>
                       {r.sub && (
                         <Link href={r.sub.href} className="block max-w-72 truncate text-xs text-neutral-500 hover:text-neutral-300 hover:underline">
                           {r.sub.label}

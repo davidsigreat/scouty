@@ -62,11 +62,11 @@ export function HitList({ list, endNote }: { list: HitListState; endNote?: strin
     <>
       <ul className="divide-y divide-white/5">
         {hits.map((h) => (
-          <li key={h.href} className="flex items-center gap-3 py-2">
+          <li key={h.href} className="relative flex items-center gap-3 py-2 hover:bg-white/[0.03]">
             {h.kind && <EventTypeBadge kind={h.kind} />}
             {h.team && <TeamAvatar program={h.program} number={h.team} size={28} />}
             <div className="min-w-0 flex-1">
-              <Link href={h.href} className="block truncate font-medium hover:text-sky-300">
+              <Link href={h.href} className="block truncate font-medium hover:text-sky-300 after:absolute after:inset-0">
                 {h.title}
               </Link>
               {h.sub && <div className="truncate text-xs text-neutral-500">{h.sub}</div>}

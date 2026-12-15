@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
-import { TeamAvatar } from "@/components/TeamAvatar";
+import { TopTeams } from "@/components/teams/TopTeams";
 import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, TeamLink } from "@/components/ui";
 import { allianceAward } from "@/lib/event/awards";
 import { loadFrcEvent } from "@/lib/event/frc";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import type { EventRow } from "@/lib/events/list";
-import { dateRange, fmt } from "@/lib/format";
+import { dateRange } from "@/lib/format";
 import type { Region } from "@/lib/regions/list";
-import { regionEvents, regionTeams } from "@/lib/regions/load";
+import { regionEvents } from "@/lib/regions/load";
 
 type Program = "frc" | "ftc";
 
@@ -30,7 +30,7 @@ export function RegionPage({ region }: { region: Region }) {
         {(["frc", "ftc"] as const).map((p) => (
           <div key={p} className="space-y-5">
             <Suspense fallback={<Skeleton lines={10} />}>
-              <Teams region={region} program={p} />
+              <TopTeams region={region} program={p} />
             </Suspense>
             <Suspense fallback={<Skeleton lines={8} />}>
               <Events region={region} program={p} />
@@ -39,54 +39,6 @@ export function RegionPage({ region }: { region: Region }) {
         ))}
       </div>
     </div>
-  );
-}
-
-async function Teams({ region, program }: { region: Region; program: Program }) {
-  const res = await attempt(regionTeams(region, program));
-  const filter = region[program];
-  const title = (
-    <span className="flex items-center gap-2">
-      <ProgramBadge program={program} /> Top teams {res.data?.season}
-    </span>
-  );
-  return (
-    <Card
-      title={title}
-      action={
-        filter && (
-          <Link href={`/${program}/teams?country=${filter.country}${filter.state ? `&state=${filter.state}` : ""}`} className="whitespace-nowrap text-xs text-sky-300 hover:underline">
-            {res.data?.total ? `All ${res.data.total} teams →` : "All teams →"}
-          </Link>
-        )
-      }
-    >
-      {res.error ? (
-        <DataError error={res.error} />
-      ) : !res.data?.rows.length ? (
-        <Empty>{res.data ? `No ${program.toUpperCase()} results here this season.` : `There's no ${program.toUpperCase()} team list for this region.`}</Empty>
-      ) : (
-        <>
-          <ol className="divide-y divide-white/5 text-sm">
-            {res.data.rows.map((t, i) => (
-              <li key={t.n} className="flex items-center gap-2 py-1.5">
-                <span className="w-5 shrink-0 text-right tabular-nums text-neutral-500">{i + 1}</span>
-                <TeamAvatar program={program} number={t.n} />
-                <span className="min-w-0 flex-1 truncate">
-                  <TeamLink program={program} number={t.n} /> <span className="text-neutral-300">{t.name}</span>
-                  {t.city && <span className="text-neutral-500"> · {t.city}</span>}
-                </span>
-                {t.record && <span className="hidden tabular-nums text-neutral-400 sm:inline">{t.record}</span>}
-                <span className="w-12 shrink-0 text-right font-semibold tabular-nums">{fmt(t.value)}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-2 text-xs text-neutral-500">
-            {program === "frc" ? "By EPA from Statbotics." : "By best npOPR at an event in this FTC region, from FTCScout."}
-          </p>
-        </>
-      )}
-    </Card>
   );
 }
 
@@ -101,6 +53,11 @@ async function Events({ region, program }: { region: Region; program: Program })
         <span className="flex items-center gap-2">
           <ProgramBadge program={program} /> Events
         </span>
+      }
+      action={
+        <Link href={`/events?program=${program}&region=${region.slug}`} className="whitespace-nowrap text-xs text-sky-300 hover:underline">
+          All events →
+        </Link>
       }
     >
       <div className="space-y-4">
@@ -123,10 +80,10 @@ function EventGroup({ title, rows, live, program, empty }: { title: string; rows
       {rows.length === 0 && <Empty>{empty}</Empty>}
       <ul className="divide-y divide-white/5">
         {rows.map((r) => (
-          <li key={r.href} className="flex items-center gap-3 py-2">
+          <li key={r.href} className="relative flex items-center gap-3 py-2 hover:bg-white/[0.03]">
             <EventTypeBadge kind={r.kind} />
             <div className="min-w-0 flex-1">
-              <Link href={r.href} className="block truncate font-medium text-neutral-100 hover:text-sky-300">
+              <Link href={r.href} className="block truncate font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
                 {r.name}
               </Link>
               <div className="truncate text-xs text-neutral-500">
@@ -159,7 +116,7 @@ async function Winners({ row, program }: { row: EventRow; program: Program }) {
         {teams.map((t, i) => (
           <span key={t}>
             {i > 0 && ", "}
-            <TeamLink program={program} number={t} />
+            <TeamLink program={program} number={t} className="relative z-[1] text-sky-300" />
           </span>
         ))}
       </>
@@ -169,7 +126,7 @@ async function Winners({ row, program }: { row: EventRow; program: Program }) {
   if (first && ev.rankings.length > 1) {
     return (
       <>
-        Ranked 1st: <TeamLink program={program} number={first.team} />
+        Ranked 1st: <TeamLink program={program} number={first.team} className="relative z-[1] text-sky-300" />
       </>
     );
   }

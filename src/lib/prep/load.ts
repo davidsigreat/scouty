@@ -1,13 +1,15 @@
 import "server-only";
 import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
 import { sbRecentMatches, sbScoreSpread } from "@/lib/statbotics";
-import { tbaTeam } from "@/lib/tba";
+import { ftcAllTeams } from "@/lib/ftcscout";
+import { tbaSearchIndex, tbaTeam } from "@/lib/tba";
 import { frcCurrentStats, frcLatestSeason } from "@/lib/teams/frc";
 import { ftcSeasonSummary } from "@/lib/teams/ftc-record";
 import { wltText } from "@/lib/teams/record";
 import { NO_STATS, type PrepTeam } from "./predict";
+import { suggestTeams, type Suggestion } from "./suggest";
 
-/** The season match prep uses, and FRC's spread of scores (see winChance). */
+/** The season match prediction uses, and FRC's spread of scores (see winChance). */
 export type PrepSeason = { label: string; spread: number | null };
 
 export async function prepSeason(program: "frc" | "ftc"): Promise<PrepSeason> {
@@ -35,4 +37,14 @@ export async function prepTeam(program: "frc" | "ftc", team: number): Promise<Pr
     v: row ? { total: row[0], auto: row[1], teleop: row[2], endgame: row[3] } : NO_STATS,
     recent,
   };
+}
+
+/** Teams whose number starts with `prefix`. In FRC, this season's strongest come first. */
+export async function suggest(program: "frc" | "ftc", prefix: string): Promise<Suggestion[]> {
+  if (program === "ftc") return suggestTeams(await ftcAllTeams(), prefix);
+  // Strength only sets the order, so don't hold the list up when Statbotics is slow or down.
+  const late = new Promise<null>((done) => setTimeout(done, 5000, null));
+  const [index, stats] = await Promise.all([tbaSearchIndex(), Promise.race([frcCurrentStats().catch(() => null), late])]);
+  const teams = index.teams.map((t) => ({ team: Number(t.key.slice(3)), name: t.nickname ?? "" }));
+  return suggestTeams(teams, prefix, (n) => stats?.teams[n]?.[0] ?? null);
 }

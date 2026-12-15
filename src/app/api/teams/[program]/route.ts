@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { parseListQuery } from "@/lib/teams/filters";
+import { packPage } from "@/lib/teams/pack";
 import { frcTeamsPage } from "@/lib/teams/frc";
 import { ftcTeamsPage } from "@/lib/teams/ftc";
 
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/teams/[progr
   else if (program === "ftc") page = (await ftcTeamsPage(q, offset)).page;
   else return Response.json({ error: "unknown program" }, { status: 404 });
 
-  return Response.json(page, {
+  return Response.json(packPage(page), {
     status: page.error ? 502 : 200,
     headers: page.error ? {} : { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" },
   });

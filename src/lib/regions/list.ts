@@ -83,7 +83,40 @@ export const REGIONS: Region[] = [...states, ...provinces, ...countries].sort((a
 
 export const regionBySlug = (slug: string): Region | null => REGIONS.find((r) => r.slug === slug.toLowerCase()) ?? null;
 
-/** Whether an event or team with this state and country is in the region. */
+const same = (a: string, b: string | null) => a.toLowerCase() === (b ?? "").trim().toLowerCase();
+
+/** Whether an event or team with this state and country is in the region. Some sources write "Illinois" or "il" for "IL". */
 export function inRegion(r: Region, state: string | null, country: string | null): boolean {
-  return r.countries.includes(country ?? "") && (!r.state || r.state === (state ?? "").trim());
+  return r.countries.some((c) => same(c, country)) && (!r.state || same(r.state, state) || same(r.name, state));
+}
+
+/** The countries whose regions are states or provinces, as a whole. FTC has no list for all of Canada. */
+export const WHOLE: Region[] = [
+  { slug: "usa", name: "USA", group: "United States", countries: ["USA", "United States"], state: "", frc: { country: "USA", state: "" }, ftc: { country: "US", state: "" } },
+  { slug: "canada", name: "Canada", group: "Canada", countries: ["Canada"], state: "", frc: { country: "Canada", state: "" }, ftc: null },
+];
+
+/** The country a region slug is in: "usa" for "hawaii". A country is its own. */
+export const countryOf = (slug: string): string => {
+  const group = REGIONS.find((r) => r.slug === slug && r.state)?.group;
+  return WHOLE.find((w) => w.group === group)?.slug ?? slug;
+};
+
+/** The regions team lists can be filtered by. */
+export const TEAM_REGIONS: Region[] = [...WHOLE, ...REGIONS];
+
+export const teamRegionBySlug = (slug: string): Region | null => TEAM_REGIONS.find((r) => r.slug === slug) ?? null;
+
+/** The region a program's country and state filters stand for, if it's one of ours. */
+export const regionByFilter = (program: "frc" | "ftc", country: string, state: string): Region | null =>
+  (country && TEAM_REGIONS.find((r) => r[program]?.country === country && r[program].state === state)) || null;
+
+/** A program's full team list, in a region if it has one for it. */
+export function teamListHref(region: Region | null, program: "frc" | "ftc", season = 0): string {
+  const filter = region?.[program];
+  const p = new URLSearchParams({ program });
+  if (season) p.set("season", String(season));
+  if (filter?.country) p.set("country", filter.country);
+  if (filter?.state) p.set("state", filter.state);
+  return `/teams?${p}`;
 }

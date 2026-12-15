@@ -145,7 +145,7 @@ async function TeamContent({ params, searchParams }: Props) {
             <Link
               key={y}
               href={`/frc/team/${number}?year=${y}`}
-              className={`rounded-md px-2.5 py-1 text-sm ${
+              className={`tap rounded-md px-2.5 py-1 text-sm ${
                 y === year
                   ? "bg-sky-500/20 text-sky-200"
                   : "bg-white/5 text-neutral-300 hover:bg-white/10"

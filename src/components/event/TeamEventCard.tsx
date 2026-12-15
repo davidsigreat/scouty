@@ -1,6 +1,7 @@
 import { teamNumberOf } from "@/lib/team-id";
 import Link from "next/link";
 import { MatchTable } from "@/components/MatchTable";
+import { matchRow } from "@/lib/event/match-row";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { LiveBadge } from "@/components/ui";
 import { dateRange } from "@/lib/format";
@@ -35,7 +36,7 @@ export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; 
   const order = { Qualifications: 0, Playoffs: 1, Finals: 2 };
   const rows = [...mine]
     .sort((a, b) => order[group(a)] - order[group(b)] || a.order - b.order)
-    .map((m) => ({ ...m, group: group(m), href: `${ev.basePath}/matches/${m.slug}` }));
+    .map((m) => ({ ...matchRow(m, `${ev.basePath}/matches/${m.slug}`), group: group(m) }));
 
   return (
     <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4">

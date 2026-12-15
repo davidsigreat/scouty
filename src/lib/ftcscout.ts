@@ -295,6 +295,18 @@ export async function ftcTeamBasic(number: number): Promise<FtcTeamSummary | nul
   return t ? { number: t.number, name: t.name, city: t.city, state: t.state, country: t.country } : null;
 }
 
+/** Every FTC team, as "number name" lines (a third the size of JSON, for ~26,000 teams). */
+async function ftcTeamLines(): Promise<string> {
+  "use cache: remote";
+  cacheLife("days");
+  const { teamsSearch } = await gql<{ teamsSearch: { number: number; name: string }[] }>("{ teamsSearch(limit: 100000) { number name } }", {}, 30_000);
+  return teamsSearch.map((t) => `${t.number} ${t.name.replace(/\s+/g, " ")}`).join("\n");
+}
+
+export async function ftcAllTeams(): Promise<{ team: number; name: string }[]> {
+  return (await ftcTeamLines()).split("\n").map((l) => ({ team: Number(l.slice(0, l.indexOf(" "))), name: l.slice(l.indexOf(" ") + 1) }));
+}
+
 export async function ftcSearchTeams(text: string): Promise<FtcTeamSummary[]> {
   "use cache: remote";
   cacheLife("days");

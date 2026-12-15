@@ -147,7 +147,7 @@ async function cachedPage(season: number, region: string, sort: string, asc: boo
         sub: { label: d.event.name, href: `/ftc/event/${season}/${d.eventCode}` },
         record: null, // the season record is loaded separately, see ftc-record.ts
         v: Object.fromEntries(
-          GROUPS.flatMap((g) => Object.entries(d.stats![g.id] ?? {}).map(([f, val]) => [`${f}${g.sortSuffix}`, typeof val === "number" ? val : null])),
+          GROUPS.flatMap((g) => Object.entries(d.stats![g.id] ?? {}).map(([f, val]) => [`${f}${g.sortSuffix}`, typeof val === "number" ? Math.round(val * 1000) / 1000 : null])), // full precision doubles the page's size
         ),
       }));
     const end = offset + PAGE_SIZE;

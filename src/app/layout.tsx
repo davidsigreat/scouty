@@ -10,7 +10,7 @@ import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL ?? "http://localhost:3000"),
@@ -25,30 +25,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <header className="sticky top-0 z-10 border-b border-white/10 bg-[#0b0d12]/90 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:flex-nowrap">
-            <Link href="/" className="flex items-center gap-1.5 text-lg font-bold tracking-tight">
+        <header className="sticky top-0 z-10 [@media(max-height:480px)]:static border-b border-white/10 bg-[#0b0d12]/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 pointer-coarse:gap-y-0.5 pointer-coarse:pb-1 sm:flex-nowrap pointer-coarse:sm:pb-2.5">
+            <Link href="/" className="flex items-center gap-1.5 text-lg font-bold tracking-tight pointer-coarse:min-h-10">
               <Logo />
               <span>
                 Scout<span className="text-sky-400">y</span>
               </span>
             </Link>
             <nav className="order-last flex w-full justify-between gap-x-3 whitespace-nowrap text-sm text-neutral-300 sm:order-none sm:w-auto sm:justify-start">
-              <Link href="/frc/events" className="hover:text-white">
-                FRC events
-              </Link>
-              <Link href="/frc/teams" className="hover:text-white">
-                FRC teams
-              </Link>
-              <Link href="/ftc/events" className="hover:text-white">
-                FTC events
-              </Link>
-              <Link href="/ftc/teams" className="hover:text-white">
-                FTC teams
-              </Link>
-              <Link href="/about" className="hidden hover:text-white sm:inline">
-                About
-              </Link>
+              {[
+                ["/events", "Events"],
+                ["/teams", "Teams"],
+                ["/regions", "Regions"],
+                ["/about", "About"],
+              ].map(([href, label]) => (
+                <Link key={href} href={href} className="tap hover:text-white">
+                  {label}
+                </Link>
+              ))}
             </nav>
             <div className="ml-auto min-w-0 max-w-xs flex-1">
               <SearchBox />

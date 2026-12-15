@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import type { EventTab } from "@/lib/event/tabs";
 
 const TABS: Record<EventTab, { label: string; path: string }> = {
   about: { label: "About", path: "" },
   preview: { label: "Preview", path: "" },
+  prediction: { label: "Match prediction", path: "/prediction" },
   picks: { label: "Alliance picks", path: "/alliances" },
   results: { label: "Results", path: "" },
   rankings: { label: "Rankings", path: "/rankings" },
@@ -31,9 +33,17 @@ export function EventTabs({ basePath, tabs }: { basePath: string; tabs: EventTab
   const onResults = !onPreview && (atBase || ["/results", "/playoffs", "/bracket"].includes(sub) || sub.startsWith("/matches/"));
   const qualsPath = preview ? "/results" : "";
 
+  // On phones the tabs scroll sideways, so bring the current one into view.
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    const on = el?.querySelector<HTMLElement>("[aria-current]");
+    if (el && on) el.scrollLeft = on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [pathname]);
+
   return (
     <div className="space-y-2">
-      <nav className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]">
+      <nav ref={bar} aria-label="Event pages" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]">
         {tabs.map((id) => {
           const t = TABS[id];
           const active = id === "preview" ? onPreview : id === "results" ? onResults : t.path === "" ? atBase : sub === t.path;
@@ -42,7 +52,8 @@ export function EventTabs({ basePath, tabs }: { basePath: string; tabs: EventTab
             <Link
               key={id}
               href={basePath + path}
-              className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
+              aria-current={active ? "page" : undefined}
+              className={`tap whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
                 active ? "border-sky-400 text-white" : "border-transparent text-neutral-400 hover:text-neutral-200"
               }`}
             >
@@ -59,7 +70,7 @@ export function EventTabs({ basePath, tabs }: { basePath: string; tabs: EventTab
               <Link
                 key={v.label}
                 href={basePath + (v.path || qualsPath)}
-                className={`rounded-md px-2.5 py-1 text-sm ${
+                className={`tap rounded-md px-2.5 py-1 text-sm ${
                   active ? "bg-white/15 text-white" : "bg-white/5 text-neutral-300 hover:bg-white/10"
                 }`}
               >

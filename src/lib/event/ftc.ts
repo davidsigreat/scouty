@@ -191,7 +191,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     kind: ftcEventKind(ev.type, ev.name),
     week: "",
     seasonLabel: ftcSeasonLabel(season),
-    seasonHref: `/ftc/events?season=${season}`,
+    seasonHref: `/events?program=ftc&season=${season}`,
     start: ev.start,
     end: ev.end,
     location: place(ev.location.venue, ev.location.city, ev.location.state, ev.location.country),

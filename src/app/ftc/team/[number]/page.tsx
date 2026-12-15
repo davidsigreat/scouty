@@ -97,7 +97,7 @@ async function TeamContent({ params, searchParams }: Props) {
           <Link
             key={s}
             href={`/ftc/team/${number}?season=${s}`}
-            className={`rounded-md px-2.5 py-1 text-sm ${
+            className={`tap rounded-md px-2.5 py-1 text-sm ${
               s === season ? "bg-orange-500/20 text-orange-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"
             }`}
           >

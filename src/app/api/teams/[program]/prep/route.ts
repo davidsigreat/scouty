@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { prepTeam } from "@/lib/prep/load";
 
-/** One team's season for match prep: /api/teams/ftc/prep?team=22536 */
+/** One team's season for match prediction: /api/teams/ftc/prep?team=22536 */
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/teams/[program]/prep">) {
   const { program } = await ctx.params;
   const team = Number(req.nextUrl.searchParams.get("team"));

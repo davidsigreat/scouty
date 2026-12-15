@@ -18,3 +18,57 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* A table column that stays in view while the rest scrolls sideways. */
+@utility pin-left {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #12141a;
+}
+
+/* A link that looks like a button or tab: big enough for a finger on touch screens. */
+@utility tap {
+  @media (pointer: coarse) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+}
+
+/* Swiping a wide table shouldn't also go back a page. */
+.overflow-x-auto {
+  overscroll-behavior-x: contain;
+}
+
+/* Phones and tablets. These sit outside Tailwind's layers, so they win over its size classes. */
+@media (pointer: coarse) {
+  a,
+  button,
+  summary,
+  select {
+    touch-action: manipulation;
+  }
+  /* iPhones zoom the page when a field's text is smaller than 16px. */
+  input:not([type="checkbox"]),
+  select,
+  textarea {
+    min-height: 2.5rem;
+    font-size: 16px;
+  }
+  button,
+  summary,
+  label:has(> input[type="checkbox"]) {
+    min-height: 2.5rem;
+  }
+  summary {
+    padding-block: 0.5rem;
+  }
+  td {
+    padding-block: 0.5rem;
+  }
+  /* Reaches into the row's padding without making the row taller. */
+  td a {
+    padding-block: 0.5rem;
+  }
+}

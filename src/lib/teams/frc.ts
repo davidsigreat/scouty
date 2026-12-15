@@ -104,7 +104,7 @@ type Raw = {
   record?: { wins?: number; losses?: number; ties?: number; count?: number; winrate?: number };
 };
 
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
 
 const topTeam = (year: number) =>
   fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/team_years?year=${year}&metric=epa&ascending=false&limit=1`);
@@ -220,7 +220,7 @@ export async function frcTeamsPage(
   const catalog = await frcCatalog(season).catch(() => buildCatalog(undefined, season));
   // Only what Statbotics filters/sorts by is part of the cache key (not the column choice).
   const sort = sortInView(SORT_METRIC[q.sort] && catalog.stats.some((s) => s.key === q.sort) ? q.sort : catalog.defaultSort, q.view, catalog);
-  const key: ListQuery = { season, country: q.country, state: q.state, district: q.district, sort, asc: q.asc, cols: [], view: "" };
+  const key: ListQuery = { program: "", season, country: q.country, state: q.state, district: q.district, sort, asc: q.asc, cols: [], view: "" };
   const start = Math.max(0, Math.floor(offset / PAGE_SIZE) * PAGE_SIZE);
   return { season, seasons, sort, catalog, page: await cachedPage(season, key, start) };
 }

@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { TeamInput } from "@/components/prep/TeamInput";
 import { fmt } from "@/lib/format";
 import { ALLIANCE_SIZE, allianceSum, winChance, type PrepKey, type PrepTeam } from "@/lib/prep/predict";
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
+
+/** A team to choose in an event's match prediction. */
+export type TeamOption = { team: TeamId; name: string };
 
 type Program = "frc" | "ftc";
 type Color = "red" | "blue";
@@ -20,15 +24,16 @@ const pad = (list: TeamId[], size: number) => Array.from({ length: size }, (_, i
 
 /**
  * Two alliances side by side: win chance, expected points and each team's season. With `editable`,
- * the teams can be typed in and are kept in the address (?red=1,2&blue=3,4).
+ * the teams can be typed in, or chosen from `options`, and are kept in the address (?red=1,2&blue=3,4).
  */
-export function MatchPrep({
+export function MatchPrediction({
   program,
   season,
   spread,
   red,
   blue,
   editable = false,
+  options,
   showChance = true,
 }: {
   program: Program;
@@ -38,6 +43,7 @@ export function MatchPrep({
   red: TeamId[];
   blue: TeamId[];
   editable?: boolean;
+  options?: TeamOption[];
   showChance?: boolean;
 }) {
   const size = ALLIANCE_SIZE[program];
@@ -113,23 +119,44 @@ export function MatchPrep({
                 return (
                   <li key={i} className="min-w-0 text-sm">
                     <div className="flex min-w-0 items-center gap-2">
-                      {editable && (
-                        <input
+                      {editable && options && (
+                        <select
                           value={text[c][i]}
                           onChange={(e) => type(c, i, e.target.value)}
-                          inputMode="numeric"
-                          placeholder={`Team ${i + 1}`}
                           aria-label={`${c} team ${i + 1}`}
-                          className="w-24 shrink-0 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-neutral-50 placeholder:text-neutral-500 focus:border-sky-400 focus:outline-none"
+                          className="w-full min-w-0 rounded-md border border-white/15 bg-neutral-900 px-2 py-1.5 text-neutral-50 focus:border-sky-400 focus:outline-none"
+                        >
+                          <option value="">Team {i + 1}…</option>
+                          {options.map((o) => (
+                            <option key={o.team} value={o.team} disabled={String(o.team) !== text[c][i] && [...text.red, ...text.blue].includes(String(o.team))}>
+                              {o.team} {o.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {editable && !options && (
+                        <TeamInput
+                          program={program}
+                          value={text[c][i]}
+                          taken={[...text.red.filter((_, k) => c !== "red" || k !== i), ...text.blue.filter((_, k) => c !== "blue" || k !== i)]}
+                          label={`${c} team ${i + 1}`}
+                          placeholder={`Team ${i + 1}`}
+                          onType={(v) => type(c, i, v)}
+                          onPick={(v) => {
+                            // A chosen team is final, so don't wait for typing to pause.
+                            const next = { ...text, [c]: text[c].map((x, k) => (k === i ? v : x)) };
+                            setText(next);
+                            setTeams(next);
+                          }}
                         />
                       )}
                       {id && (
-                        <Link href={`/${program}/team/${teamNumberOf(id)}`} className="truncate hover:underline">
+                        <Link href={`/${program}/team/${teamNumberOf(id)}`} className={`hover:underline ${options ? "shrink-0" : "truncate"}`}>
                           {!editable && <span className="font-semibold text-neutral-50">{id} </span>}
-                          <span className="text-neutral-300">{t?.name || (editable && t ? "View team" : "")}</span>
+                          <span className="text-neutral-300">{options ? "View" : t?.name || (editable && t ? "View team" : "")}</span>
                         </Link>
                       )}
-                      {id && d === "none" && <span className="text-amber-200">No team {id}</span>}
+                      {id && d === "none" && <span className="text-amber-200 peer-has-[[aria-expanded=true]]:hidden">No team {id}</span>}
                       {id && d === "error" && (
                         <button type="button" onClick={() => retry(id)} className="text-amber-200 hover:underline">
                           couldn&apos;t load, try again
@@ -181,7 +208,7 @@ export function MatchPrep({
 
       {(sides.red || sides.blue) && (
         <div className="-mx-4 overflow-x-auto sm:mx-0">
-          <table className="w-full min-w-max border-collapse text-sm">
+          <table className="w-full min-w-max border-collapse text-sm max-sm:text-[11px] max-sm:[&_td]:px-0.5 max-sm:[&_th]:px-0.5 max-sm:[&_th]:text-[11px]">
             <thead>
               <tr className="text-xs text-neutral-400">
                 {teams.red.map((t, i) => (
@@ -225,7 +252,7 @@ export function MatchPrep({
         </p>
       )}
       {editable && !waiting && ids.length < size * 2 && (
-        <p className="text-sm text-neutral-300">Type {size} team numbers for each alliance to see the win chance.</p>
+        <p className="text-sm text-neutral-300">{options ? `Choose ${size} teams` : `Type ${size} team numbers`} for each alliance to see the win chance.</p>
       )}
       <p className="text-xs text-neutral-400">
         {program === "frc"

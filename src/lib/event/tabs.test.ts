@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { NEvent } from "./types";
-import { hasPicks, hasPreview } from "./tabs.ts";
+import { eventTabs, hasPicks, hasPrediction, hasPreview } from "./tabs.ts";
 
 const ev = (scores: (number | null)[], teams = 2, noMatches?: true) =>
   ({ kind: { noMatches }, teams: Array(teams).fill({}), matches: scores.map((redScore) => ({ redScore })) }) as unknown as NEvent;
@@ -26,4 +26,17 @@ test("alliance picks show until playoffs, and only where alliances are picked", 
   assert.equal(hasPicks(at("QL", { rankings: [], preview: true })), true);
   assert.equal(hasPicks(at("RG", { alliances: [{}] })), false);
   assert.equal(hasPicks(at("QL", { matches: [{ level: "playoff", redScore: 90 }] })), false);
+});
+
+test("match prediction shows until the final is decided", () => {
+  const final = (redScore: number | null, blueScore: number | null) => ({ level: "playoff", finalsLevel: true, winsNeeded: 2, redScore, blueScore });
+  const at = (patch = {}) => ({ kind: { code: "QL" }, preview: false, live: true, teams: [{}], rankings: [], alliances: [], awards: [], matches: [], ...patch }) as unknown as NEvent;
+  assert.equal(hasPrediction(at({ live: false, preview: true })), true);
+  assert.equal(hasPrediction(at({ live: false })), false, "over");
+  assert.equal(hasPrediction(at({ teams: [] })), false);
+  assert.equal(hasPrediction(at({ matches: [final(90, 80), final(null, null)] })), true);
+  assert.equal(hasPrediction(at({ matches: [final(90, 80), final(70, 80)] })), true, "one win each");
+  assert.equal(hasPrediction(at({ matches: [final(90, 80), final(70, 80), final(90, 80)] })), false);
+  assert.deepEqual(eventTabs(at({ preview: true })).slice(0, 3), ["preview", "prediction", "results"]);
+  assert.deepEqual(eventTabs(at()).slice(0, 2), ["results", "prediction"]);
 });

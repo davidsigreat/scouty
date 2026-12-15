@@ -9,27 +9,26 @@ import { inRegion, type Region } from "./list";
 
 export type RegionTeams = { season: string; stat: string; total: number | null; rows: { n: number; name: string; city: string; value: number | null; record: string | null }[] };
 
-const TOP = 10;
 /** An FTC list row is a team's result at one event, so a page holds several rows per team. */
 const MAX_PAGES = 4;
 
 const query = (f: { country: string; state: string }): ListQuery => ({ ...parseListQuery(() => null), ...f });
 
-/** The region's strongest teams. Null where the source can't list them. Throws if it doesn't respond. */
-export async function regionTeams(r: Region, program: "frc" | "ftc"): Promise<RegionTeams | null> {
-  const filter = r[program];
+/** The strongest teams in a region, or everywhere (null). Null where the source can't list them. Throws if it doesn't respond. */
+export async function regionTeams(r: Region | null, program: "frc" | "ftc", top: number): Promise<RegionTeams | null> {
+  const filter = r ? r[program] : { country: "", state: "" };
   if (!filter) return null;
   if (program === "frc") {
     const { season, page } = await frcTeamsPage(query(filter), 0);
     if (page.error) throw new Error(page.error);
-    return { season: String(season), stat: "EPA", total: page.total, rows: page.rows.slice(0, TOP).map((t) => ({ n: t.n, name: t.name, city: "", value: t.v.epa, record: t.record })) };
+    return { season: String(season), stat: "EPA", total: page.total, rows: page.rows.slice(0, top).map((t) => ({ n: t.n, name: t.name, city: "", value: t.v.epa, record: t.record })) };
   }
   // FTCScout lists by where the event was, so visiting teams are dropped here.
-  const local = (t: ListRow) => !r.state || t.place.endsWith(`, ${r.state}, ${r.countries[0]}`) || t.place === `${r.state}, ${r.countries[0]}`;
+  const local = (t: ListRow) => !r?.state || t.place.endsWith(`, ${r.state}, ${r.countries[0]}`) || t.place === `${r.state}, ${r.countries[0]}`;
   const best = new Map<number, ListRow>();
   let season = 0;
   let offset: number | null = 0;
-  for (let i = 0; i < MAX_PAGES && offset !== null && best.size < TOP; i++) {
+  for (let i = 0; i < MAX_PAGES && offset !== null && best.size < top; i++) {
     const res: Awaited<ReturnType<typeof ftcTeamsPage>> = await ftcTeamsPage(query(filter), offset);
     if (res.page.error) throw new Error(res.page.error);
     season = res.season;
@@ -40,7 +39,7 @@ export async function regionTeams(r: Region, program: "frc" | "ftc"): Promise<Re
     season: ftcSeasonLabel(season),
     stat: "npOPR",
     total: null,
-    rows: [...best.values()].slice(0, TOP).map((t) => ({ n: t.n, name: t.name, city: t.place.split(", ")[0], value: t.v.totalPointsNpOpr, record: null })),
+    rows: [...best.values()].slice(0, top).map((t) => ({ n: t.n, name: t.name, city: t.place.split(", ")[0], value: t.v.totalPointsNpOpr, record: null })),
   };
 }
 

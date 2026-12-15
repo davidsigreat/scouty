@@ -16,6 +16,7 @@ import {
 import { sbEventEpas } from "@/lib/statbotics";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import { isLive, place } from "@/lib/format";
+import { frcEventSeason } from "@/lib/events/filters";
 import { frcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
 import { hasPreview } from "./tabs";
@@ -207,7 +208,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     kind: frcEventKind(ev.event_type),
     week: ev.week !== null ? `Week ${ev.week + 1}` : "",
     seasonLabel: String(ev.year),
-    seasonHref: `/frc/events?year=${ev.year}`,
+    seasonHref: `/events?program=frc&season=${frcEventSeason(ev.start_date)}`,
     start: ev.start_date,
     end: ev.end_date,
     location: place(ev.location_name, ev.city, ev.state_prov, ev.country),

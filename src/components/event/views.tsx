@@ -1,6 +1,7 @@
 import type { TeamId } from "@/lib/team-id";
 import Link from "next/link";
 import { MatchTable } from "@/components/MatchTable";
+import { matchRow } from "@/lib/event/match-row";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { Card, Empty, Stat, Table, Td, TeamLink, Th } from "@/components/ui";
 import { buildBracket } from "@/lib/event/bracket";
@@ -14,7 +15,7 @@ import { BracketView } from "./Bracket";
 
 const played = (m: NMatch) => m.redScore !== null && m.blueScore !== null;
 const matchHref = (ev: NEvent, m: NMatch) => `${ev.basePath}/matches/${m.slug}`;
-const withHref = (ev: NEvent, list: NMatch[]) => list.map((m) => ({ ...m, href: matchHref(ev, m) }));
+const withHref = (ev: NEvent, list: NMatch[]) => list.map((m) => matchRow(m, matchHref(ev, m)));
 const quals = (ev: NEvent) => ev.matches.filter((m) => m.level === "qual");
 const playoffs = (ev: NEvent) => ev.matches.filter((m) => m.level === "playoff");
 
@@ -130,8 +131,8 @@ export function PlayoffsView({ ev }: { ev: NEvent }) {
       <Card title="Playoff matches">
         <MatchTable
           program={ev.program}
-          matches={withHref(ev, list).map((m) => ({
-            ...m,
+          matches={list.map((m) => ({
+            ...matchRow(m, matchHref(ev, m)),
             group: m.finalsLevel ? "Finals" : "Playoffs",
             note: m.seriesLabel && !m.label.startsWith("M") ? m.seriesLabel : undefined,
           }))}
@@ -176,7 +177,7 @@ export function RankingsView({ ev }: { ev: NEvent }) {
           <thead>
             <tr>
               <Th right>#</Th>
-              <Th>Team</Th>
+              <Th pin>Team</Th>
               <Th right>W-L-T</Th>
               {ev.rankCols.map((c) => (
                 <Th key={c.key} right>
@@ -191,7 +192,7 @@ export function RankingsView({ ev }: { ev: NEvent }) {
                 <Td right className="font-semibold">
                   {r.rank}
                 </Td>
-                <Td>
+                <Td pin>
                   <TeamAvatar program={ev.program} number={r.team} className="mr-1.5" />
                   <TeamLink program={ev.program} number={r.team} />{" "}
                   <span className="text-neutral-400">{names.get(r.team)}</span>
@@ -279,7 +280,7 @@ export function TeamsView({ ev }: { ev: NEvent }) {
         <Table>
           <thead>
             <tr>
-              <Th>Team</Th>
+              <Th pin>Team</Th>
               <Th>Location</Th>
               <Th right>Rookie</Th>
               <Th right>Rank</Th>
@@ -291,7 +292,7 @@ export function TeamsView({ ev }: { ev: NEvent }) {
           <tbody>
             {ev.teams.map((t) => (
               <tr key={t.number} className="hover:bg-white/[0.03]">
-                <Td>
+                <Td pin>
                   <TeamAvatar program={ev.program} number={t.number} className="mr-1.5" />
                   <TeamName ev={ev} n={t.number} />
                 </Td>

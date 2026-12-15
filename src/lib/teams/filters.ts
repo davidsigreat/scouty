@@ -105,6 +105,8 @@ export function ftcRegion(country: string, state: string): string | null {
  * show (empty = defaults); it only affects display, never which rows are fetched.
  */
 export type ListQuery = {
+  /** Which program's list; "" for both side by side. */
+  program: "" | "frc" | "ftc";
   /** Season to list; 0 = the latest one with results. */
   season: number;
   country: string;
@@ -127,8 +129,10 @@ const STAT_KEY = /^[\w:]{1,60}$/;
 
 export function parseListQuery(get: (k: string) => string | null | undefined): ListQuery {
   const sort = get("sort") ?? "";
+  const program = get("program");
   const season = Number(get("season"));
   return {
+    program: program === "frc" || program === "ftc" ? program : "",
     season: Number.isInteger(season) && season > 1990 && season < 2100 ? season : 0,
     country: get("country") ?? "",
     state: get("state") ?? "",
@@ -146,6 +150,7 @@ export function parseListQuery(get: (k: string) => string | null | undefined): L
 /** Query string for the list. `withCols: false` leaves out the display-only choices (columns, view). */
 export function listQueryString(q: ListQuery, extra: Record<string, string | number> = {}, withCols = true): string {
   const p = new URLSearchParams();
+  if (q.program) p.set("program", q.program);
   if (q.season) p.set("season", String(q.season));
   if (q.country) p.set("country", q.country);
   if (q.state) p.set("state", q.state);

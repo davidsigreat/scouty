@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { MatchPrep } from "@/components/prep/MatchPrep";
+import { MatchPrediction } from "@/components/prep/MatchPrediction";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { attempt, Card, Empty, Skeleton, TeamLink } from "@/components/ui";
 import type { Cell, MatchDetail } from "@/lib/event/match";
@@ -55,9 +55,9 @@ async function UpcomingPrep({ ev, m }: { ev: NEvent; m: MatchDetail }) {
   const [red, blue] = [m.red.teams, m.blue.teams];
   return (
     <Card
-      title="Match prep"
+      title="Match prediction"
       action={
-        <Link href={`/${ev.program}/match-prep?red=${red.join(",")}&blue=${blue.join(",")}`} className="text-xs text-sky-300 hover:underline">
+        <Link href={`/${ev.program}/match-prediction?red=${red.join(",")}&blue=${blue.join(",")}`} className="text-xs text-sky-300 hover:underline">
           Try other teams →
         </Link>
       }
@@ -67,7 +67,7 @@ async function UpcomingPrep({ ev, m }: { ev: NEvent; m: MatchDetail }) {
           These are {s.label} numbers, from a different game. Treat them as a rough guide.
         </p>
       )}
-      <MatchPrep program={ev.program} season={s.label} spread={s.spread} red={red} blue={blue} showChance={!m.prediction} />
+      <MatchPrediction program={ev.program} season={s.label} spread={s.spread} red={red} blue={blue} showChance={!m.prediction} />
     </Card>
   );
 }
@@ -100,12 +100,12 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
         </div>
         <div className="flex items-center gap-2 text-sm">
           {prev && (
-            <Link href={href(prev.slug)} className="rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
+            <Link href={href(prev.slug)} className="tap rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
               ← {prev.label}
             </Link>
           )}
           {next && (
-            <Link href={href(next.slug)} className="rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
+            <Link href={href(next.slug)} className="tap rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
               {next.label} →
             </Link>
           )}
@@ -176,7 +176,7 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
       <Card title="Score breakdown">
         {m.breakdown.length ? (
           <div className="-mx-4 overflow-x-auto sm:mx-0">
-            <table className="w-full min-w-max border-collapse text-sm">
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="text-xs uppercase tracking-wider">
                   <th className="border-b border-white/10 px-2 py-2 text-right font-medium text-red-300">Red</th>

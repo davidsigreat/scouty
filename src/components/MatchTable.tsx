@@ -1,8 +1,11 @@
+"use client";
+
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SurrogateMark, SurrogateNote } from "./Surrogate";
-import { Empty, type Program } from "./ui";
+
+type Program = "frc" | "ftc";
 
 export type MatchRow = {
   key: string;
@@ -28,7 +31,10 @@ const TONE = {
 
 /**
  * Match results shared by FRC and FTC: each alliance is a colored block that lights up when it
- * won, scores sit in matching chips on the right. `highlight` underlines one team.
+ * won, scores sit in matching chips on the right. `highlight` underlines one team. Phones are too
+ * narrow for that, so there the alliances stack, each with its score beside it.
+ *
+ * It runs in the browser so the page carries only the rows' data, not a second copy of the markup.
  */
 export function MatchTable({
   program,
@@ -44,7 +50,7 @@ export function MatchTable({
   bonusLabels?: string[];
   empty?: string;
 }) {
-  if (!matches.length) return <Empty>{empty}</Empty>;
+  if (!matches.length) return <p className="text-sm text-neutral-500">{empty}</p>;
 
   const rows: ReactNode[] = [];
   let group: string | undefined;
@@ -52,8 +58,8 @@ export function MatchTable({
     if (m.group && m.group !== group) {
       group = m.group;
       rows.push(
-        <tr key={`g:${group}`}>
-          <th colSpan={4} className="rounded-md bg-white/[0.06] py-1 text-center text-xs font-semibold uppercase tracking-wider text-neutral-300">
+        <tr key={`g:${group}`} className="max-sm:block">
+          <th colSpan={4} className="max-sm:my-2 max-sm:block rounded-md bg-white/[0.06] py-1 text-center text-xs font-semibold uppercase tracking-wider text-neutral-300">
             {group}
           </th>
         </tr>,
@@ -63,9 +69,9 @@ export function MatchTable({
   }
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <table className="w-full min-w-max border-separate border-spacing-y-0.5 text-sm">
-        <tbody>{rows}</tbody>
+    <div className="sm:overflow-x-auto">
+      <table className="w-full border-separate border-spacing-y-0.5 text-sm max-sm:block sm:min-w-max">
+        <tbody className="max-sm:block">{rows}</tbody>
       </table>
       {matches.some((m) => m.surrogates?.length) && <SurrogateNote />}
     </div>
@@ -80,8 +86,8 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
   const onBlue = highlight !== undefined && m.blue.includes(highlight);
 
   const side = (color: "red" | "blue", teams: TeamId[], won: boolean) => (
-    <td className={`px-2 py-1 ${won ? TONE[color].won : TONE[color].lost} ${color === "red" ? "rounded-l-md" : "rounded-r-md"}`}>
-      <div className="flex justify-around gap-3 tabular-nums">
+    <td className={`px-2 py-1 max-sm:col-start-2 max-sm:rounded-md ${won ? TONE[color].won : TONE[color].lost} ${color === "red" ? "sm:rounded-l-md max-sm:row-start-1" : "sm:rounded-r-md max-sm:row-start-2"}`}>
+      <div className="flex h-full items-center justify-around gap-3 tabular-nums">
         {teams.map((n) => (
           <span key={n} className="whitespace-nowrap">
             <Link
@@ -100,7 +106,7 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
     const dots = played && bonus && bonus.length === bonusLabels.length ? bonus : null;
     return (
       <span
-        className={`group relative inline-block w-12 rounded-md py-1 text-center tabular-nums ${won ? `${TONE[color].won} font-bold` : TONE[color].lost}`}
+        className={`group relative inline-flex w-12 items-center justify-center rounded-md py-1 text-center tabular-nums ${won ? `${TONE[color].won} font-bold` : TONE[color].lost}`}
       >
         {dots && (
           <>
@@ -126,8 +132,8 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
   };
 
   return (
-    <tr>
-      <td className="w-20 whitespace-nowrap px-2 py-1 text-center">
+    <tr className="max-sm:mb-1.5 max-sm:grid max-sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0.5">
+      <td className="whitespace-nowrap px-2 py-1 text-center max-sm:row-span-2 max-sm:self-center max-sm:px-0 sm:w-20">
         {m.href ? (
           <Link href={m.href} className="font-medium text-neutral-200 hover:text-sky-300 hover:underline" title="Match details">
             {m.label}
@@ -135,12 +141,12 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
         ) : (
           <span className="font-medium text-neutral-200">{m.label}</span>
         )}
-        {m.note && <div className="text-[11px] leading-tight text-neutral-500">{m.note}</div>}
+        {m.note && <div className="whitespace-normal text-[11px] leading-tight text-neutral-500">{m.note}</div>}
       </td>
       {side("red", m.red, redWon)}
       {side("blue", m.blue, blueWon)}
-      <td className="w-px whitespace-nowrap pl-1.5 text-right">
-        <span className="inline-flex gap-1">
+      <td className="whitespace-nowrap text-right max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1 max-sm:flex max-sm:!py-0 sm:w-px sm:pl-1.5">
+        <span className="inline-flex gap-0.5 max-sm:flex-col max-sm:*:flex-1 sm:gap-1">
           {score(m.redScore, "red", redWon, onRed, m.redBonus)}
           {score(m.blueScore, "blue", blueWon, onBlue, m.blueBonus)}
         </span>

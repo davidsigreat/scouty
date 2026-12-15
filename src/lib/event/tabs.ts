@@ -1,6 +1,6 @@
 import type { NEvent } from "./types";
 
-export type EventTab = "about" | "preview" | "picks" | "results" | "rankings" | "awards" | "teams" | "insights";
+export type EventTab = "about" | "preview" | "prediction" | "picks" | "results" | "rankings" | "awards" | "teams" | "insights";
 
 /**
  * Tabs to show for an event. Competitions get all of them, even before there is data. Types that
@@ -8,12 +8,28 @@ export type EventTab = "about" | "preview" | "picks" | "results" | "rankings" | 
  * none at all when there is nothing.
  */
 export function eventTabs(ev: NEvent): EventTab[] {
-  if (!ev.kind.noMatches || ev.matches.length) return [...(ev.preview ? (["preview"] as const) : []), "results", "rankings", ...(hasPicks(ev) ? (["picks"] as const) : []), "awards", "teams", "insights"];
+  if (!ev.kind.noMatches || ev.matches.length) {
+    const prediction: EventTab[] = hasPrediction(ev) ? ["prediction"] : [];
+    const first: EventTab[] = ev.preview ? ["preview", ...prediction, "results"] : ["results", ...prediction];
+    return [...first, "rankings", ...(hasPicks(ev) ? (["picks"] as const) : []), "awards", "teams", "insights"];
+  }
   const tabs: EventTab[] = [];
   if (ev.rankings.length) tabs.push("rankings");
   if (ev.awards.length) tabs.push("awards");
   if (ev.teams.length) tabs.push("teams");
   return tabs.length ? ["about", ...tabs] : [];
+}
+
+/** Whether matches can still be predicted: no scores are in yet, or the event is on and its final isn't decided. */
+export function hasPrediction(ev: Pick<NEvent, "kind" | "preview" | "live" | "teams" | "matches">): boolean {
+  if (ev.kind.noMatches || !ev.teams.length) return false;
+  if (ev.preview) return true;
+  const finals = ev.matches.filter((m) => m.finalsLevel && m.redScore !== null && m.blueScore !== null);
+  const decided = (["red", "blue"] as const).some((c) => {
+    const wins = finals.filter((m) => (c === "red" ? m.redScore! > m.blueScore! : m.blueScore! > m.redScore!));
+    return wins.length > 0 && wins.length >= wins[0].winsNeeded;
+  });
+  return ev.live && !decided;
 }
 
 /** Types without an alliance selection: league meets, scrimmages, and finals between division winners. */

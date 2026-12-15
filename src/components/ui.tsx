@@ -7,17 +7,7 @@ import { UpstreamError } from "@/lib/http";
 
 export type Program = "frc" | "ftc";
 
-export function ProgramBadge({ program }: { program: Program }) {
-  return (
-    <span
-      className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-        program === "frc" ? "bg-sky-500/15 text-sky-400" : "bg-orange-500/15 text-orange-400"
-      }`}
-    >
-      {program}
-    </span>
-  );
-}
+export { ProgramBadge } from "./ProgramBadge";
 
 export function LiveBadge() {
   return (
@@ -68,21 +58,22 @@ export function Table({ children }: { children: ReactNode }) {
   );
 }
 
-export function Th({ children, right }: { children?: ReactNode; right?: boolean }) {
+export function Th({ children, right, pin }: { children?: ReactNode; right?: boolean; /** Stay in view while the table scrolls sideways. */ pin?: boolean }) {
   return (
     <th
       className={`border-b border-white/10 px-2 py-2 text-xs font-medium uppercase tracking-wider text-neutral-400 ${
         right ? "text-right" : "text-left"
-      }`}
+      } ${pin ? "pin-left" : ""}`}
     >
       {children}
     </th>
   );
 }
 
-export function Td({ children, right, className = "" }: { children?: ReactNode; right?: boolean; className?: string }) {
+/** `pin`: stay in view while the table scrolls sideways. Long names are cut short on phones, to leave room. */
+export function Td({ children, right, pin, className = "" }: { children?: ReactNode; right?: boolean; pin?: boolean; className?: string }) {
   return (
-    <td className={`border-b border-white/5 px-2 py-1.5 ${right ? "text-right tabular-nums" : ""} ${className}`}>
+    <td className={`border-b border-white/5 px-2 py-1.5 ${right ? "text-right tabular-nums" : ""} ${pin ? "pin-left max-w-40 truncate sm:max-w-none" : ""} ${className}`}>
       {children}
     </td>
   );

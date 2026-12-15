@@ -121,8 +121,8 @@ async function Events() {
   const d = await homeData();
   return (
     <div className="grid gap-4 *:min-w-0 md:grid-cols-2">
-      <ProgramColumn program="ftc" title={`FTC ${ftcSeasonLabel(d.seasons.ftc)}`} data={d.ftc} />
       <ProgramColumn program="frc" title={`FRC ${d.seasons.frc}`} data={d.frc} />
+      <ProgramColumn program="ftc" title={`FTC ${ftcSeasonLabel(d.seasons.ftc)}`} data={d.ftc} />
     </div>
   );
 }

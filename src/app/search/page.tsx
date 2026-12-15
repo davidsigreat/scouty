@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SearchBox } from "@/components/SearchBox";
+import { SearchTabs } from "@/components/SearchTabs";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { attempt, Card, DataError, Empty, Skeleton, type DataErr } from "@/components/ui";
@@ -15,6 +16,9 @@ export const metadata: Metadata = { title: "Search" };
 
 type Hit = { program: "frc" | "ftc"; href: string; title: string; sub?: string; team?: number; kind?: EventKind };
 
+/** Most results shown per list. */
+const TEAM_LIMIT = 15;
+const EVENT_LIMIT = 20;
 const GRID = "grid items-start gap-4 *:min-w-0 md:grid-cols-2";
 
 function Results({ title, hits, error }: { title: string; hits: Hit[]; error?: DataErr | null }) {
@@ -82,12 +86,12 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
 
   const frcTeamHits: Hit[] = (frcIndex.data?.teams ?? [])
     .filter((t) => t.nickname?.toLowerCase().includes(needle))
-    .slice(0, 15)
+    .slice(0, TEAM_LIMIT)
     .map((t) => {
       const n = t.key.replace("frc", "");
       return { program: "frc", href: `/frc/team/${n}`, team: Number(n), title: `${n} · ${t.nickname}` };
     });
-  const ftcTeamHits: Hit[] = (ftcTeams.data ?? []).slice(0, 15).map((t) => ({
+  const ftcTeamHits: Hit[] = (ftcTeams.data ?? []).slice(0, TEAM_LIMIT).map((t) => ({
     program: "ftc",
     href: `/ftc/team/${t.number}`,
     team: t.number,
@@ -98,7 +102,7 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
   const ftcEventHits: Hit[] = [...(ftcEv.data ?? []), ...(ftcEvPrev.data ?? [])]
     .filter((e) => e.name.toLowerCase().includes(needle) || codeMatch(e.code.toLowerCase()))
     .sort((a, b) => Number(b.code.toLowerCase() === needle) - Number(a.code.toLowerCase() === needle))
-    .slice(0, 20)
+    .slice(0, EVENT_LIMIT)
     .map((e) => ({
       program: "ftc",
       href: `/ftc/event/${e.season}/${e.code}`,
@@ -111,7 +115,7 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
     // Match the name, the full key ("2026hiho") or the code without the year ("hiho").
     .filter((e) => e.name.toLowerCase().includes(needle) || e.key === needle || codeMatch(e.key.slice(4)))
     .sort((a, b) => Number(b.key.slice(4) === needle) - Number(a.key.slice(4) === needle) || b.key.localeCompare(a.key))
-    .slice(0, 20);
+    .slice(0, EVENT_LIMIT);
   // The search index has only names, so get each event's type and place from its year's list. If a
   // year fails to load, its events still show, without the type.
   const years = [...new Set(frcMatches.map((e) => Number(e.key.slice(0, 4))))];
@@ -128,13 +132,32 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
     };
   });
 
+  // Lists are cut off at a limit, so show "15+" when one is full.
+  const count = (a: Hit[], b: Hit[], limit: number) => `${a.length + b.length}${a.length >= limit || b.length >= limit ? "+" : ""}`;
+  // Start on events for an event code, or when no team matches; ?show= overrides.
+  const isEventCode = frcMatches.some((e) => e.key === needle || e.key.slice(4) === needle) || ftcEventHits.some((h) => h.href.toLowerCase().endsWith(`/${needle}`));
+  const hasTeams = frcTeamHits.length + ftcTeamHits.length > 0;
+  const hasEvents = frcEventHits.length + ftcEventHits.length > 0;
+  const best = isEventCode || (!hasTeams && hasEvents) ? "events" : "teams";
+
   return (
-    <div className={GRID}>
-      <Results title="FRC teams" hits={frcTeamHits} error={frcIndex.error} />
-      <Results title="FTC teams" hits={ftcTeamHits} error={ftcTeams.error} />
-      <Results title="FRC events" hits={frcEventHits} error={frcIndex.error} />
-      <Results title="FTC events (last two seasons)" hits={ftcEventHits} error={ftcEv.error} />
-    </div>
+    <SearchTabs
+      key={q}
+      initial={sp.show === "teams" || sp.show === "events" ? sp.show : best}
+      counts={{ teams: count(frcTeamHits, ftcTeamHits, TEAM_LIMIT), events: count(frcEventHits, ftcEventHits, EVENT_LIMIT) }}
+      teams={
+        <div className={GRID}>
+          <Results title="FRC teams" hits={frcTeamHits} error={frcIndex.error} />
+          <Results title="FTC teams" hits={ftcTeamHits} error={ftcTeams.error} />
+        </div>
+      }
+      events={
+        <div className={GRID}>
+          <Results title="FRC events" hits={frcEventHits} error={frcIndex.error} />
+          <Results title="FTC events (last two seasons)" hits={ftcEventHits} error={ftcEv.error} />
+        </div>
+      }
+    />
   );
 }
 

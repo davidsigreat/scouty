@@ -379,7 +379,7 @@ function MatchInsights({ ev }: { ev: NEvent }) {
   const hasParts = qSides.some((s) => (s.color === "red" ? s.m.redParts : s.m.blueParts));
   const parts = qSides
     .map((s) => (s.color === "red" ? s.m.redParts : s.m.blueParts))
-    .filter((p): p is { auto: number; teleop: number } => !!p);
+    .filter((p): p is NonNullable<typeof p> => !!p);
 
   const playoffSides = sides(playoffs(ev));
   const leaders = ev.rankCols.filter((c) => c.leader);

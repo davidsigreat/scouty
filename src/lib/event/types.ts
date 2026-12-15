@@ -1,5 +1,6 @@
 import type { TeamId } from "@/lib/team-id";
 import type { EventKind } from "@/lib/events/kind";
+import type { ScoreParts } from "./score-parts";
 
 /**
  * A program-neutral view of an event. FRC (TBA) and FTC (FTCScout) loaders both produce this,
@@ -38,9 +39,9 @@ export type NMatch = {
   /** Bonus ranking points earned, in the order of NEvent.bonusLabels (quals only). */
   redBonus?: boolean[] | null;
   blueBonus?: boolean[] | null;
-  /** Optional per-alliance breakdown (FTC has auto / teleop). */
-  redParts?: { auto: number; teleop: number } | null;
-  blueParts?: { auto: number; teleop: number } | null;
+  /** Optional per-alliance breakdown (only FTC sets it here). */
+  redParts?: ScoreParts | null;
+  blueParts?: ScoreParts | null;
 };
 
 export type NAlliance = {

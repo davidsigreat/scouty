@@ -1,0 +1,19 @@
+import "server-only";
+import { ftcTeamAvatar } from "@/lib/ftcscout";
+import { currentSeasons } from "@/lib/seasons";
+import { tbaTeamAvatar } from "@/lib/tba";
+
+const LONG = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000";
+
+/** A team's logo: a PNG for FRC, a redirect to FTCScout's image for FTC, or null if it has none. */
+export async function teamLogo(program: "frc" | "ftc", number: number): Promise<Response | null> {
+  if (program === "frc") {
+    const { frc } = await currentSeasons();
+    const dataUrl = await tbaTeamAvatar(number, frc);
+    if (!dataUrl) return null;
+    const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+    return new Response(bytes, { headers: { "Content-Type": "image/png", "Cache-Control": LONG } });
+  }
+  const url = await ftcTeamAvatar(number);
+  return url?.startsWith("https://") ? new Response(null, { status: 302, headers: { Location: url, "Cache-Control": LONG } }) : null;
+}

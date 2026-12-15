@@ -2,11 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { EventPrediction } from "@/components/prep/EventPrediction";
 import { attempt, Card, DataError, Empty, Skeleton } from "@/components/ui";
-import { loadPreview } from "@/lib/event/preview";
 import { hasPrediction } from "@/lib/event/tabs";
 import type { NEvent } from "@/lib/event/types";
-import { prepSeason } from "@/lib/prep/load";
-import { ALLIANCE_SIZE, allianceSum, winChance } from "@/lib/prep/predict";
+import { predictEvent } from "@/lib/prep/predict-event";
 
 /** Until an event is over: pick any of its teams to compare, and who's favored in the matches still to play. */
 export function PredictionView({ ev }: { ev: NEvent }) {
@@ -30,18 +28,9 @@ export function PredictionView({ ev }: { ev: NEvent }) {
 }
 
 async function Body({ ev }: { ev: NEvent }) {
-  const res = await attempt(Promise.all([loadPreview(ev), prepSeason(ev.program)]));
+  const res = await attempt(predictEvent(ev));
   if (res.error) return <DataError error={res.error} />;
-  const [{ rows, season, lastSeason }, { spread }] = res.data;
-  const size = ALLIANCE_SIZE[ev.program];
-  const stats = new Map(rows.map((r) => [r.team, r]));
-  const total = (teams: NEvent["matches"][number]["red"]) => {
-    const found = teams.flatMap((t) => stats.get(t) ?? []);
-    return found.length === size ? allianceSum(found, "total") : null;
-  };
-  const left = ev.matches
-    .filter((m) => m.redScore === null && m.blueScore === null && m.red.length === size && m.blue.length === size)
-    .map((m) => ({ ...m, chance: winChance(ev.program, total(m.red), total(m.blue), spread) }));
+  const { left, season, lastSeason, spread } = res.data;
   // Extra robots ("4414B") have no stats of their own, so they can't be compared.
   const options = ev.teams.filter((t) => typeof t.number === "number").map((t) => ({ team: t.number, name: t.name }));
 

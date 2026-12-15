@@ -1,5 +1,6 @@
 import { ftcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
+import { ftcParts } from "./score-parts";
 import { hasPreview } from "./tabs";
 import { compareTeams } from "@/lib/team-id";
 import { humanize } from "@/lib/humanize";
@@ -11,7 +12,7 @@ import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { ftcSeasonFor, ftcSeasonLabel } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow } from "./types";
 
-function toMatch(m: FtcMatch, order: number, rpFields: string[]): NMatch {
+function toMatch(m: FtcMatch, order: number, rpFields: string[], season: number): NMatch {
   const side = (alliance: "Red" | "Blue") =>
     m.teams
       .filter((t) => t.alliance === alliance)
@@ -28,8 +29,8 @@ function toMatch(m: FtcMatch, order: number, rpFields: string[]): NMatch {
     surrogates: m.teams.filter((t) => t.surrogate).map((t) => t.teamNumber),
     redScore: s?.red.totalPoints ?? null,
     blueScore: s?.blue.totalPoints ?? null,
-    redParts: s ? { auto: s.red.autoPoints, teleop: s.red.dcPoints } : null,
-    blueParts: s ? { auto: s.blue.autoPoints, teleop: s.blue.dcPoints } : null,
+    redParts: s ? ftcParts(season, s.red) : null,
+    blueParts: s ? ftcParts(season, s.blue) : null,
   };
   switch (m.tournamentLevel) {
     case "Quals":
@@ -210,7 +211,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
         rookieYear: t.team.rookieYear,
       }))
       .sort((a, b) => compareTeams(a.number, b.number)),
-    matches: [...ev.matches].sort((a, b) => a.id - b.id).map((m, i) => toMatch(m, i, ev.rpFields)),
+    matches: [...ev.matches].sort((a, b) => a.id - b.id).map((m, i) => toMatch(m, i, ev.rpFields, season)),
     // "movementRp" -> "Movement RP", "pollinator1Rp" -> "Pollinator 1 RP"
     bonusLabels: ev.rpFields.map((f) => `${humanize(f.replace(/Rp$/, ""))} RP`),
     rankCols,

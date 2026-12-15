@@ -60,7 +60,8 @@ export async function teamSummary(program: Program, number: number, season?: num
   return before?.record || before?.stat ? before : now;
 }
 
-async function teamEvents(program: Program, number: number, season: number): Promise<TeamEvent[]> {
+/** A team's events in a season, in the order the source lists them. */
+export async function teamEvents(program: Program, number: number, season: number): Promise<TeamEvent[]> {
   if (program === "frc") {
     return (await tbaTeamEvents(number, season)).map((e) => ({
       id: e.key,

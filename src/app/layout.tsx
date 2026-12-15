@@ -84,6 +84,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               About Scouty, FRC and FTC
             </Link>{" "}
             ·{" "}
+            <Link href="/developers" className="underline hover:text-neutral-200">
+              API
+            </Link>{" "}
+            ·{" "}
             <Link href="/privacy" className="underline hover:text-neutral-200">
               Privacy &amp; contact
             </Link>

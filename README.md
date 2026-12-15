@@ -41,6 +41,14 @@ Without a TBA key, the FTC pages still work. The FRC pages show a notice explain
 | `/ftc/event/[season]/[code]` | Rankings with npOPR / auto / teleop OPR, matches, awards. Live refresh |
 | `/ftc/events?season=` | All events for a season, with a filter |
 
+## Public API
+
+`/api/v1` is a read-only JSON API for other apps: no key, and callable from any site. It's documented on `/developers`.
+
+- The routes are in `src/app/api/v1`, and everything they return is shaped in `src/lib/api/format.ts`. Other apps rely on those shapes, so add fields freely but don't rename or remove any without a `v2`.
+- It uses the same cached loaders as the pages. The CDN also keeps responses for 1 to 60 minutes.
+- The other routes under `/api` are for this site's own pages and can change at any time.
+
 ## How data stays fresh
 
 There's no database yet. Every upstream call in `src/lib/` is a `"use cache: remote"` function (shared between server instances on Vercel) with a `cacheLife` profile:

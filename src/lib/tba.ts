@@ -1,4 +1,5 @@
 import "server-only";
+import { frcParts, type ScoreParts } from "@/lib/event/score-parts";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson } from "./http";
 
@@ -224,6 +225,33 @@ async function cached_tbaEventMatches(key: string): Promise<TbaEventMatches> {
   };
 }
 
+/** What the event's match list leaves out: score splits and videos, by match ("qm12"). */
+export type TbaMatchExtras = Record<string, { red: ScoreParts | null; blue: ScoreParts | null; videos: { youtubeId: string | null; url: string }[] }>;
+
+async function cached_tbaEventMatchExtras(key: string): Promise<TbaMatchExtras> {
+  "use cache: remote";
+  cacheLife("minutes");
+  cacheTag(`frc-event:${key}`);
+  const year = Number(key.slice(0, 4));
+  const raw = (await tba<TbaMatchFull[]>(`/event/${key}/matches`)) ?? [];
+  return Object.fromEntries(
+    raw.map((m) => [
+      m.key.slice(m.key.indexOf("_") + 1),
+      {
+        red: frcParts(year, m.score_breakdown?.red, m.alliances.red.score),
+        blue: frcParts(year, m.score_breakdown?.blue, m.alliances.blue.score),
+        videos: (m.videos ?? []).flatMap((v): TbaMatchExtras[string]["videos"] =>
+          v.type === "youtube"
+            ? [{ youtubeId: v.key.split("?")[0], url: `https://www.youtube.com/watch?v=${v.key.replace("?", "&")}` }]
+            : v.type === "tba"
+              ? [{ youtubeId: null, url: `https://www.thebluealliance.com/match/${m.key}` }]
+              : [],
+        ),
+      },
+    ]),
+  );
+}
+
 async function cached_tbaMatch(key: string) {
   "use cache: remote";
   cacheLife("minutes");
@@ -299,6 +327,7 @@ export const tbaTeamEventStatuses = withKey(cached_tbaTeamEventStatuses);
 export const tbaEvent = withKey(cached_tbaEvent);
 export const tbaEventTeams = withKey(cached_tbaEventTeams);
 export const tbaEventMatches = withKey(cached_tbaEventMatches);
+export const tbaEventMatchExtras = withKey(cached_tbaEventMatchExtras);
 export const tbaMatch = withKey(cached_tbaMatch);
 export const tbaTeamAvatar = withKey(cached_tbaTeamAvatar);
 export const tbaEventRankings = withKey(cached_tbaEventRankings);

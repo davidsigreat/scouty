@@ -33,13 +33,30 @@ export default function Page() {
       </header>
 
       <Section title="The short version">
-        <p>Scouty has no accounts, ads or analytics, and sets no cookies of its own. It doesn&apos;t ask for or sell personal information.</p>
+        <p>
+          Scouty has no accounts or ads, and sets no cookies of its own. It counts visits and measures page speed without identifying you. It
+          doesn&apos;t ask for or sell personal information.
+        </p>
       </Section>
 
       <Section title="What's stored in your browser">
         <p>
           If you choose which columns to show in a team list, that choice is saved in your browser so it&apos;s there next time. It stays on
           your device, and clearing your browser&apos;s site data removes it.
+        </p>
+      </Section>
+
+      <Section title="Visit counts and page speed">
+        <p>
+          We use Vercel Web Analytics and Speed Insights to see which pages are used and how fast they load. They record the page address, the
+          site you came from, your approximate location (country, region and city), your browser, device type and operating system, connection
+          speed, and load times. What you type in search is removed before anything is sent.
+        </p>
+        <p>
+          They don&apos;t use third-party cookies, and Vercel says the data isn&apos;t tied to you or your IP address. To count visitors,
+          Vercel creates a temporary code from your request and discards it after 24 hours. Details:{" "}
+          <Ext href="https://vercel.com/docs/analytics/privacy-policy">Web Analytics</Ext>,{" "}
+          <Ext href="https://vercel.com/docs/speed-insights/privacy-policy">Speed Insights</Ext>.
         </p>
       </Section>
 

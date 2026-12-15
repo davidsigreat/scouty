@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
+import { VercelMetrics } from "@/components/VercelMetrics";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import "./globals.css";
 
@@ -10,6 +12,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "Scouty — FRC & FTC stats", template: "%s · Scouty" },
+  // Share only the site's address as the referrer, never a search query.
+  referrer: "strict-origin",
   description: "Rankings, results and stats for FIRST Robotics Competition and FIRST Tech Challenge teams, in one place.",
 };
 
@@ -18,11 +22,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-10 border-b border-white/10 bg-[#0b0d12]/90 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5">
-            <Link href="/" className="text-lg font-bold tracking-tight">
-              Scout<span className="text-sky-400">y</span>
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:flex-nowrap">
+            <Link href="/" className="flex items-center gap-1.5 text-lg font-bold tracking-tight">
+              <Logo />
+              <span>
+                Scout<span className="text-sky-400">y</span>
+              </span>
             </Link>
-            <nav className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-neutral-300">
+            <nav className="order-last flex w-full justify-between gap-x-3 whitespace-nowrap text-sm text-neutral-300 sm:order-none sm:w-auto sm:justify-start">
               <Link href="/frc/events" className="hover:text-white">
                 FRC events
               </Link>
@@ -36,7 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 FTC teams
               </Link>
             </nav>
-            <div className="ml-auto w-full max-w-xs">
+            <div className="ml-auto min-w-0 max-w-xs flex-1">
               <SearchBox />
             </div>
           </div>
@@ -76,6 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </p>
         </footer>
+        <VercelMetrics />
       </body>
     </html>
   );

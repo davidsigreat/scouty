@@ -25,7 +25,8 @@ Without a TBA key, the FTC pages still work. The FRC pages show a notice explain
 1. Push this repo to GitHub.
 2. In Vercel, choose **Add New → Project**, import the repo, and keep the default Next.js settings.
 3. Under **Settings → Environment Variables**, add `TBA_API_KEY` and `CONTACT_EMAIL` (shown on `/privacy`) for Production and Preview.
-4. Deploy. Use the Hobby (free) plan: it's for non-commercial projects, and all of our data sources are non-commercial too.
+4. In the project's **Analytics** and **Speed Insights** tabs, enable each one. Query strings are removed before sending (`src/components/VercelMetrics.tsx`).
+5. Deploy. Use the Hobby (free) plan: it's for non-commercial projects, and all of our data sources are non-commercial too.
 
 ## Pages
 
@@ -62,4 +63,4 @@ The footer links to FIRST, The Blue Alliance, FTCScout and Statbotics. Their ter
 - **Keep the footer.** The data credits and the trademark notice must be on every page. Don't use FIRST logos.
 - **No student names.** Only mentor and volunteer award winners are named (`ADULT_AWARDS` in `src/lib/event/frc.ts`, `awards()` in `src/lib/event/ftc.ts`).
 - **Go easy on FTCScout.** `src/lib/http.ts` spaces requests about 550 ms apart per server instance.
-- **Update `/privacy`** when adding accounts, analytics, ads or another outside service.
+- **Update `/privacy`** when adding accounts, ads or another outside service.

@@ -4,16 +4,18 @@ import type { Metadata } from "next";
 import { SearchBox } from "@/components/SearchBox";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
-import { attempt, Card, DataError, Empty, ProgramBadge, Skeleton, type DataErr } from "@/components/ui";
+import { attempt, Card, DataError, Empty, Skeleton, type DataErr } from "@/components/ui";
 import { ftcEvents, ftcSearchTeams, ftcTeamBasic } from "@/lib/ftcscout";
-import { tbaSearchIndex, tbaTeam } from "@/lib/tba";
-import { ftcEventKind, type EventKind } from "@/lib/events/kind";
+import { tbaEvents, tbaSearchIndex, tbaTeam } from "@/lib/tba";
+import { frcEventKind, ftcEventKind, type EventKind } from "@/lib/events/kind";
 import { place } from "@/lib/format";
 import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
 
 export const metadata: Metadata = { title: "Search" };
 
 type Hit = { program: "frc" | "ftc"; href: string; title: string; sub?: string; team?: number; kind?: EventKind };
+
+const GRID = "grid items-start gap-4 *:min-w-0 md:grid-cols-2";
 
 function Results({ title, hits, error }: { title: string; hits: Hit[]; error?: DataErr | null }) {
   return (
@@ -23,14 +25,15 @@ function Results({ title, hits, error }: { title: string; hits: Hit[]; error?: D
       ) : hits.length ? (
         <ul className="divide-y divide-white/5">
           {hits.map((h) => (
-            <li key={h.href} className="flex items-center gap-2 py-2">
-              <ProgramBadge program={h.program} />
+            <li key={h.href} className="flex items-center gap-3 py-2">
               {h.kind && <EventTypeBadge kind={h.kind} />}
-              {h.team && <TeamAvatar program={h.program} number={h.team} size={24} />}
-              <Link href={h.href} className="font-medium hover:text-sky-300">
-                {h.title}
-              </Link>
-              {h.sub && <span className="truncate text-sm text-neutral-500">{h.sub}</span>}
+              {h.team && <TeamAvatar program={h.program} number={h.team} size={28} />}
+              <div className="min-w-0 flex-1">
+                <Link href={h.href} className="block truncate font-medium hover:text-sky-300">
+                  {h.title}
+                </Link>
+                {h.sub && <div className="truncate text-xs text-neutral-500">{h.sub}</div>}
+              </div>
             </li>
           ))}
         </ul>
@@ -55,14 +58,16 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
   if (/^\d{1,6}$/.test(q)) {
     const n = Number(q);
     const [frc, ftc] = await Promise.all([attempt(tbaTeam(n)), attempt(ftcTeamBasic(n))]);
-    const hits: Hit[] = [];
-    if (frc.data) hits.push({ program: "frc", href: `/frc/team/${n}`, team: n, title: `${n} · ${frc.data.nickname}`, sub: place(frc.data.city, frc.data.state_prov, frc.data.country) });
-    if (ftc.data) hits.push({ program: "ftc", href: `/ftc/team/${n}`, team: n, title: `${n} · ${ftc.data.name}`, sub: place(ftc.data.city, ftc.data.state, ftc.data.country) });
+    const frcHits: Hit[] = frc.data
+      ? [{ program: "frc", href: `/frc/team/${n}`, team: n, title: `${n} · ${frc.data.nickname}`, sub: place(frc.data.city, frc.data.state_prov, frc.data.country) }]
+      : [];
+    const ftcHits: Hit[] = ftc.data
+      ? [{ program: "ftc", href: `/ftc/team/${n}`, team: n, title: `${n} · ${ftc.data.name}`, sub: place(ftc.data.city, ftc.data.state, ftc.data.country) }]
+      : [];
     return (
-      <div className="space-y-4">
-        <Results title={`Team ${n}`} hits={hits} />
-        {frc.error && <DataError error={frc.error} />}
-        {ftc.error && <DataError error={ftc.error} />}
+      <div className={GRID}>
+        <Results title="FRC team" hits={frcHits} error={frc.error} />
+        <Results title="FTC team" hits={ftcHits} error={ftc.error} />
       </div>
     );
   }
@@ -75,22 +80,20 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
     attempt(ftcEvents(ftcSeason - 1)),
   ]);
 
-  const teamHits: Hit[] = [
-    ...(frcIndex.data?.teams ?? [])
-      .filter((t) => t.nickname?.toLowerCase().includes(needle))
-      .slice(0, 15)
-      .map((t) => {
-        const n = t.key.replace("frc", "");
-        return { program: "frc" as const, href: `/frc/team/${n}`, team: Number(n), title: `${n} · ${t.nickname}` };
-      }),
-    ...(ftcTeams.data ?? []).slice(0, 15).map((t) => ({
-      program: "ftc" as const,
-      href: `/ftc/team/${t.number}`,
-      team: t.number,
-      title: `${t.number} · ${t.name}`,
-      sub: place(t.city, t.state, t.country),
-    })),
-  ];
+  const frcTeamHits: Hit[] = (frcIndex.data?.teams ?? [])
+    .filter((t) => t.nickname?.toLowerCase().includes(needle))
+    .slice(0, 15)
+    .map((t) => {
+      const n = t.key.replace("frc", "");
+      return { program: "frc", href: `/frc/team/${n}`, team: Number(n), title: `${n} · ${t.nickname}` };
+    });
+  const ftcTeamHits: Hit[] = (ftcTeams.data ?? []).slice(0, 15).map((t) => ({
+    program: "ftc",
+    href: `/ftc/team/${t.number}`,
+    team: t.number,
+    title: `${t.number} · ${t.name}`,
+    sub: place(t.city, t.state, t.country),
+  }));
 
   const ftcEventHits: Hit[] = [...(ftcEv.data ?? []), ...(ftcEvPrev.data ?? [])]
     .filter((e) => e.name.toLowerCase().includes(needle) || codeMatch(e.code.toLowerCase()))
@@ -104,20 +107,33 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
       sub: `${ftcSeasonLabel(e.season)} · ${e.code} · ${place(e.city, e.state, e.country)}`,
     }));
 
-  const frcEventHits: Hit[] = (frcIndex.data?.events ?? [])
+  const frcMatches = (frcIndex.data?.events ?? [])
     // Match the name, the full key ("2026hiho") or the code without the year ("hiho").
     .filter((e) => e.name.toLowerCase().includes(needle) || e.key === needle || codeMatch(e.key.slice(4)))
     .sort((a, b) => Number(b.key.slice(4) === needle) - Number(a.key.slice(4) === needle) || b.key.localeCompare(a.key))
-    .slice(0, 20)
-    .map((e) => ({ program: "frc", href: `/frc/event/${e.key}`, title: e.name, sub: `${e.key.slice(0, 4)} · ${e.key.slice(4)}` }));
+    .slice(0, 20);
+  // The search index has only names, so get each event's type and place from its year's list. If a
+  // year fails to load, its events still show, without the type.
+  const years = [...new Set(frcMatches.map((e) => Number(e.key.slice(0, 4))))];
+  const lists = await Promise.all(years.map((y) => attempt(tbaEvents(y))));
+  const details = new Map(lists.flatMap((l) => l.data ?? []).map((e) => [e.key, e]));
+  const frcEventHits: Hit[] = frcMatches.map((e) => {
+    const d = details.get(e.key);
+    return {
+      program: "frc",
+      href: `/frc/event/${e.key}`,
+      title: e.name,
+      kind: d && frcEventKind(d.event_type),
+      sub: [e.key.slice(0, 4), e.key.slice(4), d && place(d.city, d.state_prov, d.country)].filter(Boolean).join(" · "),
+    };
+  });
 
   return (
-    <div className="space-y-4">
-      <Results title="Teams" hits={teamHits} error={ftcTeams.error} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Results title="FRC events" hits={frcEventHits} error={frcIndex.error} />
-        <Results title="FTC events (last two seasons)" hits={ftcEventHits} error={ftcEv.error} />
-      </div>
+    <div className={GRID}>
+      <Results title="FRC teams" hits={frcTeamHits} error={frcIndex.error} />
+      <Results title="FTC teams" hits={ftcTeamHits} error={ftcTeams.error} />
+      <Results title="FRC events" hits={frcEventHits} error={frcIndex.error} />
+      <Results title="FTC events (last two seasons)" hits={ftcEventHits} error={ftcEv.error} />
     </div>
   );
 }

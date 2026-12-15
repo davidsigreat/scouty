@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { LIST_LIFE } from "@/lib/ftc-life";
 import { gql } from "@/lib/ftcscout";
 import { humanize } from "@/lib/humanize";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonTypeSuffix } from "@/lib/seasons";
@@ -98,7 +99,7 @@ type Raw = {
 /** The season with data: the current one, or the previous one right after a season starts. */
 async function ftcLatestSeason(): Promise<number> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(LIST_LIFE);
   const { ftc } = await currentSeasons();
   const { activeTeamsCount } = await gql<{ activeTeamsCount: number }>(
     `query($season: Int!) { activeTeamsCount(season: $season) }`,
@@ -150,7 +151,7 @@ async function cachedPage(season: number, region: string, sort: string, asc: boo
         ),
       }));
     const end = offset + PAGE_SIZE;
-    cacheLife("hours");
+    cacheLife(LIST_LIFE);
     return { rows, offset, total: null, next: end < tepRecords.count ? end : null, error: null };
   } catch (e) {
     cacheLife("seconds");

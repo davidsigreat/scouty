@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
+import { sharing } from "@/lib/og";
+import { SITE_URL } from "@/lib/site";
 import { VercelMetrics } from "@/components/VercelMetrics";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import "./globals.css";
@@ -11,6 +13,8 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL ?? "http://localhost:3000"),
+  ...sharing("/og/site", "Scouty: FRC and FTC stats in one place"),
   title: { default: "Scouty — FRC & FTC stats", template: "%s · Scouty" },
   // Share only the site's address as the referrer, never a search query.
   referrer: "strict-origin",

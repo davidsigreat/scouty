@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { gql } from "@/lib/ftcscout";
 import { ftcSeasonTypeSuffix } from "@/lib/seasons";
 import { sbMatchPrediction, type MatchPrediction } from "@/lib/statbotics";
@@ -121,16 +122,16 @@ type FtcRawMatch = {
 
 async function cachedFtcEventMatchesFull(season: number, code: string): Promise<FtcRawMatch[] | null> {
   "use cache: remote";
-  cacheLife("minutes");
   cacheTag(`ftc-event:${season}:${code}`);
   const fields = await ftcScoreFields(season);
   const type = `MatchScores${season}${ftcSeasonTypeSuffix(season)}`;
   const scores = fields
     ? `... on ${type} { red { ${fields.join(" ")} } blue { ${fields.join(" ")} } }`
     : `... on ${type} { totalPoints }`;
-  const data = await gql<{ eventByCode: { matches: FtcRawMatch[] } | null }>(
+  const data = await gql<{ eventByCode: { start: string; end: string; matches: FtcRawMatch[] } | null }>(
     `query($s: Int!, $c: String!) {
       eventByCode(season: $s, code: $c) {
+        start end
         matches {
           id description tournamentLevel series matchNum scheduledStartTime actualStartTime
           teams { teamNumber alliance station }
@@ -140,6 +141,7 @@ async function cachedFtcEventMatchesFull(season: number, code: string): Promise<
     }`,
     { s: season, c: code },
   );
+  cacheLife(data.eventByCode ? ftcLife([data.eventByCode], true, Date.now()) : LIVE_LIFE);
   return data.eventByCode?.matches ?? null;
 }
 

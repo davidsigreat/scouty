@@ -20,7 +20,7 @@ export function EventChart({ chart, program }: { chart: NChart; program: Program
   const height = Math.round(Math.min(520, Math.max(320, width * 0.6)));
   const label = (k: string) => chart.axes.find((a) => a.key === k)?.label ?? k;
   // The starting pair adds up to a team's whole score, so diagonals join teams of equal strength.
-  const additive = (x === chart.x && y === chart.y) || (x === chart.y && y === chart.x);
+  const additive = !chart.separate && ((x === chart.x && y === chart.y) || (x === chart.y && y === chart.x));
 
   const plot = useMemo(() => {
     const pts = chart.points.flatMap((p) => {

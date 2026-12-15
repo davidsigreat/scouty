@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { attempt, DataError, Skeleton } from "@/components/ui";
+import { dateRange } from "@/lib/format";
+import { sharing } from "@/lib/og";
 import { eventTabs } from "@/lib/event/tabs";
 import type { NEvent } from "@/lib/event/types";
 import { EventHeader } from "./EventHeader";
@@ -21,7 +23,14 @@ export function eventMetadata<P>(resolve: Resolve<P>, fallback: (p: P) => string
   return async function generateMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
     const p = await params;
     const res = await attempt(resolve(p));
-    return { title: res.data?.name ?? fallback(p) };
+    const ev = res.data;
+    if (!ev) return { title: fallback(p) };
+    return {
+      title: ev.name,
+      description: `${dateRange(ev.start, ev.end)}${ev.location ? ` · ${ev.location}` : ""}. ${ev.program.toUpperCase()} results, rankings, awards and teams.`,
+      // "/frc/event/2026hiho" -> "/og/event/frc/2026hiho"
+      ...sharing(ev.basePath.replace(/^\/(frc|ftc)\/event\//, "/og/event/$1/"), ev.name),
+    };
   };
 }
 

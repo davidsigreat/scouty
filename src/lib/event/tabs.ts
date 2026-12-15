@@ -1,6 +1,6 @@
 import type { NEvent } from "./types";
 
-export type EventTab = "about" | "results" | "rankings" | "awards" | "teams" | "insights";
+export type EventTab = "about" | "preview" | "results" | "rankings" | "awards" | "teams" | "insights";
 
 /**
  * Tabs to show for an event. Competitions get all of them, even before there is data. Types that
@@ -8,10 +8,15 @@ export type EventTab = "about" | "results" | "rankings" | "awards" | "teams" | "
  * none at all when there is nothing.
  */
 export function eventTabs(ev: NEvent): EventTab[] {
-  if (!ev.kind.noMatches || ev.matches.length) return ["results", "rankings", "awards", "teams", "insights"];
+  if (!ev.kind.noMatches || ev.matches.length) return [...(ev.preview ? (["preview"] as const) : []), "results", "rankings", "awards", "teams", "insights"];
   const tabs: EventTab[] = [];
   if (ev.rankings.length) tabs.push("rankings");
   if (ev.awards.length) tabs.push("awards");
   if (ev.teams.length) tabs.push("teams");
   return tabs.length ? ["about", ...tabs] : [];
+}
+
+/** Whether an event gets a preview: teams are known, it isn't over, and nobody has played. */
+export function hasPreview(ev: Pick<NEvent, "kind" | "teams" | "matches" | "end">, today: string): boolean {
+  return !ev.kind.noMatches && ev.teams.length > 0 && ev.end.slice(0, 10) >= today && !ev.matches.some((m) => m.redScore !== null);
 }

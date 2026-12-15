@@ -29,7 +29,7 @@ export default function Page() {
     <article className="mx-auto max-w-2xl space-y-6 text-neutral-300">
       <header>
         <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">Privacy &amp; contact</h1>
-        <p className="mt-1 text-sm text-neutral-500">Last updated December 14, 2026</p>
+        <p className="mt-1 text-sm text-neutral-500">Last updated December 15, 2026</p>
       </header>
 
       <Section title="The short version">
@@ -43,6 +43,10 @@ export default function Page() {
         <p>
           If you choose which columns to show in a team list, that choice is saved in your browser so it&apos;s there next time. It stays on
           your device, and clearing your browser&apos;s site data removes it.
+        </p>
+        <p>
+          Teams you star for My Teams are saved the same way. To show their latest results, your browser asks our server for those team
+          numbers, but we don&apos;t keep a list of who starred what. Your stars don&apos;t carry over to other browsers or devices.
         </p>
       </Section>
 

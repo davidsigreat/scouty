@@ -10,3 +10,13 @@ export function cleanRecipients(list: NAward["recipients"]): NAward["recipients"
     return true;
   });
 }
+
+/**
+ * Whether an award means the team's alliance won or was a finalist at the event. Other awards also
+ * use those words: "Dean's List Finalist", "Woodie Flowers Finalist Award", "FIRST Impact Award Finalist".
+ */
+export function allianceAward(name: string): "winner" | "finalist" | null {
+  if (/award|dean|leadership|woodie|impact|chairman|semi/i.test(name)) return null;
+  if (/finalist/i.test(name)) return "finalist";
+  return /winner|winning alliance/i.test(name) ? "winner" : null;
+}

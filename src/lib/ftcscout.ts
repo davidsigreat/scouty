@@ -1,7 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson, request, UpstreamError } from "./http";
-import { ftcSeasonTypeSuffix } from "./seasons";
+import { ftcLife, LIST_LIFE, LIVE_LIFE } from "./ftc-life";
+import { ftcSeasonFor, ftcSeasonTypeSuffix } from "./seasons";
 
 /**
  * FTCScout (https://ftcscout.org) — free, no key. Data originates from the FIRST FTC Events API.
@@ -149,11 +150,10 @@ function scoresFragment(season: number, extra: string[] = []) {
   return `... on MatchScores${season}${ftcSeasonTypeSuffix(season)} { red { ${a} } blue { ${a} } }`;
 }
 
-/* ---------- queries (all cached) ---------- */
+/* ---------- queries (cached here, except ftcEvent) ---------- */
 
 export async function ftcTeam(number: number, season: number): Promise<FtcTeamDetail | null> {
   "use cache: remote";
-  cacheLife("minutes");
   cacheTag(`ftc-team:${number}`);
   const data = await gql<{ teamByNumber: FtcTeamDetail | null }>(
     `query($n: Int!, $s: Int!) {
@@ -171,31 +171,67 @@ export async function ftcTeam(number: number, season: number): Promise<FtcTeamDe
     }`,
     { n: number, s: season },
   );
-  return data.teamByNumber;
+  const team = data.teamByNumber;
+  const now = new Date();
+  cacheLife(team ? ftcLife(team.events.map((e) => e.event), season < ftcSeasonFor(now), now.getTime()) : LIVE_LIFE);
+  return team;
 }
 
-export async function ftcEvent(season: number, code: string): Promise<FtcEventDetail | null> {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`ftc-event:${season}:${code}`);
-  const rpFields = await ftcRpFields(season).catch(() => [] as string[]);
-  const data = await gql<{ eventByCode: FtcEventDetail | null }>(
-    `query($s: Int!, $c: String!) {
-      eventByCode(season: $s, code: $c) {
-        season code name start end type timezone started ongoing finished liveStreamURL
-        location { venue city state country }
-        teams { teamNumber team { name rookieYear location { city state country } } stats { ${statsFragment(season)} } }
-        matches {
-          id matchNum description tournamentLevel series hasBeenPlayed scheduledStartTime
-          scores { ${scoresFragment(season, rpFields)} }
-          teams { teamNumber alliance station allianceRole surrogate }
-        }
-        awards { type placement teamNumber personName }
-      }
-    }`,
-    { s: season, c: code },
-  );
-  return data.eventByCode ? { ...data.eventByCode, rpFields } : null;
+type RawEvent = Omit<FtcEventDetail, "rpFields">;
+type EventBatch = { codes: string[]; result: Promise<Record<string, RawEvent | null>> };
+/** Events per request: FTCScout answers this many in about a second. */
+const EVENT_BATCH = 4;
+const eventBatches = new Map<number, EventBatch>();
+
+/**
+ * Events asked for within a moment of each other (a team's page) share requests. One request each
+ * would make a team with 13 events wait 7 s just for its turns.
+ */
+async function batchedEvent(season: number, code: string, rpFields: string[]): Promise<RawEvent | null> {
+  // Without the bonus fields the query is different, so it can't share a batch.
+  const key = rpFields.length ? season : -season;
+  let batch = eventBatches.get(key);
+  if (!batch || (batch.codes.length >= EVENT_BATCH && !batch.codes.includes(code))) {
+    const codes: string[] = [];
+    const created: EventBatch = {
+      codes,
+      result: new Promise((r) => setTimeout(r, 30)).then(() => {
+        if (eventBatches.get(key) === created) eventBatches.delete(key);
+        const fields = `
+          season code name start end type timezone started ongoing finished liveStreamURL
+          location { venue city state country }
+          teams { teamNumber team { name rookieYear location { city state country } } stats { ${statsFragment(season)} } }
+          matches {
+            id matchNum description tournamentLevel series hasBeenPlayed scheduledStartTime
+            scores { ${scoresFragment(season, rpFields)} }
+            teams { teamNumber alliance station allianceRole surrogate }
+          }
+          awards { type placement teamNumber personName }`;
+        return gql<Record<string, RawEvent | null>>(
+          `query($s: Int!, ${codes.map((_, i) => `$c${i}: String!`).join(", ")}) {
+            ${codes.map((_, i) => `e${i}: eventByCode(season: $s, code: $c${i}) { ${fields} }`).join("\n")}
+          }`,
+          { s: season, ...Object.fromEntries(codes.map((c, i) => [`c${i}`, c])) },
+        );
+      }),
+    };
+    batch = created;
+    eventBatches.set(key, batch);
+  }
+  if (!batch.codes.includes(code)) batch.codes.push(code);
+  const at = batch.codes.indexOf(code);
+  return (await batch.result)[`e${at}`] ?? null;
+}
+
+/**
+ * Not cached here: the event loader caches what it builds from this. Caching both would let a
+ * refresh of the loader pick up this one's old copy. `complete` is false when the bonus point
+ * names couldn't be loaded, so the result shouldn't be kept for long.
+ */
+export async function ftcEvent(season: number, code: string): Promise<{ event: FtcEventDetail; complete: boolean } | null> {
+  const rpFields = await ftcRpFields(season).catch(() => null);
+  const event = await batchedEvent(season, code, rpFields ?? []);
+  return event && { event: { ...event, rpFields: rpFields ?? [] }, complete: rpFields !== null };
 }
 
 type LogoBatch = { numbers: Set<number>; result: Promise<Record<string, { avatar: string | null } | null>> };
@@ -231,7 +267,7 @@ export async function ftcTeamAvatar(number: number): Promise<string | null> {
 /** Every event in a season (~1–2k). Used for the events list, search and "happening now". */
 export async function ftcEvents(season: number): Promise<FtcEventSummary[]> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(LIST_LIFE);
   cacheTag(`ftc-events:${season}`);
   type Raw = FtcEventSummary & { city: string | null };
   const raw = (await fetchJson<Raw[]>("FTCScout", `${REST}/events/search/${season}`)) ?? [];

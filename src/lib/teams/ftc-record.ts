@@ -1,15 +1,19 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { ftcEventKind } from "@/lib/events/kind";
 import { gql } from "@/lib/ftcscout";
 import { ftcSeasonTypeSuffix } from "@/lib/seasons";
 import type { WLT } from "./record";
 
 /** Events that don't count toward a season record, like FRC offseason events. */
 const UNOFFICIAL = new Set(["Scrimmage", "OffSeason", "PracticeDay", "DemoExhibition", "Workshop", "Kickoff", "VolunteerSignup"]);
+/** Since 2026-27 many scrimmages are filed as "NonAdvancement"; ftcEventKind tells them apart by name. */
+const isScrimmage = (e: { type: string; name: string }) => ftcEventKind(e.type, e.name).code === "SC";
 
 type Score = { totalPoints: number };
+type Opr = { totalPointsNp: number; autoPoints: number; dcPoints: number };
 type RawTeam = {
-  events: { eventCode: string; event: { type: string }; stats: Partial<WLT> | null }[];
+  events: { eventCode: string; event: { type: string; name: string }; stats: (Partial<WLT> & { opr?: Opr | null }) | null }[];
   matches: {
     eventCode: string;
     alliance: string;
@@ -24,7 +28,7 @@ type RawTeam = {
  * records, from Statbotics, count surrogate matches too.)
  */
 function countRecord(t: RawTeam): WLT | null {
-  const official = new Set(t.events.filter((e) => !UNOFFICIAL.has(e.event.type)).map((e) => e.eventCode));
+  const official = new Set(t.events.filter((e) => !UNOFFICIAL.has(e.event.type) && !isScrimmage(e.event)).map((e) => e.eventCode));
   const r: WLT = { wins: 0, losses: 0, ties: 0 };
   for (const e of t.events) {
     if (!official.has(e.eventCode)) continue;
@@ -61,7 +65,7 @@ async function batchedTeam(team: number, season: number): Promise<RawTeam | null
         // Numbers are validated integers, so they're safe to put in the query.
         const teams = [...numbers].map(
           (n) => `t${n}: teamByNumber(number: ${n}) {
-            events(season: $s) { eventCode event { type } stats { ... on TeamEventStats${type} { wins losses ties } } }
+            events(season: $s) { eventCode event { type name } stats { ... on TeamEventStats${type} { wins losses ties opr { totalPointsNp autoPoints dcPoints } } } }
             matches(season: $s) {
               eventCode alliance surrogate
               match { tournamentLevel hasBeenPlayed scores { ... on MatchScores${type} { red { totalPoints } blue { totalPoints } } } }
@@ -78,11 +82,29 @@ async function batchedTeam(team: number, season: number): Promise<RawTeam | null
   return (await batch.result)[`t${team}`] ?? null;
 }
 
-/** A team's record over a season's official in-person events, playoffs included. Null if it hasn't played. */
-export async function ftcSeasonRecord(team: number, season: number): Promise<WLT | null> {
+export type FtcSeasonSummary = {
+  /** Over the season's official in-person events, playoffs included. Null if it hasn't played. */
+  record: WLT | null;
+  /** Best of each OPR at any event, like FTCScout's season stats. Null without any. */
+  best: { npopr: number; auto: number; teleop: number } | null;
+};
+
+function bestOpr(t: RawTeam): FtcSeasonSummary["best"] {
+  const all = t.events.flatMap((e) => (e.stats?.opr ? [e.stats.opr] : []));
+  if (!all.length) return null;
+  const top = (k: keyof Opr) => Math.max(...all.map((o) => o[k]));
+  return { npopr: top("totalPointsNp"), auto: top("autoPoints"), teleop: top("dcPoints") };
+}
+
+/** A team's record and best OPRs in a season. Null if FTCScout doesn't know the team. */
+export async function ftcSeasonSummary(team: number, season: number): Promise<FtcSeasonSummary | null> {
   "use cache: remote";
   cacheLife("hours");
   cacheTag(`ftc-team:${team}`);
   const raw = await batchedTeam(team, season);
-  return raw && countRecord(raw);
+  return raw && { record: countRecord(raw), best: bestOpr(raw) };
+}
+
+export async function ftcSeasonRecord(team: number, season: number): Promise<WLT | null> {
+  return (await ftcSeasonSummary(team, season))?.record ?? null;
 }

@@ -63,6 +63,10 @@ export default function Page() {
           Use it to follow an event, look up a team, see who is strong at what, or pick alliance partners. It&apos;s free, has no accounts or
           ads, and is a community project that isn&apos;t run by <i>FIRST</i>.
         </p>
+        <p>
+          Press the star on a team&apos;s page to keep it on your home page under My Teams. Before an event starts, its Preview tab shows how
+          the teams going there have done so far.
+        </p>
       </Section>
 
       <Section id="frc" title={<><ProgramBadge program="frc" /> <span><i>FIRST</i> Robotics Competition</span></>}>

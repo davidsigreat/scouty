@@ -18,6 +18,7 @@ import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import { isLive, place } from "@/lib/format";
 import { frcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
+import { hasPreview } from "./tabs";
 import { compareTeams, teamIdFromKey, teamNumberOf, type TeamId } from "@/lib/team-id";
 import { currentSeasons } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow, NTeam } from "./types";
@@ -199,7 +200,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
           note: "EPA from Statbotics.",
         };
 
-  return {
+  const result: NEvent = {
     program: "frc",
     basePath: `/frc/event/${key}`,
     name: ev.name,
@@ -211,6 +212,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     end: ev.end_date,
     location: place(ev.location_name, ev.city, ev.state_prov, ev.country),
     live: isLive(ev.start_date, ev.end_date, today),
+    preview: false,
     streams,
     external: [
       { label: "TBA", url: `https://www.thebluealliance.com/event/${key}` },
@@ -227,6 +229,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     awards: nAwards,
     notes,
   };
+  return { ...result, preview: hasPreview(result, today) };
 }
 
 /** The key check happens outside the cache so the "add a TBA key" notice survives production builds. */

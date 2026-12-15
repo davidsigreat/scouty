@@ -1,11 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ComparePage } from "@/components/teams/ComparePage";
+import { compareMetadata } from "@/lib/og";
 import { Skeleton } from "@/components/ui";
 import { ftcSeasonLabel } from "@/lib/seasons";
 import { ftcSeasonList } from "@/lib/teams/ftc";
 
-export const metadata: Metadata = { title: "Compare FTC teams" };
+export async function generateMetadata({ searchParams }: PageProps<"/ftc/compare">): Promise<Metadata> {
+  const sp = await searchParams;
+  return compareMetadata("ftc", sp.teams, sp.season);
+}
 
 async function Content({ searchParams }: PageProps<"/ftc/compare">) {
   const sp = await searchParams;

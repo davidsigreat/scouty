@@ -1,6 +1,8 @@
 import { CompareLink } from "@/components/teams/CompareLink";
+import { StarButton } from "@/components/teams/StarButton";
 import { HistoryChart } from "@/components/teams/HistoryChart";
 import { PercentileKey, Tinted } from "@/components/Percentile";
+import { seasonQuery, sharing } from "@/lib/og";
 import { tierOfRank } from "@/lib/percentile";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,9 +20,20 @@ import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons"
 
 type Props = PageProps<"/ftc/team/[number]">;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { number } = await params;
-  return { title: `FTC ${number}` };
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { number: raw } = await params;
+  const number = Number(raw);
+  const asked = (await searchParams).season;
+  // The same call as the page makes, so this costs no extra request.
+  const season = Number(asked) || (await currentSeasons()).ftc;
+  const team = Number.isInteger(number) && number > 0 ? (await attempt(ftcTeam(number, season))).data : null;
+  if (!team) return { title: `FTC ${raw}` };
+  const title = `FTC ${number} ${team.name}`;
+  return {
+    title,
+    description: `${place(team.location.city, team.location.state, team.location.country)}. Record, OPR, matches and awards.`,
+    ...sharing(`/og/team/ftc/${number}${seasonQuery(asked)}`, title),
+  };
 }
 
 async function TeamContent({ params, searchParams }: Props) {
@@ -55,7 +68,7 @@ async function TeamContent({ params, searchParams }: Props) {
             n/a
           </span>
         )}
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <ProgramBadge program="ftc" /> Team {team.number}
           </div>
@@ -76,6 +89,7 @@ async function TeamContent({ params, searchParams }: Props) {
             </a>
           </div>
         </div>
+        <StarButton program="ftc" number={number} />
       </header>
 
       <nav className="flex flex-wrap gap-1.5">

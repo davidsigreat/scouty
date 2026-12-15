@@ -1,11 +1,13 @@
 import { ftcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
+import { hasPreview } from "./tabs";
 import { compareTeams } from "@/lib/team-id";
 import { humanize } from "@/lib/humanize";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ftcEvent, type FtcEventDetail, type FtcMatch } from "@/lib/ftcscout";
 import { place, spaced } from "@/lib/format";
+import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { ftcSeasonLabel } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow } from "./types";
 
@@ -128,11 +130,12 @@ function awards(ev: FtcEventDetail): NAward[] {
 
 async function cachedFtcEvent(season: number, code: string): Promise<NEvent | null> {
   "use cache: remote";
-  cacheLife("minutes");
   cacheTag(`ftc-event:${season}:${code}`);
 
-  const ev = await ftcEvent(season, code);
-  if (!ev) return null;
+  const loaded = await ftcEvent(season, code);
+  cacheLife(loaded?.complete ? ftcLife([loaded.event], true, Date.now()) : LIVE_LIFE);
+  if (!loaded) return null;
+  const ev = loaded.event;
 
   const rankCols: NRankCol[] = [
     { key: "rp", label: "RP", digits: 2 },
@@ -180,7 +183,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
           note: "OPR from FTCScout.",
         };
 
-  return {
+  const result: NEvent = {
     program: "ftc",
     basePath: `/ftc/event/${season}/${code}`,
     name: ev.name,
@@ -192,6 +195,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     end: ev.end,
     location: place(ev.location.venue, ev.location.city, ev.location.state, ev.location.country),
     live: ev.ongoing,
+    preview: false,
     streams: ev.liveStreamURL ? [{ label: "stream", url: ev.liveStreamURL }] : [],
     external: [
       { label: "FTCScout", url: `https://ftcscout.org/events/${season}/${code}/matches` },
@@ -215,6 +219,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     awards: awards(ev),
     notes: [],
   };
+  return { ...result, preview: hasPreview(result, new Date().toISOString().slice(0, 10)) };
 }
 
 export function loadFtcEvent(season: number, code: string): Promise<NEvent | null> {

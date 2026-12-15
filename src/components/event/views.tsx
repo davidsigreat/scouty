@@ -56,6 +56,13 @@ export function QualsView({ ev }: { ev: NEvent }) {
   return (
     <Card title={`Qualification matches${list.length ? ` · ${done}/${list.length} played` : ""}`}>
       <MatchTable program={ev.program} matches={withHref(ev, list)} bonusLabels={ev.bonusLabels} empty="The qualification schedule hasn't been published yet." />
+      {ev.preview && (
+        <p className="mt-2 text-sm">
+          <Link href={`${ev.basePath}/preview`} className="text-sky-300 hover:underline">
+            Preview: how these teams have done so far →
+          </Link>
+        </p>
+      )}
     </Card>
   );
 }
@@ -336,7 +343,7 @@ function MatchRef({ ev, side }: { ev: NEvent; side: Side }) {
 export function InsightsView({ ev }: { ev: NEvent }) {
   return (
     <div className="space-y-5">
-      {ev.chart && (
+      {ev.chart && !ev.preview && (
         <Card title="Team strengths">
           <EventChart chart={ev.chart} program={ev.program} />
         </Card>

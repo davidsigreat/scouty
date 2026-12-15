@@ -1,0 +1,183 @@
+import { ImageResponse } from "next/og";
+import { after, type NextRequest } from "next/server";
+import type { ReactNode } from "react";
+import { allianceAward } from "@/lib/event/awards";
+import { loadFrcEvent } from "@/lib/event/frc";
+import { loadFtcEvent } from "@/lib/event/ftc";
+import type { NEvent } from "@/lib/event/types";
+import { dateRange, fmt } from "@/lib/format";
+import { parseTeams } from "@/lib/teams/history-types";
+import { wltText } from "@/lib/teams/record";
+import { teamSummary } from "@/lib/teams/summary";
+import type { TeamSummary } from "@/lib/teams/summary-types";
+
+/**
+ * Images for link previews (Discord, Chief Delphi...):
+ *   /og/site
+ *   /og/team/frc/4270?season=2026
+ *   /og/event/frc/2026hiho, /og/event/ftc/2025/USHICMP
+ *   /og/compare/ftc?season=2025&teams=1,2,3
+ */
+type Program = "frc" | "ftc";
+
+/** Apps give up on slow previews, so after this long the card is drawn with just the name or number. */
+const DEADLINE_MS = 4000;
+
+const ACCENT = { frc: "#38bdf8", ftc: "#fb923c" };
+const GRAY = "#a3a3a3";
+
+/** The data, or null if it's slow or fails. Slow data still finishes loading, so the next preview has it. */
+async function inTime<T>(p: Promise<T>): Promise<T | null> {
+  const safe = p.catch(() => null);
+  after(() => safe);
+  return Promise.race([safe, new Promise<null>((r) => setTimeout(() => r(null), DEADLINE_MS))]);
+}
+
+const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+
+function Frame({ program, tag, children }: { program?: Program; tag?: string; children: ReactNode }) {
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#0b0d12", color: "#f5f5f5", padding: "44px 64px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 34 }}>
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <svg width="52" height="52" viewBox="5 5 53 53" fill="none" strokeLinecap="round">
+            <path d="M42.5 42.5 53 53" stroke="#38bdf8" strokeWidth="8" />
+            <circle cx="28" cy="28" r="19" stroke="#fff" strokeWidth="5.5" />
+            <path d="M20 35v-6M28 35V24M36 35V19" stroke="#38bdf8" strokeWidth="5" />
+          </svg>
+          <div style={{ display: "flex", marginLeft: 16, fontSize: 40 }}>Scouty</div>
+        </div>
+        {tag && <div style={{ display: "flex", color: program ? ACCENT[program] : GRAY }}>{tag}</div>}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>{children}</div>
+    </div>
+  );
+}
+
+function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", background: "#181b22", borderRadius: 20, padding: "22px 32px", marginRight: 24 }}>
+      <div style={{ display: "flex", fontSize: 28, color: GRAY }}>{label}</div>
+      <div style={{ display: "flex", fontSize: 60 }}>{value}</div>
+      {sub && <div style={{ display: "flex", fontSize: 26, color: GRAY }}>{sub}</div>}
+    </div>
+  );
+}
+
+const rankText = (s: NonNullable<TeamSummary["stat"]>) => (s.rank ? `#${s.rank}${s.count ? ` of ${s.count}` : ""}` : undefined);
+
+function TeamImage({ program, number, t }: { program: Program; number: number; t: TeamSummary | null }) {
+  const P = program.toUpperCase();
+  return (
+    <Frame program={program} tag={t ? `${P} ${t.seasonLabel}` : P}>
+      <div style={{ display: "flex", fontSize: 44, color: ACCENT[program] }}>Team {number}</div>
+      {t && <div style={{ display: "flex", fontSize: t.name.length > 24 ? 64 : 92, lineHeight: 1.1 }}>{clip(t.name, 60)}</div>}
+      {t && <div style={{ display: "flex", fontSize: 34, color: GRAY, marginTop: 10 }}>{clip(t.place, 60)}</div>}
+      {t && (t.record || t.stat) && (
+        <div style={{ display: "flex", marginTop: 36 }}>
+          {t.record && <Tile label="Record (W-L-T)" value={wltText(t.record)} />}
+          {t.stat && <Tile label={t.stat.label} value={fmt(t.stat.value)} sub={rankText(t.stat)} />}
+        </div>
+      )}
+    </Frame>
+  );
+}
+
+function EventImage({ program, id, ev }: { program: Program; id: string; ev: NEvent | null }) {
+  const P = program.toUpperCase();
+  if (!ev) {
+    return (
+      <Frame program={program} tag={P}>
+        <div style={{ display: "flex", fontSize: 80 }}>{P} event {id}</div>
+      </Frame>
+    );
+  }
+  const winners = ev.awards.filter((a) => allianceAward(a.name) === "winner").flatMap((a) => a.recipients.flatMap((r) => (r.team ? [r.team] : [])));
+  const unique = [...new Set(winners)];
+  return (
+    <Frame program={program} tag={`${P} ${ev.seasonLabel}`}>
+      <div style={{ display: "flex", fontSize: 36, color: ACCENT[program] }}>
+        {ev.kind.label}
+        {ev.week ? ` · ${ev.week}` : ""}
+      </div>
+      <div style={{ display: "flex", fontSize: ev.name.length > 24 ? 56 : 80, lineHeight: 1.12, marginTop: 6 }}>{clip(ev.name, 70)}</div>
+      <div style={{ display: "flex", fontSize: 34, color: GRAY, marginTop: 14 }}>{dateRange(ev.start, ev.end)}</div>
+      {ev.location && <div style={{ display: "flex", fontSize: 30, color: GRAY, marginTop: 4 }}>{clip(ev.location, 70)}</div>}
+      <div style={{ display: "flex", marginTop: 30 }}>
+        {ev.teams.length > 0 && <Tile label="Teams" value={String(ev.teams.length)} />}
+        {unique.length > 0 && unique.length <= 5 && <Tile label="Winners" value={unique.join(" · ")} />}
+      </div>
+    </Frame>
+  );
+}
+
+function CompareImage({ program, teams }: { program: Program; teams: { number: number; t: TeamSummary | null }[] }) {
+  const P = program.toUpperCase();
+  const t0 = teams.find((x) => x.t)?.t;
+  const label = teams.find((x) => x.t?.stat)?.t?.stat?.label;
+  return (
+    <Frame program={program} tag={t0 ? `${P} ${t0.seasonLabel}` : P}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: GRAY, marginBottom: 8 }}>
+        <div style={{ display: "flex" }}>Compare teams</div>
+        {label && <div style={{ display: "flex" }}>{label}</div>}
+      </div>
+      {teams.map(({ number, t }) => (
+        <div key={number} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "2px solid #262a33", padding: "12px 0", fontSize: 44 }}>
+          <div style={{ display: "flex" }}>
+            <div style={{ display: "flex", color: ACCENT[program], width: 170 }}>{number}</div>
+            <div style={{ display: "flex" }}>{t ? clip(t.name, 26) : ""}</div>
+          </div>
+          <div style={{ display: "flex" }}>{t?.stat ? fmt(t.stat.value) : "–"}</div>
+        </div>
+      ))}
+    </Frame>
+  );
+}
+
+function SiteImage() {
+  return (
+    <Frame tag="FRC + FTC">
+      <div style={{ display: "flex", fontSize: 80, lineHeight: 1.1 }}>FRC & FTC stats, one place.</div>
+      <div style={{ display: "flex", fontSize: 38, color: GRAY, marginTop: 24 }}>Rankings, results, OPR and EPA for every team and event.</div>
+    </Frame>
+  );
+}
+
+export async function GET(req: NextRequest, ctx: RouteContext<"/og/[...path]">) {
+  const [kind, program, ...rest] = (await ctx.params).path;
+  const sp = req.nextUrl.searchParams;
+  const asked = sp.get("season");
+  const season = asked && /^\d{4}$/.test(asked) ? Number(asked) : undefined;
+  const bad = () => new Response("Not found", { status: 404 });
+
+  let image: ReactNode;
+  let complete = true;
+  if (kind === "site") image = <SiteImage />;
+  else if (program !== "frc" && program !== "ftc") return bad();
+  else if (kind === "team") {
+    const number = Number(rest[0]);
+    if (!Number.isInteger(number) || number <= 0 || number >= 1_000_000) return bad();
+    const t = await inTime(teamSummary(program, number, season));
+    complete = t !== null;
+    image = <TeamImage program={program} number={number} t={t} />;
+  } else if (kind === "event") {
+    const id = (program === "frc" ? rest[0] : rest[1]) ?? "";
+    const ok = program === "frc" ? /^\d{4}[a-z0-9]{1,20}$/.test(id) : /^\d{4}$/.test(rest[0]) && /^[A-Z0-9]{1,30}$/.test(id);
+    if (!ok) return bad();
+    const ev = await inTime(program === "frc" ? loadFrcEvent(id) : loadFtcEvent(Number(rest[0]), id));
+    complete = ev !== null;
+    image = <EventImage program={program} id={id} ev={ev} />;
+  } else if (kind === "compare") {
+    const numbers = parseTeams(sp.get("teams"));
+    if (!numbers.length) return bad();
+    const found = await Promise.all(numbers.map((n) => inTime(teamSummary(program, n, season))));
+    complete = found.every((t) => t !== null);
+    image = <CompareImage program={program} teams={numbers.map((number, i) => ({ number, t: found[i] }))} />;
+  } else return bad();
+
+  return new ImageResponse(image as React.ReactElement, {
+    width: 1200,
+    height: 630,
+    headers: { "Cache-Control": complete ? "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=30" },
+  });
+}

@@ -68,10 +68,11 @@ export type NLink = { label: string; url: string };
 /** Data for the event's chart: one dot per team, any two stats as axes. */
 export type NChart = {
   axes: { key: string; label: string }[];
-  /** Starting axes. Together they add up to `total`. */
+  /** Starting axes. Together they add up to `total`, unless `separate` is set. */
   x: string;
   y: string;
   total: string;
+  separate?: boolean;
   points: { team: TeamId; name: string; v: Record<string, number | null> }[];
   note: string;
 };
@@ -90,6 +91,8 @@ export type NEvent = {
   end: string;
   location: string;
   live: boolean;
+  /** The team list is out and no match has been played yet, so a preview makes sense. */
+  preview: boolean;
   streams: NLink[];
   external: NLink[];
   teams: NTeam[];

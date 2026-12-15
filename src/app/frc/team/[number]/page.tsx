@@ -1,6 +1,8 @@
 import { CompareLink } from "@/components/teams/CompareLink";
+import { StarButton } from "@/components/teams/StarButton";
 import { HistoryChart } from "@/components/teams/HistoryChart";
 import { PercentileKey, Tinted } from "@/components/Percentile";
+import { seasonQuery, sharing } from "@/lib/og";
 import { tierOf } from "@/lib/percentile";
 import { frcCutoffs } from "@/lib/teams/frc";
 import Link from "next/link";
@@ -34,9 +36,17 @@ import { currentSeasons } from "@/lib/seasons";
 
 type Props = PageProps<"/frc/team/[number]">;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { number } = await params;
-  return { title: `FRC ${number}` };
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { number: raw } = await params;
+  const number = Number(raw);
+  const team = Number.isInteger(number) && number > 0 ? (await attempt(tbaTeam(number))).data : null;
+  if (!team) return { title: `FRC ${raw}` };
+  const title = `FRC ${number} ${team.nickname}`;
+  return {
+    title,
+    description: `${place(team.city, team.state_prov, team.country)}. Record, EPA, matches and awards.`,
+    ...sharing(`/og/team/frc/${number}${seasonQuery((await searchParams).year)}`, title),
+  };
 }
 
 async function TeamContent({ params, searchParams }: Props) {
@@ -85,7 +95,7 @@ async function TeamContent({ params, searchParams }: Props) {
             n/a
           </span>
         )}
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <ProgramBadge program="frc" /> Team {team.team_number}
           </div>
@@ -126,6 +136,7 @@ async function TeamContent({ params, searchParams }: Props) {
             </a>
           </div>
         </div>
+        <StarButton program="frc" number={number} />
       </header>
 
       {years.length > 0 && (

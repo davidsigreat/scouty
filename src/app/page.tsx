@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { cacheLife } from "next/cache";
 import { SearchBox } from "@/components/SearchBox";
+import { MyTeams } from "@/components/teams/MyTeams";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, type DataErr } from "@/components/ui";
 import { ftcEvents } from "@/lib/ftcscout";
@@ -143,6 +144,7 @@ export default function Home() {
           </Link>
         </p>
       </section>
+      <MyTeams />
       <Suspense fallback={<Skeleton lines={10} />}>
         <Events />
       </Suspense>

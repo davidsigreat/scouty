@@ -4,6 +4,7 @@ import { MatchTable } from "@/components/MatchTable";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { LiveBadge } from "@/components/ui";
 import { dateRange } from "@/lib/format";
+import { allianceAward } from "@/lib/event/awards";
 import type { NEvent, NMatch } from "@/lib/event/types";
 
 /**
@@ -15,8 +16,8 @@ export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; 
   const ranking = ev.rankings.find((r) => r.team === team);
   const alliance = ev.alliances.find((a) => a.teams.includes(team) || a.backup === team);
   const awards = ev.awards.filter((a) => a.recipients.some((r) => r.team === team)).map((a) => a.name);
-  const won = awards.some((a) => /winner|winning alliance/i.test(a) && !/finalist/i.test(a));
-  const finalist = !won && awards.some((a) => /finalist/i.test(a));
+  const won = awards.some((a) => allianceAward(a) === "winner");
+  const finalist = !won && awards.some((a) => allianceAward(a) === "finalist");
 
   // Record over every played match (qualifications and playoffs). Surrogate matches count, like
   // in the season record, but not in the "quals" record, which is the official one.

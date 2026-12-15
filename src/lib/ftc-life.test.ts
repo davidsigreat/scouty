@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ftcLife } from "./ftc-life.ts";
+
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+const event = { start: "2026-12-12", end: "2026-12-13" };
+const at = (iso: string) => Date.parse(iso);
+
+test("stays fresh from the day before an event until its late results are in", () => {
+  for (const t of ["2026-12-11T00:00:00Z", "2026-12-12T18:00:00Z", "2026-12-14T09:00:00Z", "2026-12-15T23:59:00Z"]) {
+    const life = ftcLife([event], true, at(t));
+    assert.equal(life.revalidate, 60, t);
+    assert.equal(life.expire, HOUR, t);
+  }
+});
+
+test("keeps a finished event for weeks", () => {
+  assert.equal(ftcLife([event], true, at("2026-12-16T00:00:00Z")).expire, 30 * DAY);
+});
+
+test("keeps a team between events for days, not weeks, because events can be added", () => {
+  assert.equal(ftcLife([event], false, at("2026-12-20T00:00:00Z")).expire, 3 * DAY);
+  assert.equal(ftcLife([], false, at("2026-12-20T00:00:00Z")).expire, 3 * DAY);
+});
+
+test("a copy saved before an event never lasts into it", () => {
+  const opens = at("2026-12-11T00:00:00Z");
+  for (let h = 1; h <= 24 * 10; h++) {
+    const life = ftcLife([event], true, opens - h * HOUR * 1000);
+    assert.ok(life.expire <= Math.max(h, 1) * HOUR, `${h} h before`);
+    assert.ok(life.expire > life.revalidate, "Next.js requires expire > revalidate");
+  }
+});
+
+test("one live event among finished ones keeps the whole team fresh", () => {
+  const old = { start: "2026-11-01", end: "2026-11-01" };
+  assert.equal(ftcLife([old, event], false, at("2026-12-12T12:00:00Z")).revalidate, 60);
+});
+
+test("treats missing dates as live", () => {
+  assert.equal(ftcLife([{ start: "", end: "" }], true, at("2026-12-20T00:00:00Z")).revalidate, 60);
+});

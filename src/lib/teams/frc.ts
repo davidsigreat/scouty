@@ -224,3 +224,45 @@ export async function frcTeamsPage(
   const start = Math.max(0, Math.floor(offset / PAGE_SIZE) * PAGE_SIZE);
   return { season, seasons, sort, catalog, page: await cachedPage(season, key, start) };
 }
+
+/** total, auto, teleop, endgame EPA, then wins, losses, ties. An array because there are ~3,800 teams. */
+export type FrcSeasonRow = [number | null, number | null, number | null, number | null, number, number, number];
+
+/** Every team that has played in a season, by team number. */
+async function frcSeasonTable(year: number): Promise<Record<number, FrcSeasonRow>> {
+  "use cache: remote";
+  cacheLife("hours");
+  const size = 1000;
+  const page = (i: number) =>
+    fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/team_years?year=${year}&metric=epa&ascending=false&limit=${size}&offset=${i * size}`, {}, 12_000);
+  const out: Record<number, FrcSeasonRow> = {};
+  const add = (rows: Raw[]) => {
+    for (const r of rows) {
+      if (!r.record?.count) continue;
+      const pts = r.epa?.total_points;
+      const b = r.epa?.breakdown ?? {};
+      out[r.team] = [
+        num(typeof pts === "object" ? pts?.mean : pts),
+        num(b.auto_points),
+        num(b.teleop_points),
+        num(b.endgame_points),
+        r.record.wins ?? 0,
+        r.record.losses ?? 0,
+        r.record.ties ?? 0,
+      ];
+    }
+  };
+  // About 4 pages; keep going only while they come back full.
+  for (let i = 0; i < 12; i += 4) {
+    const pages = await Promise.all([0, 1, 2, 3].map((n) => page(i + n)));
+    pages.forEach((p) => add(p ?? []));
+    if ((pages[3]?.length ?? 0) < size) break;
+  }
+  return out;
+}
+
+/** The latest season teams have played in, and everyone's stats in it. */
+export async function frcCurrentStats(): Promise<{ year: number; teams: Record<number, FrcSeasonRow> }> {
+  const year = await frcLatestSeason();
+  return { year, teams: await frcSeasonTable(year) };
+}

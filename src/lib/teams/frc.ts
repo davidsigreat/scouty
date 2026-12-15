@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson } from "@/lib/http";
 import { currentSeasons } from "@/lib/seasons";
 import { STATBOTICS_API } from "@/lib/statbotics";
-import { PAGE_SIZE, type ListQuery } from "./filters";
+import { PAGE_SIZE, sortInView, type ListQuery } from "./filters";
 import { humanize } from "@/lib/humanize";
 import { RP_CUTOFFS, type Cutoffs } from "@/lib/percentile";
 import type { ListRow, StatCatalog, StatDef, TeamPage } from "./types";
@@ -219,7 +219,7 @@ export async function frcTeamsPage(
   const season = seasons.includes(q.season) ? q.season : latest;
   const catalog = await frcCatalog(season).catch(() => buildCatalog(undefined, season));
   // Only what Statbotics filters/sorts by is part of the cache key (not the column choice).
-  const sort = SORT_METRIC[q.sort] && catalog.stats.some((s) => s.key === q.sort) ? q.sort : catalog.defaultSort;
+  const sort = sortInView(SORT_METRIC[q.sort] && catalog.stats.some((s) => s.key === q.sort) ? q.sort : catalog.defaultSort, q.view, catalog);
   const key: ListQuery = { season, country: q.country, state: q.state, district: q.district, sort, asc: q.asc, cols: [], view: "" };
   const start = Math.max(0, Math.floor(offset / PAGE_SIZE) * PAGE_SIZE);
   return { season, seasons, sort, catalog, page: await cachedPage(season, key, start) };

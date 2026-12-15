@@ -59,10 +59,17 @@ export function TeamTable({
     } catch {}
   }, [q.cols.length, storeKey, valid]);
 
+  const sortKey = q.sort || catalog.defaultSort;
   const [view, setView] = useState(q.view);
   const breakdown = view === "breakdown" && catalog.breakdown.length > 0;
   const changeView = (next: ListQuery["view"]) => {
     setView(next);
+    // Don't stay sorted by a column the other view doesn't show.
+    const shown = next === "breakdown" ? catalog.breakdown.flatMap((s) => s.keys) : colKeys;
+    if (sortKey !== catalog.defaultSort && !shown.includes(sortKey)) {
+      startSort(() => router.push(`?${listQueryString({ ...q, sort: "", asc: false, cols: colKeys, view: next })}`, { scroll: false }));
+      return;
+    }
     window.history.replaceState(null, "", `?${listQueryString({ ...q, view: next })}`);
   };
 
@@ -90,9 +97,11 @@ export function TeamTable({
   const shownKeys = breakdown ? catalog.breakdown.flatMap((s) => s.keys) : colKeys;
   // First column of each Breakdown section, for the divider.
   const starts = new Set(breakdown ? catalog.breakdown.map((s) => s.keys[0]) : []);
+  const names = new Map(breakdown ? catalog.breakdown.flatMap((s) => s.keys.map((k, i) => [k, s.names?.[i]] as const)) : []);
+  // Breakdown needs more room, so colored values stay clear of the dividers.
+  const padX = breakdown ? "px-3.5" : "px-2";
   const divider = (key: string) => (starts.has(key) ? " border-l border-l-white/15" : "");
   const cols = shownKeys.map((k) => byKey.get(k)!).filter(Boolean);
-  const sortKey = q.sort || catalog.defaultSort;
   const sortStat = byKey.get(sortKey);
   const busy = useRef(false);
 
@@ -132,7 +141,7 @@ export function TeamTable({
 
   const hasRecord = !breakdown && rows.some((r) => r.record);
   const max = Math.max(0, ...rows.map((r) => r.v[sortKey] ?? 0));
-  const th = "border-b border-white/10 px-2 py-2 font-medium";
+  const th = "border-b border-white/10 py-2 font-medium";
 
   return (
     <div className={sorting ? "opacity-60 transition-opacity" : ""}>
@@ -171,6 +180,7 @@ export function TeamTable({
           />
         </div>
       )}
+      {breakdown && program === "ftc" && <p className="mb-3 text-xs text-neutral-400">Every column is OPR: an estimate of how much the team adds per match at that event.</p>}
       <div className="-mx-4 overflow-x-auto sm:mx-0">
         <table className="w-full min-w-max border-collapse text-sm">
           <thead>
@@ -185,22 +195,22 @@ export function TeamTable({
               </tr>
             )}
             <tr className="text-xs uppercase tracking-wider text-neutral-400">
-              <th className={`${th} text-right`}>#</th>
-              <th className={`${th} text-left`}>Team</th>
-              {!breakdown && <th className={`${th} text-left`}>Location</th>}
-              {hasRecord && <th className={`${th} text-right`}>W-L-T</th>}
+              <th className={`${th} px-2 text-right`}>#</th>
+              <th className={`${th} px-2 text-left`}>Team</th>
+              {!breakdown && <th className={`${th} px-2 text-left`}>Location</th>}
+              {hasRecord && <th className={`${th} px-2 text-right`}>W-L-T</th>}
               {cols.map((c) => (
-                <th key={c.key} className={`${th} text-right${divider(c.key)}`} title={c.sortable ? c.title : `${c.title ?? c.label} (can't sort by this)`}>
+                <th key={c.key} className={`${th} ${padX} whitespace-nowrap text-right${divider(c.key)}`} title={c.sortable ? c.title : `${c.title ?? c.label} (can't sort by this)`}>
                   {c.sortable ? (
                     <button
                       onClick={() => sortBy(c.key)}
                       className={`uppercase tracking-wider hover:text-neutral-100 ${sortKey === c.key ? "text-sky-300" : ""}`}
                     >
-                      {c.label}
+                      {names.get(c.key) ?? c.label}
                       {sortKey === c.key ? (q.asc ? " ▲" : " ▼") : ""}
                     </button>
                   ) : (
-                    c.label
+                    (names.get(c.key) ?? c.label)
                   )}
                 </th>
               ))}
@@ -239,7 +249,7 @@ export function TeamTable({
                   const val = r.v[c.key] ?? null;
                   const sorted = sortKey === c.key;
                   return (
-                    <td key={c.key} className={`border-b border-white/5 px-2 py-1.5 text-right tabular-nums${divider(c.key)}`}>
+                    <td key={c.key} className={`border-b border-white/5 ${padX} py-1.5 text-right tabular-nums${divider(c.key)}`}>
                       <div className={sorted ? "flex items-center justify-end gap-3.5 font-semibold text-neutral-50" : "text-neutral-300"}>
                         {sorted && !q.asc && val !== null && max > 0 && (
                           <span aria-hidden className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-white/5">

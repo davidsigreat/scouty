@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { gql } from "@/lib/ftcscout";
 import { humanize } from "@/lib/humanize";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonTypeSuffix } from "@/lib/seasons";
-import { ftcRegion, PAGE_SIZE, type ListQuery } from "./filters";
+import { ftcRegion, PAGE_SIZE, sortInView, type ListQuery } from "./filters";
 import type { Cutoffs } from "@/lib/percentile";
 import type { ListRow, StatCatalog, StatDef, TeamPage } from "./types";
 
@@ -44,6 +44,7 @@ const PHASES: [string, string][] = [
   ["dc", "TeleOp"],
   ["eg", "Endgame"],
 ];
+const OVERALL_NAME: Record<string, string> = { totalPointsNp: "npOPR", autoPoints: "Auto", dcPoints: "TeleOp", egPoints: "Endgame" };
 const OVERALL = ["totalPointsNp", "autoPoints", "dcPoints", "egPoints"];
 
 function breakdownSections(fields: string[]): StatCatalog["breakdown"] {
@@ -55,7 +56,11 @@ function breakdownSections(fields: string[]): StatCatalog["breakdown"] {
     ...["Auto", "TeleOp", "Endgame", "Other"].map((label) => ({ label, list: parts.filter((f) => phase(f) === label) })),
   ]
     .filter((s) => s.list.length)
-    .map((s) => ({ label: s.label, keys: s.list.map((f) => `${f}Opr`) }));
+    .map((s) => ({
+      label: s.label,
+      keys: s.list.map((f) => `${f}Opr`),
+      names: s.list.map((f) => (s.label === "Overall" ? (OVERALL_NAME[f] ?? humanize(f)) : humanize(f.replace(/^(auto|dc|eg)(?=[A-Z])/, "").replace(/Points$/, "")))),
+    }));
 }
 
 function buildCatalog(fields: string[]): StatCatalog {
@@ -161,7 +166,7 @@ export async function ftcTeamsPage(
   const seasons = Array.from({ length: latest - FTC_FIRST_SEASON + 1 }, (_, i) => latest - i);
   const season = seasons.includes(q.season) ? q.season : latest;
   const catalog = buildCatalog(await ftcStatFields(season).catch(() => FIRST));
-  const sort = catalog.stats.some((s) => s.key === q.sort) ? q.sort : catalog.defaultSort;
+  const sort = sortInView(catalog.stats.some((s) => s.key === q.sort) ? q.sort : catalog.defaultSort, q.view, catalog);
   const region = ftcRegion(q.country, q.state);
   const base = { season, seasons, region, sort, catalog };
   if (!region) return { ...base, page: { rows: [], offset: 0, total: null, next: null, error: null } };

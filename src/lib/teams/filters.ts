@@ -117,6 +117,12 @@ export type ListQuery = {
   view: "" | "breakdown";
 };
 
+/** In the Breakdown view, only sort by a stat it shows; the order would look random otherwise. */
+export function sortInView(sort: string, view: ListQuery["view"], catalog: { defaultSort: string; breakdown: { keys: string[] }[] }): string {
+  const hidden = view === "breakdown" && catalog.breakdown.length > 0 && !catalog.breakdown.some((s) => s.keys.includes(sort));
+  return hidden ? catalog.defaultSort : sort;
+}
+
 const STAT_KEY = /^[\w:]{1,60}$/;
 
 export function parseListQuery(get: (k: string) => string | null | undefined): ListQuery {

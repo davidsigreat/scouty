@@ -18,8 +18,11 @@ export type StatCatalog = {
   defaults: string[];
   /** Sort used when none is chosen. */
   defaultSort: string;
-  /** Columns of the Breakdown view, under their headings. Empty if the season has no breakdown. */
-  breakdown: { label: string; keys: string[] }[];
+  /**
+   * Columns of the Breakdown view, under their headings. Empty if the season has no breakdown.
+   * `names` are shorter column names that make sense under the heading ("Park" under "Auto").
+   */
+  breakdown: { label: string; keys: string[]; names?: string[] }[];
 };
 
 export type ListRow = {

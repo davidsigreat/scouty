@@ -2,8 +2,10 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { attempt, DataError, Skeleton } from "@/components/ui";
+import { eventTabs } from "@/lib/event/tabs";
 import type { NEvent } from "@/lib/event/types";
 import { EventHeader } from "./EventHeader";
+import { AboutView } from "./views";
 
 /**
  * Factories for the event layout and its tab pages. Every tab loads the same cached `NEvent`
@@ -47,6 +49,8 @@ export function eventPage<P>(resolve: Resolve<P>, View: View) {
     const res = await attempt(params.then(resolve));
     if (res.error) return <DataError error={res.error} />;
     if (!res.data) notFound();
+    // An event with no tabs shows the same note at every address.
+    if (!eventTabs(res.data).length) return <AboutView ev={res.data} />;
     return <View ev={res.data} />;
   }
   return function EventTabPage({ params }: { params: Promise<P> }) {

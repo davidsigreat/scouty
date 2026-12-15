@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { EventTab } from "@/lib/event/tabs";
 
-const TABS = [
-  { label: "Results", path: "", also: ["/playoffs", "/bracket"] },
-  { label: "Rankings", path: "/rankings" },
-  { label: "Awards", path: "/awards" },
-  { label: "Teams", path: "/teams" },
-  { label: "Insights", path: "/insights" },
-];
+const TABS: Record<EventTab, { label: string; path: string }> = {
+  about: { label: "About", path: "" },
+  results: { label: "Results", path: "" },
+  rankings: { label: "Rankings", path: "/rankings" },
+  awards: { label: "Awards", path: "/awards" },
+  teams: { label: "Teams", path: "/teams" },
+  insights: { label: "Insights", path: "/insights" },
+};
 
 const RESULT_VIEWS = [
   { label: "Qualifications", path: "" },
@@ -17,19 +19,20 @@ const RESULT_VIEWS = [
   { label: "Bracket", path: "/bracket" },
 ];
 
-export function EventTabs({ basePath }: { basePath: string }) {
+export function EventTabs({ basePath, tabs }: { basePath: string; tabs: EventTab[] }) {
   const pathname = decodeURIComponent(usePathname() ?? "");
   const sub = pathname.toLowerCase().startsWith(basePath.toLowerCase()) ? pathname.slice(basePath.length) : "";
-  const onResults = sub === "" || sub === "/" || TABS[0].also!.includes(sub) || sub.startsWith("/matches/");
+  const onResults = sub === "" || sub === "/" || sub === "/playoffs" || sub === "/bracket" || sub.startsWith("/matches/");
 
   return (
     <div className="space-y-2">
       <nav className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]">
-        {TABS.map((t) => {
+        {tabs.map((id) => {
+          const t = TABS[id];
           const active = t.path === "" ? onResults : sub === t.path;
           return (
             <Link
-              key={t.label}
+              key={id}
               href={basePath + t.path}
               className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${
                 active ? "border-sky-400 text-white" : "border-transparent text-neutral-400 hover:text-neutral-200"
@@ -40,7 +43,7 @@ export function EventTabs({ basePath }: { basePath: string }) {
           );
         })}
       </nav>
-      {onResults && (
+      {onResults && tabs.includes("results") && (
         <nav className="flex gap-1.5">
           {RESULT_VIEWS.map((v) => {
             const active = v.path === "" ? sub === "" || sub === "/" : sub === v.path;

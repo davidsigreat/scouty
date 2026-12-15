@@ -3,10 +3,12 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { LiveBadge, ProgramBadge } from "@/components/ui";
 import { dateRange } from "@/lib/format";
+import { eventTabs } from "@/lib/event/tabs";
 import type { NEvent } from "@/lib/event/types";
 import { EventTabs } from "./EventTabs";
 
 export function EventHeader({ ev }: { ev: NEvent }) {
+  const tabs = eventTabs(ev);
   return (
     <header className="space-y-3">
       <div>
@@ -38,7 +40,7 @@ export function EventHeader({ ev }: { ev: NEvent }) {
           {ev.live && <AutoRefresh seconds={60} />}
         </div>
       </div>
-      <EventTabs basePath={ev.basePath} />
+      {tabs.length > 0 && <EventTabs basePath={ev.basePath} tabs={tabs} />}
     </header>
   );
 }

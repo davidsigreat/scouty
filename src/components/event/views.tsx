@@ -4,6 +4,7 @@ import { MatchTable } from "@/components/MatchTable";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { Card, Empty, Stat, Table, Td, TeamLink, Th } from "@/components/ui";
 import { buildBracket } from "@/lib/event/bracket";
+import { eventTabs } from "@/lib/event/tabs";
 import type { NEvent, NMatch } from "@/lib/event/types";
 import { fmt } from "@/lib/format";
 import { BracketView } from "./Bracket";
@@ -36,7 +37,17 @@ function TeamName({ ev, n }: { ev: NEvent; n: TeamId }) {
 
 /* ---------- Results ---------- */
 
+/** For types that never have matches (kickoffs, workshops...). */
+export function AboutView({ ev }: { ev: NEvent }) {
+  return (
+    <Card>
+      <Empty>No matches are played at this type of event ({ev.kind.label}), so there are no results to show.</Empty>
+    </Card>
+  );
+}
+
 export function QualsView({ ev }: { ev: NEvent }) {
+  if (eventTabs(ev)[0] === "about") return <AboutView ev={ev} />;
   const list = quals(ev);
   const done = list.filter(played).length;
   return (

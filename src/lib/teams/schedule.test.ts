@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { allianceAward } from "../event/awards.ts";
 import { rankPreview, topIn } from "../event/preview-rank.ts";
-import { lastMatch, pickEvents } from "./schedule.ts";
+import { lastMatch, pickEvents, upcomingMatch } from "./schedule.ts";
 
 const ev = (id: string, start: string, end: string, noMatches = false) => ({ id, name: id, href: "", start, end, noMatches });
 
@@ -38,4 +38,33 @@ test("ranks a preview with ties, and teams without matches last", () => {
   assert.deepEqual(rows.map((r) => [r.team, r.rank]), [[1, 1], [2, 2], [3, 2], [4, 4], [8, null], [9, null]]);
   assert.deepEqual(topIn(rows, "auto", 2).map((r) => r.team), [2, 3]);
   assert.deepEqual(topIn(rows, "teleop"), []);
+});
+
+const at = (order: number, time: string | null, teams: [number[], number[]], score: number | null = null) => ({ order, time, red: teams[0], blue: teams[1], redScore: score, blueScore: score });
+const NOW = Date.parse("2026-12-12T18:00:00Z");
+
+test("finds a team's next match and how many are before it", () => {
+  const list = [
+    at(0, "2026-12-12T17:40:00Z", [[1, 2], [3, 4]], 10),
+    at(1, "2026-12-12T17:50:00Z", [[5, 6], [7, 8]]),
+    at(2, "2026-12-12T18:00:00Z", [[5, 1], [7, 3]]),
+    at(3, "2026-12-12T18:10:00Z", [[1, 8], [2, 4]]),
+  ];
+  const next = upcomingMatch(list, 1, NOW);
+  assert.equal(next?.match.order, 2);
+  assert.equal(next?.ahead, 1);
+  assert.equal(upcomingMatch(list, 5, NOW)?.ahead, 0);
+  assert.equal(upcomingMatch(list, 99, NOW), null);
+});
+
+test("skips matches that were likely played but never scored", () => {
+  const teams: [number[], number[]] = [[1, 2], [3, 4]];
+  // No scores posted all day: go by the clock, and don't guess how many are left.
+  const unscored = [at(0, "2026-12-12T14:00:00Z", teams), at(1, "2026-12-12T18:05:00Z", teams)];
+  assert.deepEqual([upcomingMatch(unscored, 1, NOW)?.match.order, upcomingMatch(unscored, 1, NOW)?.ahead], [1, null]);
+  // The event is over, with its scores still missing.
+  assert.equal(upcomingMatch(unscored, 1, NOW + 24 * 3600_000), null);
+  // Later matches have scores, so this one was passed over.
+  const passed = [at(0, null, teams), at(1, null, [[5, 6], [7, 8]], 1), at(2, null, [[5, 6], [7, 8]], 1), at(3, null, [[5, 6], [7, 8]], 1)];
+  assert.equal(upcomingMatch(passed, 1, NOW), null);
 });

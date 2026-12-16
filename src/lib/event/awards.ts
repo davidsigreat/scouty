@@ -1,14 +1,16 @@
-import type { NAward } from "./types";
+import type { NAward } from "./types.ts";
 
-/** Drop entries with nothing left to show, and repeats of a team (e.g. two students from one team). */
+/** Drop entries with nothing left to show, and repeats of a team. Students from one team are added up. */
 export function cleanRecipients(list: NAward["recipients"]): NAward["recipients"] {
-  const seen = new Set<string>();
-  return list.filter((r) => {
+  const seen = new Map<string, NAward["recipients"][number]>();
+  for (const r of list) {
+    if (r.team === null && !r.person) continue;
     const key = `${r.team}|${r.person}`;
-    if ((r.team === null && !r.person) || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+    const same = seen.get(key);
+    if (!same) seen.set(key, { ...r });
+    else if (r.students) same.students = (same.students ?? 0) + r.students;
+  }
+  return [...seen.values()];
 }
 
 /**

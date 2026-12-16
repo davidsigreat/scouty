@@ -232,7 +232,7 @@ console.log(team.name, team.rating?.value);`}</Code>
         </Section>
       ))}
 
-      <Section title="Scores and videos">
+      <Section title="Scores, times and videos">
         <p>
           Each alliance in a match has <C>points</C>, which splits its score and adds up to it:
         </p>
@@ -249,6 +249,9 @@ console.log(team.name, team.rating?.value);`}</Code>
           </li>
           <li>
             <C>points</C> is <C>null</C> when there&apos;s no split, as in FRC before 2015 and at some offseason events.
+          </li>
+          <li>
+            <C>time</C> is in UTC. <C>timeType</C> says whether it&apos;s <C>actual</C>, <C>predicted</C> (a live estimate, FRC only) or <C>scheduled</C>.
           </li>
           <li>
             <C>videos</C> has an FRC match&apos;s recordings. It&apos;s always empty for FTC, because our source has no match videos. An FTC event&apos;s{" "}

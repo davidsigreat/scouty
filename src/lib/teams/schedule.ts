@@ -25,3 +25,24 @@ export function lastMatch(matches: Pick<NMatch, "slug" | "label" | "order" | "re
   const [us, them] = m.red.includes(team) ? [m.redScore!, m.blueScore!] : [m.blueScore!, m.redScore!];
   return { slug: m.slug, label: m.label, us, them, result: us > them ? "W" : us < them ? "L" : "T" };
 }
+
+/** A match this long past its time with no score was most likely played: FTC scores can arrive hours or days late. */
+const STALE_MS = 2 * 60 * 60 * 1000;
+/** A match is skipped once scores are in for matches this far after it. */
+const PASSED = 3;
+
+type Upcoming = Pick<NMatch, "order" | "time" | "red" | "blue" | "redScore" | "blueScore">;
+
+/**
+ * The next match a team plays at an event, and how many come before it (null when no scores are in,
+ * since we can't tell how far along the event is). Null if none is scheduled.
+ */
+export function upcomingMatch<M extends Upcoming>(matches: M[], team: TeamId, now: number): { match: M; ahead: number | null } | null {
+  const last = matches.reduce((n, m) => (m.redScore !== null && m.blueScore !== null ? Math.max(n, m.order) : n), -1);
+  const open = matches
+    .filter((m) => m.redScore === null && m.blueScore === null && m.order > last - PASSED && !(m.time && Date.parse(m.time) < now - STALE_MS))
+    .sort((a, b) => a.order - b.order);
+  const match = open.find((m) => m.red.includes(team) || m.blue.includes(team));
+  if (!match) return null;
+  return { match, ahead: last < 0 ? null : open.filter((m) => m.order > last && m.order < match.order).length };
+}

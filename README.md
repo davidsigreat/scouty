@@ -61,6 +61,8 @@ Each function also sets a `cacheTag` (`frc-event:<key>`, `ftc-event:<season>:<co
 
 Live event pages also re-render in the browser every 60 seconds (`AutoRefresh`).
 
+A team's next match (`src/lib/teams/next-match.ts`) is worked out per request from the cached event, so it adds no cache entries. Strength of Schedule (`src/lib/event/sos.ts`) is saved as part of the event.
+
 ## Attribution
 
 The footer links to FIRST, The Blue Alliance, FTCScout and Statbotics. Their terms ask for this, and none of the data may be used commercially.

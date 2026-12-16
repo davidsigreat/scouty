@@ -66,6 +66,8 @@ export function matchOut(m: NMatch, eventId: string, bonusLabels: string[], extr
     level: m.level,
     series: m.series,
     order: m.order,
+    time: m.time,
+    timeType: m.time ? m.timeKind : null,
     red: side("red"),
     blue: side("blue"),
     surrogates: m.surrogates,

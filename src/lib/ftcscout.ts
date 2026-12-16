@@ -71,6 +71,7 @@ export type FtcMatch = {
   series: number;
   hasBeenPlayed: boolean;
   scheduledStartTime: string | null;
+  actualStartTime: string | null;
   scores: { red: FtcAllianceScore; blue: FtcAllianceScore } | null;
   teams: { teamNumber: number; alliance: "Red" | "Blue"; station: string; allianceRole: string; surrogate: boolean }[];
 };
@@ -202,7 +203,7 @@ async function batchedEvent(season: number, code: string, rpFields: string[]): P
           location { venue city state country }
           teams { teamNumber team { name rookieYear location { city state country } } stats { ${statsFragment(season)} } }
           matches {
-            id matchNum description tournamentLevel series hasBeenPlayed scheduledStartTime
+            id matchNum description tournamentLevel series hasBeenPlayed scheduledStartTime actualStartTime
             scores { ${scoresFragment(season, rpFields)} }
             teams { teamNumber alliance station allianceRole surrogate }
           }

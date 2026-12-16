@@ -12,6 +12,7 @@ const TABS: Record<EventTab, { label: string; path: string }> = {
   picks: { label: "Alliance picks", path: "/alliances" },
   results: { label: "Results", path: "" },
   rankings: { label: "Rankings", path: "/rankings" },
+  standings: { label: "Teams & rankings", path: "/rankings" },
   awards: { label: "Awards", path: "/awards" },
   teams: { label: "Teams", path: "/teams" },
   insights: { label: "Insights", path: "/insights" },
@@ -46,7 +47,7 @@ export function EventTabs({ basePath, tabs }: { basePath: string; tabs: EventTab
       <nav ref={bar} aria-label="Event pages" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 shadow-[inset_0_-1px_0_rgba(255,255,255,0.1)]">
         {tabs.map((id) => {
           const t = TABS[id];
-          const active = id === "preview" ? onPreview : id === "results" ? onResults : t.path === "" ? atBase : sub === t.path;
+          const active = id === "preview" ? onPreview : id === "results" ? onResults : t.path === "" ? atBase : sub === t.path || (id === "standings" && sub === "/teams");
           const path = id === "results" ? qualsPath : t.path;
           return (
             <Link

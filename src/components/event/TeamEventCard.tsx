@@ -1,10 +1,14 @@
 import { teamNumberOf } from "@/lib/team-id";
 import Link from "next/link";
 import { MatchTable } from "@/components/MatchTable";
+import { TeamNextMatch } from "@/components/teams/NextMatch";
+import { eventIdFromHref } from "@/lib/api/format";
 import { matchRow } from "@/lib/event/match-row";
+import { sosRank } from "@/lib/event/sos";
+import { teamsToPlay } from "@/lib/event/to-play";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { LiveBadge } from "@/components/ui";
-import { dateRange } from "@/lib/format";
+import { dateRange, signed } from "@/lib/format";
 import { allianceAward } from "@/lib/event/awards";
 import type { NEvent, NMatch } from "@/lib/event/types";
 
@@ -14,7 +18,9 @@ import type { NEvent, NMatch } from "@/lib/event/types";
  */
 export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; status?: string }) {
   const mine = ev.matches.filter((m) => m.red.includes(team) || m.blue.includes(team)).sort((a, b) => a.order - b.order);
+  const sosOf = ev.rankings.map((r) => r.values.sos);
   const ranking = ev.rankings.find((r) => r.team === team);
+  const sos = ranking?.values.sos ?? null;
   const alliance = ev.alliances.find((a) => a.teams.includes(team) || a.backup === team);
   const awards = ev.awards.filter((a) => a.recipients.some((r) => r.team === team)).map((a) => a.name);
   const won = awards.some((a) => allianceAward(a) === "winner");
@@ -57,6 +63,8 @@ export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; 
             {ev.location && <p className="text-sm text-neutral-500">{ev.location}</p>}
           </div>
 
+          {teamsToPlay(ev).includes(team) && <TeamNextMatch program={ev.program} team={team} event={eventIdFromHref(ev.basePath)} />}
+
           {(won || finalist) && (
             <div className={`rounded-lg px-3 py-2 text-center text-sm font-bold uppercase tracking-wider ${won ? "bg-amber-400/15 text-amber-200" : "bg-white/5 text-neutral-200"}`}>
               {won ? "🏆 Event winner" : "🥈 Finalist"}
@@ -75,6 +83,18 @@ export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; 
               {ranking?.record && <div className="text-xs text-neutral-500">quals {ranking.record}</div>}
             </div>
           </div>
+
+          {sos !== null && (
+            <div className="flex items-baseline justify-between gap-2 border-t border-white/10 pt-3 text-sm">
+              <Link href="/about#sos" className="text-xs font-semibold uppercase tracking-wider text-neutral-400 hover:underline">
+                Strength of Schedule
+              </Link>
+              <span className="text-right tabular-nums">
+                <b>{signed(sos)}</b>
+                <span className="block whitespace-nowrap text-xs text-neutral-500">#{sosRank(sosOf, sos)} hardest of {sosOf.filter((v) => v !== null).length}</span>
+              </span>
+            </div>
+          )}
 
           {alliance && (
             <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">

@@ -7,6 +7,7 @@ import { dateRange, fmt } from "@/lib/format";
 import { toggleStar, useStarred, type Starred } from "@/lib/my-teams";
 import { wltText } from "@/lib/teams/record";
 import type { TeamCard } from "@/lib/teams/summary-types";
+import { NextMatchText } from "./NextMatch";
 import { Star } from "./StarButton";
 
 /** The visitor's starred teams, FRC and FTC together. */
@@ -45,7 +46,7 @@ function TeamBox({ program, number }: Starred) {
     const stop = new AbortController();
     const load = async () => {
       try {
-        const res = await fetch(`/api/teams/${program}/card?team=${number}`, { signal: stop.signal });
+        const res = await fetch(`/api/teams/${program}/card?team=${number}`, { signal: stop.signal, cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         setCard((await res.json()) as TeamCard);
         setFailed(false);
@@ -138,6 +139,14 @@ function TeamBox({ program, number }: Starred) {
                   <Link href={card.live.href} className={link}>
                     {card.live.name}
                   </Link>
+                </dd>
+              </>
+            )}
+            {card.nextMatch && (
+              <>
+                <dt className="font-semibold text-sky-200">Next match</dt>
+                <dd className="min-w-0 text-neutral-300">
+                  <NextMatchText program={program} next={card.nextMatch} />
                 </dd>
               </>
             )}

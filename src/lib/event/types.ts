@@ -24,6 +24,10 @@ export type NMatch = {
   /** Playoff series this game belongs to (e.g. "sf7", "f1", "de3"); null for quals. */
   series: string | null;
   seriesLabel: string | null;
+  /** When it started, or is expected to (ISO, UTC). Null if unknown. */
+  time: string | null;
+  /** Where `time` comes from: it was played, a live estimate (FRC), or the original schedule. */
+  timeKind: "actual" | "predicted" | "scheduled";
   /** Sort order of the match within the event. */
   order: number;
   /** Games needed to win the series: 1 (FRC 2023+ / FTC double elim) or 2 (best of 3). */
@@ -52,7 +56,7 @@ export type NAlliance = {
   backup: TeamId | null;
 };
 
-export type NRankCol = { key: string; label: string; digits: number; leader?: boolean };
+export type NRankCol = { key: string; label: string; digits: number; leader?: boolean; /** Shown with its sign, "+3.2". */ signed?: boolean };
 
 export type NRankRow = {
   rank: number;
@@ -61,8 +65,8 @@ export type NRankRow = {
   values: Record<string, number | null>;
 };
 
-/** `person` is only set for awards that go to adults (mentors, volunteers); student names are dropped. */
-export type NAward = { name: string; recipients: { team: TeamId | null; person: string | null }[] };
+/** `person` is only set for awards that go to adults (mentors, volunteers); student names are dropped. `students`: how many of the team's students won it. */
+export type NAward = { name: string; recipients: { team: TeamId | null; person: string | null; students?: number }[] };
 
 export type NLink = { label: string; url: string };
 

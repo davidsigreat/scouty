@@ -5,12 +5,12 @@ import { matchRow } from "@/lib/event/match-row";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { Card, Empty, Stat, Table, Td, TeamLink, Th } from "@/components/ui";
 import { buildBracket } from "@/lib/event/bracket";
-import { PercentileKey, Tinted } from "@/components/Percentile";
-import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { EventChart } from "./EventChart";
-import { eventTabs } from "@/lib/event/tabs";
+import { EventTeamTable } from "./EventTeamTable";
+import { combinesTeams, eventTabs } from "@/lib/event/tabs";
+import { teamCols, teamRows, type TeamTableView } from "@/lib/event/team-table";
 import type { NEvent, NMatch } from "@/lib/event/types";
-import { fmt } from "@/lib/format";
+import { fmt, signed } from "@/lib/format";
 import { BracketView } from "./Bracket";
 
 const played = (m: NMatch) => m.redScore !== null && m.blueScore !== null;
@@ -18,6 +18,14 @@ const matchHref = (ev: NEvent, m: NMatch) => `${ev.basePath}/matches/${m.slug}`;
 const withHref = (ev: NEvent, list: NMatch[]) => list.map((m) => matchRow(m, matchHref(ev, m)));
 const quals = (ev: NEvent) => ev.matches.filter((m) => m.level === "qual");
 const playoffs = (ev: NEvent) => ev.matches.filter((m) => m.level === "playoff");
+
+const hasSos = (ev: NEvent) => ev.rankCols.some((c) => c.key === "sos");
+const SOS_NOTE = "SOS is Strength of Schedule: how much stronger a team's opponents were than its partners, in points per match. Positive is harder than usual.";
+const SosLink = () => (
+  <Link href="/about#sos" className="text-sky-300 hover:underline">
+    How it works
+  </Link>
+);
 
 function Notes({ ev }: { ev: NEvent }) {
   if (!ev.notes.length) return null;
@@ -156,63 +164,44 @@ export function BracketTab({ ev }: { ev: NEvent }) {
   );
 }
 
-/* ---------- Rankings ---------- */
+/* ---------- Rankings and teams ---------- */
+
+function TeamTable({ ev, view }: { ev: NEvent; view: TeamTableView }) {
+  const cols = teamCols(ev, view);
+  return <EventTeamTable program={ev.program} cols={cols} rows={teamRows(ev, cols, view)} initial={view === "teams" ? "team" : "rank"} />;
+}
+
+/** Once an event is over, its teams and rankings are one table, at both addresses. */
+function CombinedView({ ev }: { ev: NEvent }) {
+  return (
+    <Card title={`Teams & rankings · ${new Set([...ev.teams.map((t) => t.number), ...ev.rankings.map((r) => r.team)]).size}`}>
+      <TeamTable ev={ev} view="combined" />
+      <RankNotes ev={ev} />
+    </Card>
+  );
+}
+
+function RankNotes({ ev }: { ev: NEvent }) {
+  return (
+    <div className="mt-3 space-y-3">
+      {hasSos(ev) && (
+        <p className="text-xs text-neutral-400">
+          {SOS_NOTE} <SosLink />
+        </p>
+      )}
+      <Notes ev={ev} />
+    </div>
+  );
+}
 
 export function RankingsView({ ev }: { ev: NEvent }) {
+  if (combinesTeams(ev)) return <CombinedView ev={ev} />;
   const rankedSet = new Set(ev.rankings.map((r) => r.team));
   const unranked = ev.teams.filter((t) => !rankedSet.has(t.number));
-  const names = new Map(ev.teams.map((t) => [t.number, t.name]));
-  // Color the "leader" columns by how each team compares with the others here.
-  const cutoffs = Object.fromEntries(ev.rankCols.filter((c) => c.leader).map((c) => [c.key, cutoffsOf(ev.rankings.map((r) => r.values[c.key]))]));
 
   return (
     <Card title="Rankings">
-      {Object.values(cutoffs).some(Boolean) && (
-        <div className="mb-3">
-          <PercentileKey note="among teams at this event" />
-        </div>
-      )}
-      {ev.rankings.length ? (
-        <Table>
-          <thead>
-            <tr>
-              <Th right>#</Th>
-              <Th pin>Team</Th>
-              <Th right>W-L-T</Th>
-              {ev.rankCols.map((c) => (
-                <Th key={c.key} right>
-                  {c.label}
-                </Th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ev.rankings.map((r) => (
-              <tr key={r.team} className="hover:bg-white/[0.03]">
-                <Td right className="font-semibold">
-                  {r.rank}
-                </Td>
-                <Td pin>
-                  <TeamAvatar program={ev.program} number={r.team} className="mr-1.5" />
-                  <TeamLink program={ev.program} number={r.team} />{" "}
-                  <span className="text-neutral-400">{names.get(r.team)}</span>
-                </Td>
-                <Td right>{r.record ?? "–"}</Td>
-                {ev.rankCols.map((c) => {
-                  const v = r.values[c.key];
-                  return (
-                    <Td key={c.key} right className={c.leader ? "font-medium" : ""}>
-                      <Tinted tier={tierOf(v, cutoffs[c.key])}>{fmt(v, c.digits)}</Tinted>
-                    </Td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : (
-        <Empty>No rankings yet: they appear after the first qualification matches.</Empty>
-      )}
+      {ev.rankings.length ? <TeamTable ev={ev} view="rankings" /> : <Empty>No rankings yet: they appear after the first qualification matches.</Empty>}
       {ev.rankings.length > 0 && unranked.length > 0 && (
         <div className="mt-4">
           <h3 className="mb-1 text-xs font-semibold text-neutral-300">Not ranked ({unranked.length})</h3>
@@ -225,14 +214,28 @@ export function RankingsView({ ev }: { ev: NEvent }) {
           </div>
         </div>
       )}
-      <div className="mt-3">
-        <Notes ev={ev} />
-      </div>
+      <RankNotes ev={ev} />
     </Card>
   );
 }
 
+export function TeamsView({ ev }: { ev: NEvent }) {
+  if (combinesTeams(ev)) return <CombinedView ev={ev} />;
+  return <Card title={`Teams · ${ev.teams.length}`}>{ev.teams.length ? <TeamTable ev={ev} view="teams" /> : <Empty>The team list hasn&apos;t been published yet.</Empty>}</Card>;
+}
+
 /* ---------- Awards ---------- */
+
+/** "Student from team 254 (The Cheesy Poofs)" */
+function StudentFrom({ ev, team, count }: { ev: NEvent; team: TeamId; count: number }) {
+  const name = ev.teams.find((t) => t.number === team)?.name;
+  return (
+    <span className="text-neutral-400">
+      {count > 1 ? `${count} students` : "Student"} from team <TeamLink program={ev.program} number={team} />
+      {name && ` (${name})`}
+    </span>
+  );
+}
 
 export function AwardsView({ ev }: { ev: NEvent }) {
   return (
@@ -247,7 +250,7 @@ export function AwardsView({ ev }: { ev: NEvent }) {
                   <span key={i}>
                     {r.person && <span className="text-neutral-100">{r.person}</span>}
                     {r.person && r.team && <span className="text-neutral-500"> · </span>}
-                    {r.team && <TeamName ev={ev} n={r.team} />}
+                    {r.team && (r.students ? <StudentFrom ev={ev} team={r.team} count={r.students} /> : <TeamName ev={ev} n={r.team} />)}
                   </span>
                 ))}
               </span>
@@ -258,58 +261,7 @@ export function AwardsView({ ev }: { ev: NEvent }) {
         <Empty>No awards have been posted for this event yet.</Empty>
       )}
       {ev.awards.length > 0 && (
-        <p className="mt-3 text-xs text-neutral-500">For student awards, only the team is shown.</p>
-      )}
-    </Card>
-  );
-}
-
-/* ---------- Teams ---------- */
-
-export function TeamsView({ ev }: { ev: NEvent }) {
-  const rank = new Map(ev.rankings.map((r) => [r.team, r.rank]));
-  const lead = ev.rankCols.find((c) => c.leader);
-  const leadVal = new Map(ev.rankings.map((r) => [r.team, lead ? r.values[lead.key] : null]));
-  const seed = new Map(ev.alliances.flatMap((a) => [...a.teams, ...(a.backup ? [a.backup] : [])].map((t) => [t, a.seed] as const)));
-  const awardCount = new Map<TeamId, number>();
-  for (const a of ev.awards) for (const r of a.recipients) if (r.team) awardCount.set(r.team, (awardCount.get(r.team) ?? 0) + 1);
-
-  return (
-    <Card title={`Teams · ${ev.teams.length}`}>
-      {ev.teams.length ? (
-        <Table>
-          <thead>
-            <tr>
-              <Th pin>Team</Th>
-              <Th>Location</Th>
-              <Th right>Rookie</Th>
-              <Th right>Rank</Th>
-              {lead && <Th right>{lead.label}</Th>}
-              <Th right>Alliance</Th>
-              <Th right>Awards</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {ev.teams.map((t) => (
-              <tr key={t.number} className="hover:bg-white/[0.03]">
-                <Td pin>
-                  <TeamAvatar program={ev.program} number={t.number} className="mr-1.5" />
-                  <TeamName ev={ev} n={t.number} />
-                </Td>
-                <Td className="text-neutral-400">{t.location}</Td>
-                <Td right className="text-neutral-400">
-                  {t.rookieYear ?? "–"}
-                </Td>
-                <Td right>{rank.get(t.number) ?? "–"}</Td>
-                {lead && <Td right>{fmt(leadVal.get(t.number), lead.digits)}</Td>}
-                <Td right>{seed.has(t.number) ? `#${seed.get(t.number)}` : "–"}</Td>
-                <Td right>{awardCount.get(t.number) ?? "–"}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : (
-        <Empty>The team list hasn&apos;t been published yet.</Empty>
+        <p className="mt-3 text-xs text-neutral-500">Scouty doesn&apos;t show students&apos; names, only their team.</p>
       )}
     </Card>
   );
@@ -491,7 +443,41 @@ function MatchInsights({ ev }: { ev: NEvent }) {
           })}
         </div>
       )}
+      <SosInsights ev={ev} names={names} />
       <Notes ev={ev} />
+    </div>
+  );
+}
+
+/** The teams whose qualification schedules were hardest and easiest. */
+function SosInsights({ ev, names }: { ev: NEvent; names: Map<TeamId, string> }) {
+  const rows = ev.rankings.filter((r) => typeof r.values.sos === "number").sort((a, b) => b.values.sos! - a.values.sos!);
+  if (rows.length < 10) return null;
+  const list = (title: string, top: typeof rows) => (
+    <Card title={title}>
+      <ol className="space-y-1.5 text-sm">
+        {top.map((r) => (
+          <li key={r.team} className="flex justify-between gap-2">
+            <span className="truncate">
+              <TeamLink program={ev.program} number={r.team} /> <span className="text-neutral-400">{names.get(r.team)}</span>
+            </span>
+            <span className="shrink-0 tabular-nums">
+              <span className="text-neutral-500">Rank {r.rank}</span> <b className="ml-2">{signed(r.values.sos)}</b>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+  return (
+    <div className="space-y-2">
+      <div className="grid gap-5 lg:grid-cols-2">
+        {list("Hardest schedules (SOS)", rows.slice(0, 5))}
+        {list("Easiest schedules (SOS)", rows.slice(-5).reverse())}
+      </div>
+      <p className="text-xs text-neutral-400">
+        {SOS_NOTE} <SosLink />
+      </p>
     </div>
   );
 }

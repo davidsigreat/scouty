@@ -3,6 +3,7 @@
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LocalTime } from "./LocalTime";
 import { SurrogateMark, SurrogateNote } from "./Surrogate";
 
 type Program = "frc" | "ftc";
@@ -22,6 +23,8 @@ export type MatchRow = {
   /** Bonus ranking points earned, in `bonusLabels` order. */
   redBonus?: boolean[] | null;
   blueBonus?: boolean[] | null;
+  /** When an unplayed match is expected to start (ISO). */
+  time?: string;
 };
 
 const TONE = {
@@ -141,6 +144,7 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
         ) : (
           <span className="font-medium text-neutral-200">{m.label}</span>
         )}
+        {m.time && <LocalTime iso={m.time} className="block text-[11px] leading-tight text-neutral-400 max-sm:whitespace-normal" />}
         {m.note && <div className="whitespace-normal text-[11px] leading-tight text-neutral-500">{m.note}</div>}
       </td>
       {side("red", m.red, redWon)}

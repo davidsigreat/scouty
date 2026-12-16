@@ -11,6 +11,7 @@ export function matchRow(m: NMatch, href: string): MatchRow {
     blue: m.blue,
     redScore: m.redScore,
     blueScore: m.blueScore,
+    ...(m.time && m.redScore === null && m.blueScore === null && { time: m.time }),
     ...(m.surrogates.length && { surrogates: m.surrogates }),
     ...(m.redBonus && { redBonus: m.redBonus }),
     ...(m.blueBonus && { blueBonus: m.blueBonus }),

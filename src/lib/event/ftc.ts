@@ -1,8 +1,9 @@
 import { ftcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
 import { ftcParts } from "./score-parts";
+import { oprReady, SOS_COL, strengthOfSchedule } from "./sos";
 import { hasPreview } from "./tabs";
-import { compareTeams } from "@/lib/team-id";
+import { compareTeams, type TeamId } from "@/lib/team-id";
 import { humanize } from "@/lib/humanize";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
@@ -19,10 +20,12 @@ function toMatch(m: FtcMatch, order: number, rpFields: string[], season: number)
       .sort((a, b) => a.station.localeCompare(b.station))
       .map((t) => t.teamNumber);
   const s = m.scores;
-  const base = {
+  const base: Omit<NMatch, "level" | "series" | "seriesLabel" | "winsNeeded" | "finalsLevel"> = {
     key: String(m.id),
     slug: String(m.id),
     label: m.description,
+    time: m.actualStartTime ?? m.scheduledStartTime,
+    timeKind: m.actualStartTime ? "actual" : "scheduled",
     order,
     red: side("Red"),
     blue: side("Blue"),
@@ -123,7 +126,7 @@ function awards(ev: FtcEventDetail): NAward[] {
     const name = (AWARD_NAMES[a.type] ?? `${spaced(a.type)} Award`) + (teamAward ? "" : (PLACE[a.placement] ?? ` — #${a.placement}`));
     const idx = AWARD_ORDER.indexOf(a.type);
     const g = groups.get(name) ?? { name, recipients: [], sort: (idx < 0 ? 99 : idx) * 10 + a.placement };
-    g.recipients.push({ team: a.teamNumber, person: a.type === "Compass" ? a.personName : null });
+    g.recipients.push({ team: a.teamNumber, person: a.type === "Compass" ? a.personName : null, ...(/^(DeansList|Leadership)/.test(a.type) && { students: 1 }) });
     groups.set(name, g);
   }
   return [...groups.values()].sort((a, b) => a.sort - b.sort).map(({ name, recipients }) => ({ name, recipients: cleanRecipients(recipients) }));
@@ -139,12 +142,17 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
   if (!loaded) return null;
   const ev = loaded.event;
 
+  const matches = [...ev.matches].sort((a, b) => a.id - b.id).map((m, i) => toMatch(m, i, ev.rpFields, season));
+  const opr = new Map(ev.teams.flatMap((t) => (t.stats ? [[t.teamNumber, t.stats.opr.totalPointsNp] as const] : [])));
+  const sos = oprReady(matches, opr.size) ? strengthOfSchedule(matches, [...opr.keys()], (t) => opr.get(Number(t)), 2) : new Map<TeamId, number>();
+
   const rankCols: NRankCol[] = [
     { key: "rp", label: "RP", digits: 2 },
     { key: "npopr", label: "npOPR", digits: 1, leader: true },
     { key: "auto", label: "Auto OPR", digits: 1, leader: true },
     { key: "teleop", label: "TeleOp OPR", digits: 1, leader: true },
     { key: "avg", label: "Avg (np)", digits: 1 },
+    ...(sos.size ? [SOS_COL] : []),
   ];
   const rankings: NRankRow[] = ev.teams
     .filter((t) => t.stats)
@@ -158,6 +166,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
         auto: stats!.opr.autoPoints,
         teleop: stats!.opr.dcPoints,
         avg: stats!.avg.totalPointsNp,
+        sos: sos.get(teamNumber) ?? null,
       },
     }))
     .sort((a, b) => a.rank - b.rank);
@@ -211,7 +220,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
         rookieYear: t.team.rookieYear,
       }))
       .sort((a, b) => compareTeams(a.number, b.number)),
-    matches: [...ev.matches].sort((a, b) => a.id - b.id).map((m, i) => toMatch(m, i, ev.rpFields, season)),
+    matches,
     // "movementRp" -> "Movement RP", "pollinator1Rp" -> "Pollinator 1 RP"
     bonusLabels: ev.rpFields.map((f) => `${humanize(f.replace(/Rp$/, ""))} RP`),
     rankCols,

@@ -3,6 +3,13 @@ export function fmt(n: number | null | undefined, digits = 1): string {
   return n.toFixed(digits);
 }
 
+/** "+3.2", "-1.0", "0.0" */
+export function signed(n: number | null | undefined, digits = 1): string {
+  const s = fmt(n, digits);
+  if (Number(s) === 0) return s.replace("-", "");
+  return Number(s) > 0 ? `+${s}` : s;
+}
+
 export function place(...parts: (string | null | undefined)[]): string {
   return parts.filter(Boolean).join(", ");
 }

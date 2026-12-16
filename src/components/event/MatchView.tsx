@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LocalTime } from "@/components/LocalTime";
 import { Suspense } from "react";
 import { MatchPrediction } from "@/components/prep/MatchPrediction";
 import { TeamAvatar } from "@/components/TeamAvatar";
@@ -77,6 +78,8 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
   const idx = ev.matches.findIndex((x) => x.slug === slug);
   const prev = idx > 0 ? ev.matches[idx - 1] : null;
   const next = idx >= 0 && idx < ev.matches.length - 1 ? ev.matches[idx + 1] : null;
+  const time = ev.matches[idx]?.time ?? m.time;
+  const kind = ev.matches[idx]?.timeKind;
   const surrogates = ev.matches[idx]?.surrogates ?? [];
   const href = (s: string) => `${ev.basePath}/matches/${s}`;
 
@@ -92,9 +95,10 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">{m.title}</h2>
-          {m.time && (
+          {time && (
             <p className="text-sm text-neutral-400">
-              {new Date(m.time).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC
+              {kind === "predicted" ? "Expected " : kind === "scheduled" ? "Scheduled " : ""}
+              <LocalTime iso={time} full />
             </p>
           )}
         </div>

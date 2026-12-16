@@ -19,6 +19,7 @@ import { isLive, place } from "@/lib/format";
 import { frcEventSeason } from "@/lib/events/filters";
 import { frcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
+import { oprReady, SOS_COL, strengthOfSchedule } from "./sos";
 import { hasPreview } from "./tabs";
 import { compareTeams, teamIdFromKey, teamNumberOf, type TeamId } from "@/lib/team-id";
 import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
@@ -29,9 +30,12 @@ const LEVEL_NAME: Record<string, string> = { ef: "Eighthfinal", qf: "Quarterfina
 
 function toMatch(m: TbaEventMatches["matches"][number], order: number, year: number): NMatch {
   const score = (s: number) => (s >= 0 ? s : null);
-  const base = {
+  const time = m.actual_time ?? m.predicted_time ?? m.time;
+  const base: Pick<NMatch, "key" | "slug" | "time" | "timeKind" | "order" | "red" | "blue" | "surrogates" | "redScore" | "blueScore"> = {
     key: m.key,
     slug: m.key.slice(m.key.indexOf("_") + 1),
+    time: time ? new Date(time * 1000).toISOString() : null,
+    timeKind: m.actual_time ? "actual" : m.predicted_time ? "predicted" : "scheduled",
     order,
     red: m.alliances.red.team_keys.map(teamIdFromKey),
     blue: m.alliances.blue.team_keys.map(teamIdFromKey),
@@ -76,6 +80,9 @@ function toMatch(m: TbaEventMatches["matches"][number], order: number, year: num
  * Anything else naming a person may name a student, so it shows only the team.
  */
 const ADULT_AWARDS = new Set([3, 5]);
+
+/** Goes to students: the FIRST Leadership Award, called the Dean's List Award before 2026. */
+const STUDENT_AWARD = 4;
 
 /** TBA's team list leaves out second robots ("4414B"), so add the ones that were ranked or played. */
 function withExtraRobots(teams: NTeam[], seen: TeamId[]): NTeam[] {
@@ -124,12 +131,19 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
   const hasEpa = Object.keys(epas).length > 0;
   if (!hasEpa) notes.push("EPA is unavailable right now (Statbotics didn't respond).");
 
+  const nMatches = sortMatches(matchData.matches).map((m, i) => toMatch(m, i, ev.year));
+  const ranked = (rankings?.rankings ?? []).map((r) => teamIdFromKey(r.team_key));
+  const schedule = (rating: (t: TeamId) => number | null | undefined) => strengthOfSchedule(nMatches, ranked, rating, 3);
+  let sos = schedule((t) => epas[Number(t)]?.total);
+  if (!sos.size && oprReady(nMatches, ranked.length)) sos = schedule((t) => oprs?.oprs?.[`frc${t}`]);
+
   const firstSort = rankings?.sort_order_info?.[0];
   const rankCols: NRankCol[] = [
     ...(firstSort ? [{ key: "rs", label: firstSort.name, digits: firstSort.precision }] : []),
     { key: "opr", label: "OPR", digits: 1, leader: true },
     ...(hasEpa ? [{ key: "epa", label: "EPA", digits: 1, leader: true }] : []),
     { key: "ccwm", label: "CCWM", digits: 1 },
+    ...(sos.size ? [SOS_COL] : []),
   ];
   const rankRows: NRankRow[] = (rankings?.rankings ?? []).map((r) => {
     const n = teamIdFromKey(r.team_key);
@@ -142,6 +156,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
         opr: oprs?.oprs?.[r.team_key] ?? null,
         epa: (typeof n === "number" ? epas[n]?.total : null) ?? null,
         ccwm: oprs?.ccwms?.[r.team_key] ?? null,
+        sos: sos.get(n) ?? null,
       },
     };
   });
@@ -152,7 +167,6 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     location: place(t.city, t.state_prov, t.country),
     rookieYear: t.rookie_year,
   }));
-  const nMatches = sortMatches(matchData.matches).map((m, i) => toMatch(m, i, ev.year));
 
   const nAlliances: NAlliance[] = alliances.map((a, i) => ({
     seed: i + 1,
@@ -169,6 +183,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
         a.recipient_list.map((r) => ({
           team: r.team_key ? teamIdFromKey(r.team_key) : null,
           person: ADULT_AWARDS.has(a.award_type) ? r.awardee : null,
+          ...(a.award_type === STUDENT_AWARD && { students: 1 }),
         })),
       ),
     }));

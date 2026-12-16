@@ -20,7 +20,7 @@ export const GET = route(async (_req, ctx: RouteContext<"/api/v1/[program]/event
     body: {
       ...matchOut(m, id, ev.bonusLabels, extras[m.slug]),
       title: detail.title,
-      time: detail.time,
+      time: m.time ?? detail.time,
       winner: detail.winner,
       breakdown: detail.breakdown,
       prediction: pred && { redWinChance: pred.redWinProb, redScore: pred.redScore, blueScore: pred.blueScore },

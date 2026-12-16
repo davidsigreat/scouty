@@ -1,6 +1,6 @@
 import type { NEvent } from "./types";
 
-export type EventTab = "about" | "preview" | "prediction" | "picks" | "results" | "rankings" | "awards" | "teams" | "insights";
+export type EventTab = "about" | "preview" | "prediction" | "picks" | "results" | "rankings" | "standings" | "awards" | "teams" | "insights";
 
 /**
  * Tabs to show for an event. Competitions get all of them, even before there is data. Types that
@@ -11,13 +11,21 @@ export function eventTabs(ev: NEvent): EventTab[] {
   if (!ev.kind.noMatches || ev.matches.length) {
     const prediction: EventTab[] = hasPrediction(ev) ? ["prediction"] : [];
     const first: EventTab[] = ev.preview ? ["preview", ...prediction, "results"] : ["results", ...prediction];
-    return [...first, "rankings", ...(hasPicks(ev) ? (["picks"] as const) : []), "awards", "teams", "insights"];
+    const picks: EventTab[] = hasPicks(ev) ? ["picks"] : [];
+    if (combinesTeams(ev)) return [...first, "standings", ...picks, "awards", "insights"];
+    return [...first, "rankings", ...picks, "awards", "teams", "insights"];
   }
   const tabs: EventTab[] = [];
-  if (ev.rankings.length) tabs.push("rankings");
+  const combined = combinesTeams(ev);
+  if (ev.rankings.length) tabs.push(combined ? "standings" : "rankings");
   if (ev.awards.length) tabs.push("awards");
-  if (ev.teams.length) tabs.push("teams");
+  if (ev.teams.length && !combined) tabs.push("teams");
   return tabs.length ? ["about", ...tabs] : [];
+}
+
+/** Once an event is over and has rankings, its teams and rankings share one tab ("standings"). */
+export function combinesTeams(ev: Pick<NEvent, "live" | "rankings">): boolean {
+  return !ev.live && ev.rankings.length > 0;
 }
 
 /** Whether matches can still be predicted: no scores are in yet, or the event is on and its final isn't decided. */

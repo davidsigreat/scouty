@@ -1,0 +1,102 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { PercentileKey, Tinted } from "@/components/Percentile";
+import { TeamAvatar } from "@/components/TeamAvatar";
+import type { Program } from "@/lib/event/types";
+import { sortTeams, type TeamCol, type TeamRow } from "@/lib/event/team-table";
+import { fmt, signed } from "@/lib/format";
+import { cutoffsOf, tierOf } from "@/lib/percentile";
+import { teamNumberOf } from "@/lib/team-id";
+import Link from "next/link";
+
+/** An event's teams. Press a column's name to sort by it, and again to reverse. The choice is kept in the address. */
+export function EventTeamTable({ program, cols, rows, initial }: { program: Program; cols: TeamCol[]; rows: TeamRow[]; /** Column sorted by at first. */ initial: string }) {
+  const q = useSearchParams();
+  const col = cols.find((c) => c.key === q.get("sort")) ?? cols.find((c) => c.key === initial) ?? cols[0];
+  const dir = q.get("dir");
+  const asc = dir === "asc" || (dir !== "desc" && !!col.asc);
+  const sorted = sortTeams(rows, col, asc);
+  const cutoffs = Object.fromEntries(cols.filter((c) => c.tint).map((c) => [c.key, cutoffsOf(rows.map((r) => r.v[c.key] as number | null))]));
+
+  const sortBy = (c: TeamCol) => {
+    const next = c.key === col.key ? !asc : !!c.asc;
+    const sp = new URLSearchParams(q);
+    sp.set("sort", c.key);
+    sp.set("dir", next ? "asc" : "desc");
+    // Every team is already here, so there's nothing to ask the server for.
+    window.history.replaceState(null, "", `?${sp}`);
+  };
+
+  const cell = (c: TeamCol, r: TeamRow) => {
+    const v = r.v[c.key] ?? null;
+    if (v === null) return <span className="text-neutral-500">–</span>;
+    if (typeof v === "string") return v;
+    if (c.kind === "seed") return `#${v}`;
+    const text = c.signed ? signed(v, c.digits) : fmt(v, c.digits);
+    return c.tint ? <Tinted tier={tierOf(v, cutoffs[c.key])}>{text}</Tinted> : text;
+  };
+
+  return (
+    <>
+      {Object.values(cutoffs).some(Boolean) && (
+        <div className="mb-3">
+          <PercentileKey note="among teams at this event" />
+        </div>
+      )}
+      <div className="-mx-4 overflow-x-auto sm:mx-0">
+        <table className="w-full min-w-max border-collapse text-sm">
+          <thead>
+            <tr>
+              {cols.map((c) => {
+                const on = c.key === col.key;
+                const left = c.kind === "team" || c.kind === "text";
+                return (
+                  <th
+                    key={c.key}
+                    aria-sort={on ? (asc ? "ascending" : "descending") : undefined}
+                    className={`border-b border-white/10 p-0 text-xs font-medium uppercase tracking-wider ${left ? "text-left" : "text-right"} ${c.kind === "team" ? "pin-left" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => sortBy(c)}
+                      title={c.title}
+                      className={`w-full whitespace-nowrap px-2 py-2 uppercase tracking-wider hover:text-neutral-100 ${left ? "text-left" : "text-right"} ${on ? "text-sky-300" : "text-neutral-400"}`}
+                    >
+                      {c.label}
+                      {on && <span aria-hidden>{asc ? " ▲" : " ▼"}</span>}
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r) => (
+              <tr key={r.team} className="hover:bg-white/[0.03]">
+                {cols.map((c) =>
+                  c.kind === "team" ? (
+                    <td key={c.key} className="pin-left max-w-40 truncate border-b border-white/5 px-2 py-1.5 sm:max-w-none">
+                      <TeamAvatar program={program} number={r.team} className="mr-1.5" />
+                      <Link href={`/${program}/team/${teamNumberOf(r.team)}`} className="text-sky-300 hover:underline">
+                        {r.team}
+                      </Link>{" "}
+                      <span className="text-neutral-400">{r.name}</span>
+                    </td>
+                  ) : (
+                    <td
+                      key={c.key}
+                      className={`border-b border-white/5 px-2 py-1.5 ${c.kind === "text" ? "text-neutral-400" : "text-right tabular-nums"} ${c.key === "rank" || c.key === col.key ? "font-semibold" : ""}`}
+                    >
+                      {cell(c, r)}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

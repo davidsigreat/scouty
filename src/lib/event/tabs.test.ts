@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { NEvent } from "./types";
-import { eventTabs, hasPicks, hasPrediction, hasPreview } from "./tabs.ts";
+import { combinesTeams, eventTabs, hasPicks, hasPrediction, hasPreview } from "./tabs.ts";
 
 const ev = (scores: (number | null)[], teams = 2, noMatches?: true) =>
   ({ kind: { noMatches }, teams: Array(teams).fill({}), matches: scores.map((redScore) => ({ redScore })) }) as unknown as NEvent;
@@ -39,4 +39,12 @@ test("match prediction shows until the final is decided", () => {
   assert.equal(hasPrediction(at({ matches: [final(90, 80), final(70, 80), final(90, 80)] })), false);
   assert.deepEqual(eventTabs(at({ preview: true })).slice(0, 3), ["preview", "prediction", "results"]);
   assert.deepEqual(eventTabs(at()).slice(0, 2), ["results", "prediction"]);
+});
+
+test("teams and rankings share a tab once the event is over", () => {
+  const at = (patch: object) => ({ kind: { code: "LM" }, preview: false, live: false, teams: [{}], rankings: [{}], alliances: [], awards: [], matches: [], ...patch }) as unknown as NEvent;
+  assert.deepEqual(eventTabs(at({})), ["results", "standings", "awards", "insights"]);
+  assert.deepEqual(eventTabs(at({ live: true })), ["results", "prediction", "rankings", "awards", "teams", "insights"]);
+  assert.equal(combinesTeams(at({ rankings: [] })), false, "no rankings to combine");
+  assert.deepEqual(eventTabs(at({ kind: { noMatches: true }, awards: [{}] })), ["about", "standings", "awards"]);
 });

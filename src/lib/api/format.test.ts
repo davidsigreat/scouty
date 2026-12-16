@@ -22,7 +22,7 @@ test("an event is live on its first and last day", () => {
 
 test("matches name their bonus ranking points, and unplayed ones have none", () => {
   const base = {
-    key: "2026hiho_qm1", slug: "qm1", label: "Q1", level: "qual" as const, series: null, seriesLabel: null, order: 0,
+    key: "2026hiho_qm1", slug: "qm1", label: "Q1", level: "qual" as const, series: null, seriesLabel: null, order: 0, time: "2026-03-05T18:00:00.000Z", timeKind: "actual" as const,
     winsNeeded: 1 as const, finalsLevel: false, red: [1, 2, 3], blue: [4, 5, "6B"], surrogates: [3],
   };
   const played = matchOut({ ...base, redScore: 10, blueScore: 0, redBonus: [true, false], blueBonus: [false, false] }, "2026hiho", ["A", "B"]);
@@ -34,7 +34,7 @@ test("matches name their bonus ranking points, and unplayed ones have none", () 
 test("FRC splits and videos come from the extras, FTC splits from the match", () => {
   const points = { auto: 1, teleop: 2, endgame: 3, fouls: 4, other: 0 };
   const m = {
-    key: "k", slug: "qm1", label: "Q1", level: "qual" as const, series: null, seriesLabel: null, order: 0,
+    key: "k", slug: "qm1", label: "Q1", level: "qual" as const, series: null, seriesLabel: null, order: 0, time: "2026-03-05T18:00:00.000Z", timeKind: "actual" as const,
     winsNeeded: 1 as const, finalsLevel: false, red: [1], blue: [2], surrogates: [], redScore: 10, blueScore: 0,
   };
   const videos = [{ youtubeId: "x", url: "https://www.youtube.com/watch?v=x" }];

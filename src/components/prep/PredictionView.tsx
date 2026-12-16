@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LocalTime } from "@/components/LocalTime";
 import { EventPrediction } from "@/components/prep/EventPrediction";
 import { attempt, Card, DataError, Empty, Skeleton } from "@/components/ui";
 import { hasPrediction } from "@/lib/event/tabs";
@@ -62,7 +63,10 @@ async function Body({ ev }: { ev: NEvent }) {
                   <Link href={`${ev.basePath}/matches/${m.slug}`} className="-mx-2 block rounded-md px-2 py-2 hover:bg-white/5">
                     <span className="flex items-baseline justify-between gap-2 tabular-nums">
                       <span className={`flex-1 ${pct !== null && pct > 50 ? "font-semibold text-red-200" : "text-neutral-300"}`}>{m.red.join(" · ")}</span>
-                      <span className="shrink-0 text-xs text-neutral-400">{m.label}</span>
+                      <span className="shrink-0 text-center text-xs text-neutral-400">
+                        {m.label}
+                        {m.time && <LocalTime iso={m.time} className="block text-[11px]" />}
+                      </span>
                       <span className={`flex-1 text-right ${pct !== null && pct < 50 ? "font-semibold text-sky-200" : "text-neutral-300"}`}>{m.blue.join(" · ")}</span>
                     </span>
                     {pct === null ? (

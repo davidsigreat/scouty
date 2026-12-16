@@ -1,8 +1,6 @@
 import "server-only";
 import { frcEventKind, ftcEventKind } from "@/lib/events/kind";
 import { allianceAward } from "@/lib/event/awards";
-import { loadFrcEvent } from "@/lib/event/frc";
-import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcTeam } from "@/lib/ftcscout";
 import { place } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
@@ -10,6 +8,7 @@ import { sbTeamYear } from "@/lib/statbotics";
 import { tbaTeam, tbaTeamEvents } from "@/lib/tba";
 import { ftcSeasonRecord } from "./ftc-record";
 import { lastMatch, pickEvents, type TeamEvent } from "./schedule";
+import { loadAnyEvent, nextMatch } from "./next-match";
 import type { TeamCard, TeamSummary } from "./summary-types";
 
 type Program = "frc" | "ftc";
@@ -83,6 +82,9 @@ export async function teamEvents(program: Program, number: number, season: numbe
   }));
 }
 
+/** FRC event ids already start with the year. */
+const loadEvent = (program: Program, e: { id: string; season: number }) => loadAnyEvent(program, e.season, program === "frc" ? e.id.slice(4) : e.id);
+
 /** Everything a My Teams card shows. */
 export async function teamCard(program: Program, number: number): Promise<TeamCard | null> {
   const summary = await teamSummary(program, number);
@@ -96,10 +98,21 @@ export async function teamCard(program: Program, number: number): Promise<TeamCa
   const lists = await Promise.all(years.map((y) => teamEvents(program, number, y).then((l) => l.map((e) => ({ ...e, season: y })))));
   const { live, next, past } = pickEvents(lists.flat(), today);
 
+  // `today` is in UTC, so an event's last matches in the Americas can fall on the next day, and one
+  // in Asia can start the day before. nextMatch() itself ignores matches that are long past.
+  const nearby = (days: number) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
+  const around = [...live, ...past.filter((e) => e.end.slice(0, 10) >= nearby(-1)), ...(next && next.start.slice(0, 10) <= nearby(1) ? [next] : [])];
+  let upcoming: TeamCard["nextMatch"] = null;
+  for (const e of around) {
+    const ev = await loadEvent(program, e).catch(() => null);
+    upcoming = ev && (await nextMatch(ev, number));
+    if (upcoming) break;
+  }
+
   // The newest event may not have results yet, so look at one more.
   let last: TeamCard["last"] = null;
   for (const e of [...live, ...past.filter((p) => p.hasResults !== false)].slice(0, 2)) {
-    const ev = await (program === "frc" ? loadFrcEvent(e.id) : loadFtcEvent(e.season, e.id)).catch(() => null);
+    const ev = await loadEvent(program, e).catch(() => null);
     const match = ev && lastMatch(ev.matches, number);
     if (!ev || !match) continue;
     const won = ev.awards.filter((a) => a.recipients.some((r) => r.team === number)).map((a) => allianceAward(a.name));
@@ -112,5 +125,5 @@ export async function teamCard(program: Program, number: number): Promise<TeamCa
     break;
   }
   const brief = (e: TeamEvent | undefined) => (e ? { name: e.name, href: e.href, start: e.start, end: e.end } : null);
-  return { ...summary, live: brief(live[0]), next: brief(next), last };
+  return { ...summary, live: brief(live[0]), next: brief(next), nextMatch: upcoming, last };
 }

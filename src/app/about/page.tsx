@@ -7,7 +7,7 @@ import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 
 export const metadata: Metadata = {
   title: "About Scouty, FRC and FTC",
-  description: "What Scouty is for, how FRC and FTC work, and what OPR and EPA mean.",
+  description: "What Scouty is for, how FRC and FTC work, and what OPR, EPA and Strength of Schedule mean.",
 };
 
 const link = "text-sky-300 hover:underline";
@@ -36,6 +36,7 @@ const CONTENTS = [
   ["opr", "OPR"],
   ["epa", "EPA"],
   ["which", "OPR or EPA?"],
+  ["sos", "SOS"],
   ["colors", "Colors"],
   ["sources", "Sources"],
 ];
@@ -64,7 +65,7 @@ export default function Page() {
           ads, and is a community project that isn&apos;t run by <i>FIRST</i>.
         </p>
         <p>
-          Press the star on a team&apos;s page to keep it on your home page under My Teams. Until an event&apos;s scores are in, its Preview
+          Press the star on a team&apos;s page to keep it on your home page under My Teams. During an event, it also shows that team&apos;s next match, when it starts and its chance to win. Times are in your own time zone. Until an event&apos;s scores are in, its Preview
           tab shows how its teams have done so far this season. Before playoffs, its Alliance picks tab ranks the teams still available by what your
           team needs. Match prediction compares any two alliances and estimates who would win. Events that aren&apos;t over have it as a tab, with each match that has no score yet.
         </p>
@@ -184,6 +185,28 @@ export default function Page() {
         <p>
           Don&apos;t compare points between different years or between FRC and FTC, since the games score differently. Both numbers are estimates:
           they&apos;re a good place to start, but watching matches tells you things they can&apos;t.
+        </p>
+      </Section>
+
+      <Section id="sos" title="SOS: Strength of Schedule">
+        <p>
+          SOS shows whether the qualification schedule <strong className="text-neutral-100">helped or hurt a team</strong> at one event. For each
+          match, it compares how strong the opponents were with how strong the team&apos;s partners were, using EPA for FRC and npOPR for FTC.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong className="text-neutral-100">0</strong> is what a random schedule at that event would give.
+          </li>
+          <li>
+            <strong className="text-neutral-100">+10</strong> means a harder schedule: the matches were 10 points tougher than usual for that team.
+          </li>
+          <li>
+            <strong className="text-neutral-100">&minus;10</strong> means an easier one.
+          </li>
+        </ul>
+        <p>
+          It covers the whole schedule, including matches still to play, so it moves as ratings change. Playoffs and surrogate matches
+          aren&apos;t counted. When it relies on OPR, it appears once teams have played about three matches each.
         </p>
       </Section>
 

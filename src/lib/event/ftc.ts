@@ -8,7 +8,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ftcEvent, type FtcEventDetail, type FtcMatch } from "@/lib/ftcscout";
 import { place, spaced } from "@/lib/format";
-import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
+import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { ftcSeasonFor, ftcSeasonLabel } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow } from "./types";
 
@@ -135,7 +135,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
 
   const loaded = await ftcEvent(season, code);
   const scored = loaded?.event.matches.some((m) => m.scores) ?? false;
-  cacheLife(loaded?.complete ? ftcLife([{ ...loaded.event, noResults: !scored }], scored, Date.now()) : LIVE_LIFE);
+  cacheLife(loaded?.complete ? eventLife(loaded.event, scored, Date.now()) : LIVE_LIFE);
   if (!loaded) return null;
   const ev = loaded.event;
 

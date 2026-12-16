@@ -1,7 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { seasonLife } from "@/lib/ftc-life";
 import { fetchJson } from "@/lib/http";
 import { ftcTeam } from "@/lib/ftcscout";
+import { frcSeasonFor } from "@/lib/seasons";
 import { sbTeamYear, STATBOTICS_API } from "@/lib/statbotics";
 import type { TeamHistory } from "./history-types";
 
@@ -25,7 +27,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : n
  */
 export async function frcHistory(team: number, year: number): Promise<TeamHistory | null> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(year < frcSeasonFor(new Date())));
   cacheTag(`frc-team:${team}`);
   const [matches, events, now] = await Promise.all([
     fetchJson<RawMatch[]>("Statbotics", `${STATBOTICS_API}/matches?team=${team}&year=${year}&limit=1000`, {}, 15_000),

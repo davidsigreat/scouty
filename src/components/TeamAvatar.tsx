@@ -8,7 +8,7 @@ import type { Program } from "@/lib/event/types";
  * A team's logo, loaded lazily from /api/avatar (only when it scrolls into view). Shows a
  * small "n/a" box when the team has none. FRC avatars sit on FIRST blue, like on TBA.
  */
-export function TeamAvatar({ program, number, size = 20, className = "" }: { program: Program; number: TeamId; size?: number; className?: string }) {
+export function TeamAvatar({ program, number, year, size = 20, className = "" }: { program: Program; number: TeamId; /** FRC: that season's logo. */ year?: number; size?: number; className?: string }) {
   const [failed, setFailed] = useState(false);
   // A server-rendered image can fail before React attaches onError; catch that on mount.
   const check = useCallback((el: HTMLImageElement | null) => {
@@ -30,7 +30,7 @@ export function TeamAvatar({ program, number, size = 20, className = "" }: { pro
     // eslint-disable-next-line @next/next/no-img-element -- tiny pixel-art logos; next/image would add nothing
     <img
       ref={check}
-      src={`/api/avatar/${program}/${teamNumberOf(number)}`}
+      src={`/api/avatar/${program}/${teamNumberOf(number)}${year ? `?year=${year}` : ""}`}
       alt=""
       width={size}
       height={size}

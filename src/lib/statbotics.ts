@@ -1,7 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { matchesLife, seasonLife } from "./ftc-life";
 import { fetchJson } from "./http";
 import type { RecentMatch } from "./prep/predict";
+import { frcSeasonFor } from "./seasons";
 import type { WLT } from "./teams/record";
 
 /**
@@ -57,20 +59,24 @@ function parseEpa(raw: unknown): Epa | null {
 }
 
 const TIMEOUT_MS = 4000;
+const isPast = (year: number) => year < frcSeasonFor(new Date());
 
 // Cached functions throw on failure, so errors are never cached: once Statbotics recovers, the next
 // request picks the data up. The exported wrappers turn failures into "no data".
 async function cachedTeamYear(team: number, year: number): Promise<Epa | null> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(isPast(year)));
   cacheTag(`frc-team:${team}`);
-  return parseEpa(await fetchJson<Raw>("Statbotics", `${STATBOTICS_API}/team_year/${team}/${year}`, {}, TIMEOUT_MS));
+  // The list, not /team_year/254/2026: that one answers 500 for a team that didn't play, which can't be told from an outage.
+  const rows = await fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/team_years?team=${team}&year=${year}`, {}, TIMEOUT_MS);
+  return parseEpa(rows?.[0]);
 }
 
-async function cachedEventEpas(eventKey: string): Promise<Record<number, Epa>> {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`frc-event:${eventKey}`);
+/**
+ * EPA for every team at an event, keyed by team number. Throws if Statbotics doesn't respond. Not
+ * cached here: loadFrcEvent caches what it builds from this.
+ */
+export async function sbEventEpas(eventKey: string): Promise<Record<number, Epa>> {
   const rows =
     (await fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/team_events?event=${eventKey}&limit=100`, {}, TIMEOUT_MS)) ?? [];
   const out: Record<number, Epa> = {};
@@ -87,15 +93,6 @@ export async function sbTeamYear(team: number, year: number): Promise<Epa | null
     return await cachedTeamYear(team, year);
   } catch {
     return null;
-  }
-}
-
-/** EPA for every team at an event, keyed by team number. Empty if Statbotics is unavailable. */
-export async function sbEventEpas(eventKey: string): Promise<Record<number, Epa>> {
-  try {
-    return await cachedEventEpas(eventKey);
-  } catch {
-    return {};
   }
 }
 
@@ -116,7 +113,7 @@ export async function sbScoreSpread(year: number): Promise<number | null> {
 
 async function cachedRecent(team: number, year: number): Promise<RecentMatch[]> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(isPast(year)));
   cacheTag(`frc-team:${team}`);
   const raw = (await fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/matches?team=${team}&year=${year}&metric=time&ascending=false&limit=15`, {}, 8000)) ?? [];
   const at = (m: Raw) => num(m.time) ?? num(m.predicted_time) ?? 0;
@@ -144,21 +141,28 @@ export async function sbRecentMatches(team: number, year: number): Promise<Recen
 
 export type MatchPrediction = { redWinProb: number; redScore: number | null; blueScore: number | null };
 
-async function cachedMatchPred(matchKey: string): Promise<MatchPrediction | null> {
+/**
+ * Predictions for all of an event's matches, by match key: one entry that its match pages share.
+ * Empty for events Statbotics doesn't cover, such as most offseason ones.
+ */
+async function cachedEventPreds(eventKey: string): Promise<Record<string, MatchPrediction>> {
   "use cache: remote";
-  cacheLife("hours");
-  cacheTag(`frc-event:${matchKey.split("_")[0]}`);
-  const raw = await fetchJson<Raw>("Statbotics", `${STATBOTICS_API}/match/${matchKey}`, {}, TIMEOUT_MS);
-  const p = get(raw, "pred");
-  const prob = num(get(p, "red_win_prob"));
-  if (prob === null) return null;
-  return { redWinProb: prob, redScore: num(get(p, "red_score")), blueScore: num(get(p, "blue_score")) };
+  cacheTag(`frc-event:${eventKey}`);
+  const raw = (await fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/matches?event=${eventKey}&limit=1000`, {}, TIMEOUT_MS)) ?? [];
+  cacheLife(matchesLife(raw.map((m) => num(m.time)), raw.some((m) => m.status === "Completed"), isPast(Number(eventKey.slice(0, 4))), Date.now()));
+  const out: Record<string, MatchPrediction> = {};
+  for (const m of raw) {
+    const p = get(m, "pred");
+    const prob = num(get(p, "red_win_prob"));
+    if (typeof m.key === "string" && prob !== null) out[m.key] = { redWinProb: prob, redScore: num(get(p, "red_score")), blueScore: num(get(p, "blue_score")) };
+  }
+  return out;
 }
 
 /** Statbotics' pre-match prediction (win probability, scores), or null if unavailable. */
 export async function sbMatchPrediction(matchKey: string): Promise<MatchPrediction | null> {
   try {
-    return await cachedMatchPred(matchKey);
+    return (await cachedEventPreds(matchKey.split("_")[0]))[matchKey] ?? null;
   } catch {
     return null;
   }

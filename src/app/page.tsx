@@ -16,8 +16,7 @@ const NON_COMPETITION = new Set(["Kickoff", "VolunteerSignup", "DemoExhibition",
 type Row = { href: string; name: string; start: string; end: string; where: string; kind: EventKind };
 
 async function homeData() {
-  "use cache: remote";
-  cacheLife("minutes");
+  "use cache";
   const { frc, ftc, today } = await currentSeasons();
 
   const split = (rows: Row[]) => ({
@@ -47,6 +46,9 @@ async function homeData() {
     kind: frcEventKind(e.event_type),
   }));
 
+  // The lists it reads are cached, and what's live only changes with the date. After an error, retry soon.
+  if (ftcRes.error || frcRes.error) cacheLife("minutes");
+  else cacheLife("hours");
   return {
     seasons: { frc, ftc },
     ftc: { ...split(ftcRows), error: ftcRes.error },

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { TeamAvatar } from "@/components/TeamAvatar";
 import { TeamEventCard } from "@/components/event/TeamEventCard";
 import {
   attempt,
@@ -24,7 +25,6 @@ import {
 import { loadFrcEvent } from "@/lib/event/frc";
 import {
   tbaTeam,
-  tbaTeamAvatar,
   tbaTeamEvents,
   tbaTeamEventStatuses,
   tbaTeamYears,
@@ -67,12 +67,10 @@ async function TeamContent({ params, searchParams }: Props) {
   );
   const year = Number(sp.year) || years.find((y) => y <= current) || current;
 
-  const [eventsRes, statusesRes, avatarRes] = await Promise.all([
+  const [eventsRes, statusesRes] = await Promise.all([
     attempt(tbaTeamEvents(number, year)),
     attempt(tbaTeamEventStatuses(number, year)),
-    attempt(tbaTeamAvatar(number, year)),
   ]);
-  const avatar = avatarRes.data ?? null;
   const events = [...(eventsRes.data ?? [])].sort((a, b) =>
     a.start_date.localeCompare(b.start_date),
   );
@@ -81,20 +79,7 @@ async function TeamContent({ params, searchParams }: Props) {
   return (
     <div className="space-y-5">
       <header className="flex items-start gap-4">
-        {avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 40×40 FIRST avatar, inlined as a data URL
-          <img
-            src={avatar}
-            alt=""
-            width={56}
-            height={56}
-            className="rounded-lg bg-[#0066b3] p-1 [image-rendering:pixelated]"
-          />
-        ) : (
-          <span title="No team logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-medium text-neutral-400">
-            n/a
-          </span>
-        )}
+        <TeamAvatar key={year} program="frc" number={number} year={year} size={56} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <ProgramBadge program="frc" /> Team {team.team_number}

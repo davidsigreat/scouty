@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
+import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { gql } from "@/lib/ftcscout";
 import { ftcSeasonTypeSuffix } from "@/lib/seasons";
 import { sbMatchPrediction, type MatchPrediction } from "@/lib/statbotics";
@@ -143,7 +143,7 @@ async function cachedFtcEventMatchesFull(season: number, code: string): Promise<
   );
   const ev = data.eventByCode;
   const scored = ev?.matches.some((m) => m.scores) ?? false;
-  cacheLife(ev ? ftcLife([{ ...ev, noResults: !scored }], scored, Date.now()) : LIVE_LIFE);
+  cacheLife(ev ? eventLife(ev, scored, Date.now()) : LIVE_LIFE);
   return data.eventByCode?.matches ?? null;
 }
 

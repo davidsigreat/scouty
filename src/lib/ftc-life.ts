@@ -1,5 +1,7 @@
 /**
- * How long to keep saved FTC data, in seconds. After `revalidate`, a visitor still gets the saved
+ * How long to keep saved FTC and FRC data, in seconds. Each save is a Vercel Runtime Cache write, and
+ * crawlers visit every old event, so data that can't change anymore is kept as long as possible.
+ * After `revalidate`, a visitor still gets the saved
  * copy right away while a new one loads (and keeps getting it if FTCScout is down). After `expire`,
  * the next visitor has to wait for FTCScout.
  */
@@ -15,8 +17,10 @@ export const LIVE_LIFE: Life = { stale: 5 * MINUTE, revalidate: MINUTE, expire: 
 const QUIET: Life = { stale: 5 * MINUTE, revalidate: HOUR, expire: 3 * DAY };
 /** An event is over but its scores aren't in: FTC scores can take days to appear. */
 const WAITING: Life = { stale: 5 * MINUTE, revalidate: 10 * MINUTE, expire: 6 * HOUR };
-/** Over for good. */
+/** Over, though a late correction or video is still possible. */
 const DONE: Life = { stale: 5 * MINUTE, revalidate: DAY, expire: 30 * DAY };
+/** Over for months. */
+const ARCHIVED: Life = { stale: 5 * MINUTE, revalidate: 14 * DAY, expire: 60 * DAY };
 
 /** Lists that cover a whole season, where no single event decides how fresh they must be. */
 export const LIST_LIFE = QUIET;
@@ -26,6 +30,8 @@ const BEFORE = 1;
 const AFTER = 3;
 /** Days to keep looking for late scores after that. */
 const WAIT = 21;
+/** Days after an event when nothing about it changes anymore. */
+const SETTLED = 60;
 
 const day = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
 
@@ -36,6 +42,7 @@ const day = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
 export function ftcLife(events: { start: string; end: string; noResults?: boolean }[], done: boolean, now: number): Life {
   let untilNext = Infinity;
   let waiting = false;
+  let settled = true;
   for (const e of events) {
     const opens = day(e.start) - BEFORE * DAY * 1000;
     const closes = day(e.end) + AFTER * DAY * 1000;
@@ -43,11 +50,30 @@ export function ftcLife(events: { start: string; end: string; noResults?: boolea
     if (Number.isNaN(opens) || Number.isNaN(closes)) return LIVE_LIFE;
     if (now >= opens && now < closes) return LIVE_LIFE;
     if (e.noResults && now >= closes && now < closes + WAIT * DAY * 1000) waiting = true;
+    if (now < closes + SETTLED * DAY * 1000) settled = false;
     if (now < opens) untilNext = Math.min(untilNext, Math.floor((opens - now) / 1000));
   }
-  const base = waiting ? WAITING : done ? DONE : QUIET;
+  const base = waiting ? WAITING : done ? (settled ? ARCHIVED : DONE) : QUIET;
   if (untilNext === Infinity) return base;
   if (untilNext <= 2 * HOUR) return LIVE_LIFE;
   const next = waiting ? WAITING : QUIET;
   return { ...next, expire: Math.min(next.expire, untilNext) };
+}
+
+/** The life of one event's data. `scored`: it has results. Without any after `SETTLED` days, none are coming. */
+export function eventLife(event: { start: string; end: string }, scored: boolean, now: number): Life {
+  const old = now >= day(event.end) + (AFTER + SETTLED) * DAY * 1000;
+  return ftcLife([{ ...event, noResults: !scored }], scored || old, now);
+}
+
+/** The life of a whole season's data: a past season doesn't change. */
+export const seasonLife = (past: boolean): Life => ftcLife([], past, 0);
+
+/** The life of an event's match data when only the match times (Unix seconds) are known. */
+export function matchesLife(times: (number | null | undefined)[], scored: boolean, pastSeason: boolean, now: number): Life {
+  const known = times.filter((t): t is number => typeof t === "number" && t > 0);
+  // Early seasons have no times. This season, no schedule yet means one could appear any minute.
+  if (!known.length) return pastSeason ? seasonLife(true) : LIVE_LIFE;
+  const iso = (t: number) => new Date(t * 1000).toISOString();
+  return eventLife({ start: iso(Math.min(...known)), end: iso(Math.max(...known)) }, scored, now);
 }

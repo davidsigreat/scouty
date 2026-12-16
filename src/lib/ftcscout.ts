@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson, request, UpstreamError } from "./http";
-import { ftcLife, LIST_LIFE, LIVE_LIFE } from "./ftc-life";
+import { ftcLife, LIVE_LIFE, seasonLife } from "./ftc-life";
 import { ftcSeasonFor, ftcSeasonTypeSuffix } from "./seasons";
 
 /**
@@ -256,18 +256,15 @@ function batchedLogo(number: number): Promise<string | null> {
   return logoBatch.result.then((r) => r[`t${number}`]?.avatar ?? null);
 }
 
-/** The team's avatar image URL on FTCScout's CDN, or null. */
+/** The team's avatar image URL on FTCScout's CDN, or null. Not cached here: only /api/avatar uses it, and the CDN keeps its responses. */
 export async function ftcTeamAvatar(number: number): Promise<string | null> {
-  "use cache: remote";
-  cacheLife("days");
-  cacheTag(`ftc-team:${number}`);
   return batchedLogo(number);
 }
 
 /** Every event in a season (~1–2k). Used for the events list, search and "happening now". */
 export async function ftcEvents(season: number): Promise<FtcEventSummary[]> {
   "use cache: remote";
-  cacheLife(LIST_LIFE);
+  cacheLife(seasonLife(season < ftcSeasonFor(new Date())));
   cacheTag(`ftc-events:${season}`);
   type Raw = FtcEventSummary & { city: string | null };
   const raw = (await fetchJson<Raw[]>("FTCScout", `${REST}/events/search/${season}`)) ?? [];
@@ -287,33 +284,44 @@ export async function ftcEvents(season: number): Promise<FtcEventSummary[]> {
   }));
 }
 
-export async function ftcTeamBasic(number: number): Promise<FtcTeamSummary | null> {
-  "use cache: remote";
-  cacheLife("days");
-  cacheTag(`ftc-team:${number}`);
-  const t = await fetchJson<FtcTeamSummary>("FTCScout", `${REST}/teams/${number}`);
-  return t ? { number: t.number, name: t.name, city: t.city, state: t.state, country: t.country } : null;
-}
-
-/** Every FTC team, as "number name" lines (a third the size of JSON, for ~26,000 teams). */
+/** Every FTC team, one tab-separated line each: JSON for ~26,000 teams is over the cache's 2 MB limit. */
 async function ftcTeamLines(): Promise<string> {
   "use cache: remote";
   cacheLife("days");
-  const { teamsSearch } = await gql<{ teamsSearch: { number: number; name: string }[] }>("{ teamsSearch(limit: 100000) { number name } }", {}, 30_000);
-  return teamsSearch.map((t) => `${t.number} ${t.name.replace(/\s+/g, " ")}`).join("\n");
+  const { teamsSearch } = await gql<{ teamsSearch: { number: number; name: string; location: FtcLocation }[] }>(
+    "{ teamsSearch(limit: 100000) { number name location { city state country } } }",
+    {},
+    30_000,
+  );
+  const clean = (s: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
+  return teamsSearch.map((t) => [t.number, clean(t.name), clean(t.location.city), clean(t.location.state), clean(t.location.country)].join("\t")).join("\n");
 }
 
-export async function ftcAllTeams(): Promise<{ team: number; name: string }[]> {
-  return (await ftcTeamLines()).split("\n").map((l) => ({ team: Number(l.slice(0, l.indexOf(" "))), name: l.slice(l.indexOf(" ") + 1) }));
+let parsed: { lines: string; teams: FtcTeamSummary[] } | null = null;
+
+/** Every FTC team. Searching this list saves a request and a cache entry per search. */
+export async function ftcAllTeams(): Promise<FtcTeamSummary[]> {
+  const lines = await ftcTeamLines();
+  if (parsed?.lines !== lines) {
+    const teams = lines.split("\n").map((l) => {
+      const [number, name, city, state, country] = l.split("\t");
+      return { number: Number(number), name, city: city || null, state: state || null, country: country || null };
+    });
+    parsed = { lines, teams };
+  }
+  return parsed.teams;
 }
 
+export async function ftcTeamBasic(number: number): Promise<FtcTeamSummary | null> {
+  return (await ftcAllTeams()).find((t) => t.number === number) ?? null;
+}
+
+/** Teams whose name contains `text`, names that start with it first. */
 export async function ftcSearchTeams(text: string): Promise<FtcTeamSummary[]> {
-  "use cache: remote";
-  cacheLife("days");
-  const raw =
-    (await fetchJson<FtcTeamSummary[]>(
-      "FTCScout",
-      `${REST}/teams/search?searchText=${encodeURIComponent(text)}&limit=20`,
-    )) ?? [];
-  return raw.map(({ number, name, city, state, country }) => ({ number, name, city, state, country }));
+  const needle = text.toLowerCase();
+  const found = (await ftcAllTeams()).flatMap((team) => {
+    const at = team.name.toLowerCase().indexOf(needle);
+    return at < 0 ? [] : [{ team, starts: at === 0 }];
+  });
+  return found.sort((a, b) => Number(b.starts) - Number(a.starts)).map((f) => f.team);
 }

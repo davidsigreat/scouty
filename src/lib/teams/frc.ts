@@ -1,7 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { fetchJson } from "@/lib/http";
-import { currentSeasons } from "@/lib/seasons";
+import { seasonLife } from "@/lib/ftc-life";
+import { currentSeasons, frcSeasonFor } from "@/lib/seasons";
 import { STATBOTICS_API } from "@/lib/statbotics";
 import { PAGE_SIZE, sortInView, type ListQuery } from "./filters";
 import { humanize } from "@/lib/humanize";
@@ -120,14 +121,14 @@ export async function frcLatestSeason(): Promise<number> {
 /** The stats a season has (its top team shows which breakdown fields exist). */
 async function frcCatalog(year: number): Promise<StatCatalog> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(year < frcSeasonFor(new Date())));
   return buildCatalog((await topTeam(year))?.[0], year);
 }
 
 /** Season-wide percentile cutoffs per stat key, as published by Statbotics. */
 export async function frcCutoffs(year: number): Promise<Record<string, Cutoffs>> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(year < frcSeasonFor(new Date())));
   const raw = await fetchJson<{ percentiles?: Record<string, Partial<Cutoffs> | null> }>("Statbotics", `${STATBOTICS_API}/year/${year}`, {}, 8000);
   const out: Record<string, Cutoffs> = { rp1: RP_CUTOFFS, rp2: RP_CUTOFFS, rp3: RP_CUTOFFS };
   const main: Record<string, string> = { total_points: "epa", auto_points: "auto", teleop_points: "teleop", endgame_points: "endgame" };
@@ -202,7 +203,7 @@ async function cachedPage(year: number, q: ListQuery, offset: number): Promise<T
           v,
         };
       });
-    cacheLife("hours");
+    cacheLife(seasonLife(year < frcSeasonFor(new Date())));
     return { rows, offset, total, next: raw.length === PAGE_SIZE ? offset + PAGE_SIZE : null, error: null };
   } catch (e) {
     cacheLife("seconds");
@@ -231,7 +232,7 @@ export type FrcSeasonRow = [number | null, number | null, number | null, number 
 /** Every team that has played in a season, by team number. */
 async function frcSeasonTable(year: number): Promise<Record<number, FrcSeasonRow>> {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(year < frcSeasonFor(new Date())));
   const size = 1000;
   const page = (i: number) =>
     fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/team_years?year=${year}&metric=epa&ascending=false&limit=${size}&offset=${i * size}`, {}, 12_000);

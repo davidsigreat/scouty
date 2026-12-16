@@ -1,9 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { LIST_LIFE } from "@/lib/ftc-life";
+import { LIST_LIFE, seasonLife } from "@/lib/ftc-life";
 import { gql } from "@/lib/ftcscout";
 import { humanize } from "@/lib/humanize";
-import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonTypeSuffix } from "@/lib/seasons";
+import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonFor, ftcSeasonTypeSuffix } from "@/lib/seasons";
 import { ftcRegion, PAGE_SIZE, sortInView, type ListQuery } from "./filters";
 import type { Cutoffs } from "@/lib/percentile";
 import type { ListRow, StatCatalog, StatDef, TeamPage } from "./types";
@@ -151,7 +151,7 @@ async function cachedPage(season: number, region: string, sort: string, asc: boo
         ),
       }));
     const end = offset + PAGE_SIZE;
-    cacheLife(LIST_LIFE);
+    cacheLife(seasonLife(season < ftcSeasonFor(new Date())));
     return { rows, offset, total: null, next: end < tepRecords.count ? end : null, error: null };
   } catch (e) {
     cacheLife("seconds");

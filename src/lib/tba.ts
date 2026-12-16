@@ -1,7 +1,9 @@
 import "server-only";
 import { frcParts, type ScoreParts } from "@/lib/event/score-parts";
 import { cacheLife, cacheTag } from "next/cache";
+import { ftcLife, matchesLife, seasonLife } from "./ftc-life";
 import { fetchJson } from "./http";
+import { frcSeasonFor } from "./seasons";
 
 /**
  * The Blue Alliance API v3 (https://www.thebluealliance.com/apidocs/v3).
@@ -130,7 +132,9 @@ export type TbaTeamEventStatus = {
   qual: { ranking: { rank: number; record: { wins: number; losses: number; ties: number } | null } | null; num_teams: number } | null;
 } | null;
 
-/* ---------- queries (all cached) ---------- */
+const isPast = (year: number) => year < frcSeasonFor(new Date());
+
+/* ---------- queries: cached ---------- */
 
 async function cached_tbaTeam(num: number) {
   "use cache: remote";
@@ -148,29 +152,31 @@ async function cached_tbaTeamYears(num: number) {
 
 async function cached_tbaTeamEvents(num: number, year: number) {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(isPast(year)));
   cacheTag(`frc-team:${num}`);
   return (await tba<TbaEventSimple[]>(`/team/frc${num}/events/${year}/simple`)) ?? [];
 }
 
 async function cached_tbaTeamEventStatuses(num: number, year: number) {
   "use cache: remote";
-  cacheLife("minutes");
   cacheTag(`frc-team:${num}`);
+  // Standings only move while the team is at an event.
+  const events = await cached_tbaTeamEvents(num, year);
+  cacheLife(ftcLife(events.map((e) => ({ start: e.start_date, end: e.end_date })), isPast(year), Date.now()));
   return (await tba<Record<string, TbaTeamEventStatus>>(`/team/frc${num}/events/${year}/statuses`)) ?? {};
 }
 
-async function cached_tbaEvent(key: string) {
-  "use cache: remote";
-  cacheLife("hours");
-  cacheTag(`frc-event:${key}`);
+/*
+ * ---------- queries: one event, not cached here ----------
+ * loadFrcEvent caches the event it builds from these as a single entry. Caching each part too would
+ * cost 8 more cache writes per event.
+ */
+
+async function get_tbaEvent(key: string) {
   return tba<TbaEvent>(`/event/${key}`);
 }
 
-async function cached_tbaEventTeams(key: string) {
-  "use cache: remote";
-  cacheLife("hours");
-  cacheTag(`frc-event:${key}`);
+async function get_tbaEventTeams(key: string) {
   return (await tba<TbaTeam[]>(`/event/${key}/teams`)) ?? [];
 }
 
@@ -207,10 +213,7 @@ function dropVideos<T extends { videos?: unknown }>(m: T): Omit<T, "videos"> {
 
 export type TbaEventMatches = { matches: (TbaMatch & { bonus: { red: boolean[]; blue: boolean[] } | null })[]; bonusLabels: string[] };
 
-async function cached_tbaEventMatches(key: string): Promise<TbaEventMatches> {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`frc-event:${key}`);
+async function get_tbaEventMatches(key: string): Promise<TbaEventMatches> {
   // The full match list includes score breakdowns; keep only the bonus RP flags from them.
   const raw = (await tba<TbaMatchFull[]>(`/event/${key}/matches`)) ?? [];
   const year = Number(key.slice(0, 4));
@@ -228,12 +231,18 @@ async function cached_tbaEventMatches(key: string): Promise<TbaEventMatches> {
 /** What the event's match list leaves out: score splits and videos, by match ("qm12"). */
 export type TbaMatchExtras = Record<string, { red: ScoreParts | null; blue: ScoreParts | null; videos: { youtubeId: string | null; url: string }[] }>;
 
-async function cached_tbaEventMatchExtras(key: string): Promise<TbaMatchExtras> {
+/** An event's matches with full score breakdowns and videos, as one entry that all its match pages share. */
+async function cached_tbaEventMatchesFull(key: string): Promise<TbaMatchFull[]> {
   "use cache: remote";
-  cacheLife("minutes");
   cacheTag(`frc-event:${key}`);
-  const year = Number(key.slice(0, 4));
   const raw = (await tba<TbaMatchFull[]>(`/event/${key}/matches`)) ?? [];
+  cacheLife(matchesLife(raw.map((m) => m.actual_time ?? m.time), raw.some((m) => m.alliances.red.score >= 0), isPast(Number(key.slice(0, 4))), Date.now()));
+  return raw;
+}
+
+async function get_tbaEventMatchExtras(key: string): Promise<TbaMatchExtras> {
+  const year = Number(key.slice(0, 4));
+  const raw = await cached_tbaEventMatchesFull(key);
   return Object.fromEntries(
     raw.map((m) => [
       m.key.slice(m.key.indexOf("_") + 1),
@@ -252,18 +261,12 @@ async function cached_tbaEventMatchExtras(key: string): Promise<TbaMatchExtras> 
   );
 }
 
-async function cached_tbaMatch(key: string) {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`frc-event:${key.split("_")[0]}`);
-  return tba<TbaMatchFull>(`/match/${key}`);
+async function get_tbaMatch(key: string): Promise<TbaMatchFull | null> {
+  return (await cached_tbaEventMatchesFull(key.split("_")[0])).find((m) => m.key === key) ?? null;
 }
 
-/** The team's FIRST avatar for a season as a data URL (40×40 PNG), falling back to the year before. */
-async function cached_tbaTeamAvatar(number: number, year: number): Promise<string | null> {
-  "use cache: remote";
-  cacheLife("days");
-  cacheTag(`frc-team:${number}`);
+/** The team's FIRST avatar for a season as a data URL (40×40 PNG), falling back to the year before. Not cached here: only /api/avatar uses it, and the CDN keeps its responses. */
+async function get_tbaTeamAvatar(number: number, year: number): Promise<string | null> {
   for (const y of [year, year - 1]) {
     const media = (await tba<{ type: string; details?: { base64Image?: string } }[]>(`/team/frc${number}/media/${y}`)) ?? [];
     const img = media.find((m) => m.type === "avatar")?.details?.base64Image;
@@ -272,37 +275,25 @@ async function cached_tbaTeamAvatar(number: number, year: number): Promise<strin
   return null;
 }
 
-async function cached_tbaEventRankings(key: string) {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`frc-event:${key}`);
+async function get_tbaEventRankings(key: string) {
   return tba<TbaRankings>(`/event/${key}/rankings`);
 }
 
-async function cached_tbaEventOprs(key: string) {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`frc-event:${key}`);
+async function get_tbaEventOprs(key: string) {
   return tba<TbaOprs>(`/event/${key}/oprs`);
 }
 
-async function cached_tbaEventAlliances(key: string) {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`frc-event:${key}`);
+async function get_tbaEventAlliances(key: string) {
   return (await tba<TbaAlliance[]>(`/event/${key}/alliances`)) ?? [];
 }
 
-async function cached_tbaEventAwards(key: string) {
-  "use cache: remote";
-  cacheLife("minutes");
-  cacheTag(`frc-event:${key}`);
+async function get_tbaEventAwards(key: string) {
   return (await tba<TbaAward[]>(`/event/${key}/awards`)) ?? [];
 }
 
 async function cached_tbaEvents(year: number) {
   "use cache: remote";
-  cacheLife("hours");
+  cacheLife(seasonLife(isPast(year)));
   cacheTag(`frc-events:${year}`);
   return (await tba<TbaEventSimple[]>(`/events/${year}/simple`)) ?? [];
 }
@@ -324,16 +315,16 @@ export const tbaTeam = withKey(cached_tbaTeam);
 export const tbaTeamYears = withKey(cached_tbaTeamYears);
 export const tbaTeamEvents = withKey(cached_tbaTeamEvents);
 export const tbaTeamEventStatuses = withKey(cached_tbaTeamEventStatuses);
-export const tbaEvent = withKey(cached_tbaEvent);
-export const tbaEventTeams = withKey(cached_tbaEventTeams);
-export const tbaEventMatches = withKey(cached_tbaEventMatches);
-export const tbaEventMatchExtras = withKey(cached_tbaEventMatchExtras);
-export const tbaMatch = withKey(cached_tbaMatch);
-export const tbaTeamAvatar = withKey(cached_tbaTeamAvatar);
-export const tbaEventRankings = withKey(cached_tbaEventRankings);
-export const tbaEventOprs = withKey(cached_tbaEventOprs);
-export const tbaEventAlliances = withKey(cached_tbaEventAlliances);
-export const tbaEventAwards = withKey(cached_tbaEventAwards);
+export const tbaEvent = withKey(get_tbaEvent);
+export const tbaEventTeams = withKey(get_tbaEventTeams);
+export const tbaEventMatches = withKey(get_tbaEventMatches);
+export const tbaEventMatchExtras = withKey(get_tbaEventMatchExtras);
+export const tbaMatch = withKey(get_tbaMatch);
+export const tbaTeamAvatar = withKey(get_tbaTeamAvatar);
+export const tbaEventRankings = withKey(get_tbaEventRankings);
+export const tbaEventOprs = withKey(get_tbaEventOprs);
+export const tbaEventAlliances = withKey(get_tbaEventAlliances);
+export const tbaEventAwards = withKey(get_tbaEventAwards);
 export const tbaEvents = withKey(cached_tbaEvents);
 export const tbaSearchIndex = withKey(cached_tbaSearchIndex);
 

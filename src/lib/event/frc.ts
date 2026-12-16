@@ -21,6 +21,7 @@ import { frcEventKind } from "@/lib/events/kind";
 import { cleanRecipients } from "./awards";
 import { hasPreview } from "./tabs";
 import { compareTeams, teamIdFromKey, teamNumberOf, type TeamId } from "@/lib/team-id";
+import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { currentSeasons } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow, NTeam } from "./types";
 
@@ -90,14 +91,21 @@ function withExtraRobots(teams: NTeam[], seen: TeamId[]): NTeam[] {
 
 async function cachedFrcEvent(key: string): Promise<NEvent | null> {
   "use cache: remote";
-  cacheLife("minutes");
   cacheTag(`frc-event:${key}`);
 
   const ev = await tbaEvent(key);
-  if (!ev) return null;
+  if (!ev) {
+    cacheLife("hours");
+    return null;
+  }
 
   // Secondary sources may fail independently; the event page still renders what it has.
-  const soft = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+  let complete = true;
+  const soft = <T>(p: Promise<T>, fallback: T) =>
+    p.catch(() => {
+      complete = false;
+      return fallback;
+    });
   const [teams, matchData, rankings, oprs, alliances, awards, epas, { today }] = await Promise.all([
     soft(tbaEventTeams(key), []),
     soft(tbaEventMatches(key), { matches: [], bonusLabels: [] }),
@@ -105,9 +113,12 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     soft(tbaEventOprs(key), null),
     soft(tbaEventAlliances(key), []),
     soft(tbaEventAwards(key), []),
-    sbEventEpas(key),
+    soft(sbEventEpas(key), {}),
     currentSeasons(),
   ]);
+  // With a part missing, try again in a minute rather than keep it that way for weeks.
+  const scored = matchData.matches.some((m) => m.alliances.red.score >= 0);
+  cacheLife(complete ? eventLife({ start: ev.start_date, end: ev.end_date }, scored, Date.now()) : LIVE_LIFE);
 
   const notes: string[] = [];
   const hasEpa = Object.keys(epas).length > 0;

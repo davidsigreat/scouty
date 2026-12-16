@@ -11,7 +11,8 @@ export function frcSeasonFor(date: Date): number {
 }
 
 export async function currentSeasons() {
-  "use cache: remote";
+  // In memory, not remote: working it out is quicker than looking it up, and every page needs it.
+  "use cache";
   cacheLife("hours");
   const now = new Date();
   return { frc: frcSeasonFor(now), ftc: ftcSeasonFor(now), today: now.toISOString().slice(0, 10) };

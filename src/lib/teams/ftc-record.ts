@@ -1,8 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ftcEventKind } from "@/lib/events/kind";
+import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { gql } from "@/lib/ftcscout";
-import { ftcSeasonTypeSuffix } from "@/lib/seasons";
+import { ftcSeasonFor, ftcSeasonTypeSuffix } from "@/lib/seasons";
 import type { RecentMatch } from "@/lib/prep/predict";
 import type { WLT } from "./record";
 
@@ -18,7 +19,7 @@ type Score = { totalPoints: number };
 type Opr = { totalPointsNp: number; autoPoints: number; dcPoints: number };
 type RawTeam = {
   name: string;
-  events: { eventCode: string; event: { type: string; name: string }; stats: (Partial<WLT> & { opr?: Opr | null }) | null }[];
+  events: { eventCode: string; event: { type: string; name: string; start: string; end: string }; stats: (Partial<WLT> & { opr?: Opr | null }) | null }[];
   matches: {
     eventCode: string;
     alliance: string;
@@ -71,7 +72,7 @@ async function batchedTeam(team: number, season: number): Promise<RawTeam | null
         const teams = [...numbers].map(
           (n) => `t${n}: teamByNumber(number: ${n}) {
             name
-            events(season: $s) { eventCode event { type name } stats { ... on TeamEventStats${type} { wins losses ties opr { totalPointsNp autoPoints dcPoints } } } }
+            events(season: $s) { eventCode event { type name start end } stats { ... on TeamEventStats${type} { wins losses ties opr { totalPointsNp autoPoints dcPoints } } } }
             matches(season: $s) {
               eventCode alliance surrogate
               match { id actualStartTime scheduledStartTime tournamentLevel hasBeenPlayed scores { ... on MatchScores${type} { red { totalPoints } blue { totalPoints } } } }
@@ -121,9 +122,10 @@ function recentMatches(t: RawTeam): RecentMatch[] {
 /** A team's record, best OPRs and latest matches in a season. Null if FTCScout doesn't know the team. */
 export async function ftcSeasonSummary(team: number, season: number): Promise<FtcSeasonSummary | null> {
   "use cache: remote";
-  cacheLife("hours");
   cacheTag(`ftc-team:${team}`);
   const raw = await batchedTeam(team, season);
+  const now = new Date();
+  cacheLife(raw ? ftcLife(raw.events.map((e) => ({ ...e.event, noResults: !e.stats })), season < ftcSeasonFor(now), now.getTime()) : LIVE_LIFE);
   return raw && { name: raw.name, record: countRecord(raw), best: bestOpr(raw), recent: recentMatches(raw) };
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ftcLife } from "./ftc-life.ts";
+import { eventLife, ftcLife, matchesLife, seasonLife } from "./ftc-life.ts";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -50,4 +50,26 @@ test("keeps checking for late scores for weeks, then settles", () => {
   assert.equal(ftcLife([late], false, at("2026-12-13T12:00:00Z")).revalidate, 60);
   const next = { start: "2026-12-18", end: "2026-12-18", noResults: true };
   assert.ok(ftcLife([late, next], false, at("2026-12-16T20:00:00Z")).expire <= 4 * HOUR);
+});
+
+test("keeps an event for longest once it's been over for months", () => {
+  assert.equal(eventLife(event, true, at("2026-12-20T00:00:00Z")).expire, 30 * DAY);
+  assert.equal(eventLife(event, true, at("2027-03-20T00:00:00Z")).expire, 60 * DAY);
+  // No results by then means none are coming.
+  assert.equal(eventLife(event, false, at("2026-12-20T00:00:00Z")).expire, 6 * HOUR);
+  assert.equal(eventLife(event, false, at("2027-03-20T00:00:00Z")).expire, 60 * DAY);
+  assert.equal(eventLife(event, true, at("2026-12-12T18:00:00Z")).revalidate, 60);
+});
+
+test("a past season is kept for longest, the current one refreshes hourly", () => {
+  assert.equal(seasonLife(true).expire, 60 * DAY);
+  assert.equal(seasonLife(false).revalidate, HOUR);
+});
+
+test("match data follows the match times", () => {
+  const times = [at("2026-12-12T15:00:00Z") / 1000, null, at("2026-12-13T20:00:00Z") / 1000];
+  assert.equal(matchesLife(times, true, false, at("2026-12-12T16:00:00Z")).revalidate, 60);
+  assert.equal(matchesLife(times, true, false, at("2027-06-01T00:00:00Z")).expire, 60 * DAY);
+  assert.equal(matchesLife([null], true, true, at("2026-12-12T16:00:00Z")).expire, 60 * DAY);
+  assert.equal(matchesLife([], false, false, at("2026-12-12T16:00:00Z")).revalidate, 60);
 });

@@ -41,7 +41,7 @@ export async function prepTeam(program: "frc" | "ftc", team: number): Promise<Pr
 
 /** Teams whose number starts with `prefix`. In FRC, this season's strongest come first. */
 export async function suggest(program: "frc" | "ftc", prefix: string): Promise<Suggestion[]> {
-  if (program === "ftc") return suggestTeams(await ftcAllTeams(), prefix);
+  if (program === "ftc") return suggestTeams((await ftcAllTeams()).map((t) => ({ team: t.number, name: t.name })), prefix);
   // Strength only sets the order, so don't hold the list up when Statbotics is slow or down.
   const late = new Promise<null>((done) => setTimeout(done, 5000, null));
   const [index, stats] = await Promise.all([tbaSearchIndex(), Promise.race([frcCurrentStats().catch(() => null), late])]);

@@ -86,6 +86,10 @@ Import the repo in Vercel with the default Next.js settings, then set `TBA_API_K
 - **Go easy on FTCScout.** `src/lib/http.ts` spaces out requests to stay within its limit.
 - **Update `/privacy`** when adding accounts or another outside service.
 
+## License
+
+Scouty's code is under the [MIT License](LICENSE). The license does not cover the data, which belongs to its sources and has its own terms, including non-commercial use.
+
 ## Notice
 
 Scouty is a community project and is not affiliated with or endorsed by *FIRST*. *FIRST*®, *FIRST*® Robotics Competition, FRC®, *FIRST*® Tech Challenge and FTC® are registered trademarks of *FIRST*® ([www.firstinspires.org](https://www.firstinspires.org)), which is not overseeing, involved with, or responsible for this activity, product, or service.

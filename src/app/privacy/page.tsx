@@ -4,7 +4,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy & contact",
-  description: "What Scouty stores, which services it uses, and how to ask for a correction or removal.",
+  description: "What AllianceScope stores, which services it uses, and how to ask for a correction or removal.",
 };
 
 const link = "text-sky-300 hover:underline";
@@ -34,7 +34,7 @@ export default function Page() {
 
       <Section title="The short version">
         <p>
-          Scouty has no accounts or ads, and sets no cookies of its own. It counts visits and measures page speed without identifying you. It
+          AllianceScope has no accounts or ads, and sets no cookies of its own. It counts visits and measures page speed without identifying you. It
           doesn&apos;t ask for or sell personal information.
         </p>
       </Section>
@@ -68,7 +68,7 @@ export default function Page() {
       <Section title="Services that see your visit">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <b>Vercel</b> hosts Scouty. Like any web host, it processes technical details such as your IP address, browser type and the pages
+            <b>Vercel</b> hosts AllianceScope. Like any web host, it processes technical details such as your IP address, browser type and the pages
             requested. See <Ext href="https://vercel.com/legal/privacy-policy">Vercel&apos;s privacy policy</Ext>.
           </li>
           <li>
@@ -88,7 +88,7 @@ export default function Page() {
 
       <Section title="Names of people">
         <p>
-          Scouty is about teams. Event and award data comes from public sources, and some awards go to individuals. We show names only for
+          AllianceScope is about teams. Event and award data comes from public sources, and some awards go to individuals. We show names only for
           mentor and volunteer awards. For student awards, such as the <i>FIRST</i> Leadership Award and Dean&apos;s List, we show only the
           team.
         </p>

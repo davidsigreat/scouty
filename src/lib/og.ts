@@ -4,7 +4,7 @@ import { parseTeams } from "@/lib/teams/history-types";
 /** Metadata that makes a shared link show a preview card. Titles and descriptions come from the page's own. */
 export function sharing(image: string, alt: string): Pick<Metadata, "openGraph" | "twitter"> {
   const images = [{ url: image, width: 1200, height: 630, alt }];
-  return { openGraph: { siteName: "Scouty", type: "website", images }, twitter: { card: "summary_large_image", images } };
+  return { openGraph: { siteName: "AllianceScope", type: "website", images }, twitter: { card: "summary_large_image", images } };
 }
 
 /** "?season=2025" when a page address names a season; "" otherwise. */

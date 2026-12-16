@@ -261,7 +261,7 @@ export function AwardsView({ ev }: { ev: NEvent }) {
         <Empty>No awards have been posted for this event yet.</Empty>
       )}
       {ev.awards.length > 0 && (
-        <p className="mt-3 text-xs text-neutral-500">Scouty doesn&apos;t show students&apos; names, only their team.</p>
+        <p className="mt-3 text-xs text-neutral-500">AllianceScope doesn&apos;t show students&apos; names, only their team.</p>
       )}
     </Card>
   );

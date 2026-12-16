@@ -1,76 +1,91 @@
 # Scouty
 
-FRC and FTC rankings, results and stats in one place. It's a free community project, built with Next.js and hosted on Vercel.
+Rankings, results and stats for *FIRST* Robotics Competition (FRC) and *FIRST* Tech Challenge (FTC) teams, in one place.
+
+**[Open Scouty](https://scouty-omega.vercel.app)** · [What the stats mean](https://scouty-omega.vercel.app/about) · [API docs](https://scouty-omega.vercel.app/developers)
+
+Following both programs usually means using different sites for each one. Scouty has the same pages and tools for both. It is free, with no ads or accounts. It is not a scouting app, so it does not collect match data from your own scouts.
+
+[![Scouty season recap for FRC 4270 in 2026, with its record, EPA, best event and awards](docs/images/recap.png)](https://scouty-omega.vercel.app/frc/team/4270/recap?year=2026)
+
+## What it does
+
+- **Teams:** season record, EPA or OPR, every match event by event, and a season recap to share
+- **Team lists:** sort and filter every team in a season, with numbers colored by percentile
+- **Compare:** up to five teams on one chart over a season
+- **Events:** results, rankings, awards, playoff brackets, Strength of Schedule, and a preview before the first score is in
+- **Match prediction:** an estimated win chance for any two alliances
+- **Alliance picks:** ranks the teams still available by what your alliance needs
+- **My Teams:** star teams to keep them on your home page, with their next match
+- **Regions:** top teams, upcoming events and recent winners by state, province or country
+
+Predictions are estimates based on EPA for FRC and OPR for FTC. They cannot see things like defense or a broken robot.
+
+## Feedback
+
+If a number looks wrong, or you have an idea, please [open an issue](https://github.com/davidsigreat/scouty/issues) and include a link to the page. Scores come from the sources below, so a result that is also wrong there has to be corrected at the source. To ask for something to be removed, use the contact on the [privacy page](https://scouty-omega.vercel.app/privacy).
+
+## Where the data comes from
 
 | Program | Source | Key needed |
 |---|---|---|
-| FRC | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
-| FRC EPA | [Statbotics](https://statbotics.popcornpenguins.com/docs/rest) API v3 (community mirror; statbotics.io is paused) | none; optional, pages work without it. Override with `STATBOTICS_API_URL` |
-| FTC | [FTCScout](https://ftcscout.org/api) GraphQL + REST | none |
+| FRC results and OPR | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
+| FRC EPA | [Statbotics](https://statbotics.popcornpenguins.com/docs/rest) API v3, through a community mirror | None |
+| FTC results and OPR | [FTCScout](https://ftcscout.org/api) GraphQL and REST | None |
 
-Research notes and design decisions are in [docs/research.md](docs/research.md).
-
-## Run locally
-
-```bash
-npm install
-cp .env.example .env.local   # then paste your TBA read key into it
-npm run dev                  # http://localhost:3000
-```
-
-Without a TBA key, the FTC pages still work. The FRC pages show a notice explaining how to add the key.
-
-## Deploy to Vercel
-
-1. Push this repo to GitHub.
-2. In Vercel, choose **Add New → Project**, import the repo, and keep the default Next.js settings.
-3. Under **Settings → Environment Variables**, add `TBA_API_KEY` and `CONTACT_EMAIL` (shown on `/privacy`) for Production and Preview.
-4. In the project's **Analytics** and **Speed Insights** tabs, enable each one. Query strings are removed before sending (`src/components/VercelMetrics.tsx`).
-5. Deploy. Use the Hobby (free) plan: it's for non-commercial projects, and all of our data sources are non-commercial too.
-
-## Pages
-
-| Route | What |
-|---|---|
-| `/` | Events happening now and coming up, for both programs |
-| `/search?q=` | Team number (shows both programs), team name or event name |
-| `/frc/team/[number]?year=` | Team info, EPA, events with rank and result |
-| `/frc/event/[key]` | Rankings with OPR + EPA, matches. Refreshes every 60s while live |
-| `/frc/events?year=` | All events for a year, with a filter |
-| `/ftc/team/[number]?season=` | Team info, season npOPR and world rank, events, awards |
-| `/ftc/event/[season]/[code]` | Rankings with npOPR / auto / teleop OPR, matches, awards. Live refresh |
-| `/ftc/events?season=` | All events for a season, with a filter |
+Scouty would not be possible without the people behind these projects. The original event data is from [*FIRST*](https://www.firstinspires.org).
 
 ## Public API
 
-`/api/v1` is a read-only JSON API for other apps: no key, and callable from any site. It's documented on `/developers`.
+`/api/v1` is a read-only JSON API that needs no key and can be called from any site. For example:
 
-- The routes are in `src/app/api/v1`, and everything they return is shaped in `src/lib/api/format.ts`. Other apps rely on those shapes, so add fields freely but don't rename or remove any without a `v2`.
-- It uses the same cached loaders as the pages. The CDN also keeps responses for 1 to 60 minutes.
-- The other routes under `/api` are for this site's own pages and can change at any time.
+```bash
+curl https://scouty-omega.vercel.app/api/v1/frc/teams/4270
+```
 
-## How data stays fresh
+The [developer page](https://scouty-omega.vercel.app/developers) lists every address.
 
-There's no database yet. Every upstream call in `src/lib/` is a `"use cache: remote"` function (shared between server instances on Vercel) with a `cacheLife` profile:
+## Run it locally
 
-- live data (matches, rankings, OPR): `minutes`, re-checked about once a minute
-- event lists, team lists: `hours`
-- team info, search index: `days`
+Scouty is built with Next.js, React, TypeScript and Tailwind CSS. You need Node.js 22.18 or later.
 
-Each function also sets a `cacheTag` (`frc-event:<key>`, `ftc-event:<season>:<code>`, `frc-team:<n>`, `ftc-team:<n>`), so a future webhook route (for example TBA webhooks) can call `revalidateTag()` to refresh a page immediately.
+```bash
+git clone https://github.com/davidsigreat/scouty.git
+cd scouty
+npm install
+cp .env.example .env.local   # then paste your own TBA read key into it
+npm run dev                  # http://localhost:3000
+```
 
-Live event pages also re-render in the browser every 60 seconds (`AutoRefresh`).
+Without a TBA key, the FTC pages still work, and the FRC pages explain how to add one. Run `npm test` for the tests and `npm run lint` for the linter.
 
-A team's next match (`src/lib/teams/next-match.ts`) is worked out per request from the cached event, so it adds no cache entries. Strength of Schedule (`src/lib/event/sos.ts`) is saved as part of the event.
+## How it works
 
-## Attribution
+| Folder | What is in it |
+|---|---|
+| `src/app` | Pages and API routes |
+| `src/components` | Interface components |
+| `src/lib` | Data loading, stats, predictions and their tests |
 
-The footer links to FIRST, The Blue Alliance, FTCScout and Statbotics. Their terms ask for this, and none of the data may be used commercially.
+- **No database.** Responses from the data sources are saved in a shared cache (`"use cache: remote"`). How long depends on the event's dates: about a minute while scores may be changing, and weeks once an event is long over. See `src/lib/ftc-life.ts`.
+- **Live events** refresh in the browser every 60 seconds.
+- **API responses** are shaped in `src/lib/api/format.ts`. Other apps rely on them, so fields can be added but not renamed or removed without a `v2`. Other routes under `/api` are for the site itself and can change at any time.
+- **Strength of Schedule** is in `src/lib/event/sos.ts`, and win chances are in `src/lib/prep/predict.ts`.
 
-## Rules to keep
+[docs/research.md](docs/research.md) has the early research notes from before Scouty was built. Some of its plans have changed since then.
 
-- **No revenue.** FIRST's API terms forbid any use that makes money: no ads, paid features or sponsors.
-- **Keep the footer.** The data credits and the trademark notice must be on every page. Don't use FIRST logos.
-- **No student names.** Only mentor and volunteer award winners are named (`ADULT_AWARDS` in `src/lib/event/frc.ts`, `awards()` in `src/lib/event/ftc.ts`).
-- **Go easy on FTCScout.** `src/lib/http.ts` spaces requests about 550 ms apart per server instance.
-- **Update `/privacy`** when adding accounts, ads or another outside service.
+### Deploying
+
+Import the repo in Vercel with the default Next.js settings, then set `TBA_API_KEY` and `CONTACT_EMAIL` (shown publicly on `/privacy`) as environment variables.
+
+### Rules to keep
+
+- **No revenue.** The data sources are for non-commercial use: no ads, paid features or sponsors.
+- **Keep the footer.** The data credits and trademark notice must be on every page. Do not use *FIRST* logos.
+- **No student names.** Only mentor and volunteer award winners are named.
+- **Go easy on FTCScout.** `src/lib/http.ts` spaces out requests to stay within its limit.
+- **Update `/privacy`** when adding accounts or another outside service.
+
+## Notice
+
+Scouty is a community project and is not affiliated with or endorsed by *FIRST*. *FIRST*®, *FIRST*® Robotics Competition, FRC®, *FIRST*® Tech Challenge and FTC® are registered trademarks of *FIRST*® ([www.firstinspires.org](https://www.firstinspires.org)), which is not overseeing, involved with, or responsible for this activity, product, or service.

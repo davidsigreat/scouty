@@ -6,7 +6,7 @@ import { attempt, Card, DataError, Empty, Skeleton, Table, Td, TeamLink, Th } fr
 import { loadPreview } from "@/lib/event/preview";
 import { topIn, type PreviewKey } from "@/lib/event/preview-rank";
 import type { NChart, NEvent } from "@/lib/event/types";
-import { fmt } from "@/lib/format";
+import { fmt, precise } from "@/lib/format";
 import { currentSeasons } from "@/lib/seasons";
 import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { EventChart } from "./EventChart";
@@ -111,7 +111,7 @@ async function Body({ ev }: { ev: NEvent }) {
                       <span className="truncate">
                         <TeamLink program={ev.program} number={r.team} /> <span className="text-neutral-400">{r.name}</span>
                       </span>
-                      <span className="font-semibold tabular-nums">{fmt(r.v[key])}</span>
+                      <span title={precise(r.v[key])} className="font-semibold tabular-nums">{fmt(r.v[key])}</span>
                     </li>
                   ))}
                 </ol>
@@ -146,7 +146,7 @@ async function Body({ ev }: { ev: NEvent }) {
                 </Td>
                 {cols.map(([k]) => (
                   <Td key={k} right>
-                    {r.v[k] === null ? <span className="text-neutral-500">–</span> : <Tinted tier={tierOf(r.v[k], cutoffs[k])}>{fmt(r.v[k])}</Tinted>}
+                    {r.v[k] === null ? <span className="text-neutral-500">–</span> : <Tinted tier={tierOf(r.v[k], cutoffs[k])} v={r.v[k]}>{fmt(r.v[k])}</Tinted>}
                   </Td>
                 ))}
                 <Td right className="text-neutral-400">

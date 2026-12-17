@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { TeamInput } from "@/components/prep/TeamInput";
-import { fmt } from "@/lib/format";
+import { fmt, precise } from "@/lib/format";
 import { ALLIANCE_SIZE, allianceSum, winChance, type PrepKey, type PrepTeam } from "@/lib/prep/predict";
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 
@@ -226,15 +226,16 @@ export function MatchPrediction({
               {rows.map(([key, label]) => {
                 const [r, b] = [sum("red", key), sum("blue", key)];
                 const lead = r === null || b === null || r === b ? null : r > b ? "red" : "blue";
-                const one = (c: Color, i: number) => (sides[c] ? fmt(sides[c][i].v[key]) : "—");
+                const num = (v: number | null) => <span title={precise(v)}>{fmt(v)}</span>;
+                const one = (c: Color, i: number) => (sides[c] ? num(sides[c][i].v[key]) : "—");
                 return (
                   <tr key={key} className="border-t border-white/10 tabular-nums">
                     {teams.red.map((_, i) => (
                       <td key={i} className="px-2 py-1.5 text-right text-neutral-400">{one("red", i)}</td>
                     ))}
-                    <td className={`px-2 py-1.5 text-right ${lead === "red" ? `font-bold ${TONE.red.strong}` : "text-neutral-200"}`}>{fmt(r)}</td>
+                    <td className={`px-2 py-1.5 text-right ${lead === "red" ? `font-bold ${TONE.red.strong}` : "text-neutral-200"}`}>{num(r)}</td>
                     <td className="px-2 py-1.5 text-center text-neutral-300">{label}</td>
-                    <td className={`px-2 py-1.5 ${lead === "blue" ? `font-bold ${TONE.blue.strong}` : "text-neutral-200"}`}>{fmt(b)}</td>
+                    <td className={`px-2 py-1.5 ${lead === "blue" ? `font-bold ${TONE.blue.strong}` : "text-neutral-200"}`}>{num(b)}</td>
                     {teams.blue.map((_, i) => (
                       <td key={i} className="px-2 py-1.5 text-neutral-400">{one("blue", i)}</td>
                     ))}

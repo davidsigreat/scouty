@@ -49,7 +49,7 @@ function Frame({ program, tag, children }: { program?: Program; tag?: string; ch
             <circle cx="28" cy="28" r="19" stroke="#fff" strokeWidth="5.5" />
             <path d="M20 35v-6M28 35V24M36 35V19" stroke="#38bdf8" strokeWidth="5" />
           </svg>
-          <div style={{ display: "flex", marginLeft: 16, fontSize: 40 }}>Scouty</div>
+          <div style={{ display: "flex", marginLeft: 16, fontSize: 40 }}>AllianceScope</div>
         </div>
         {tag && <div style={{ display: "flex", color: program ? ACCENT[program] : GRAY }}>{tag}</div>}
       </div>

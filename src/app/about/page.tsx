@@ -6,8 +6,8 @@ import { ProgramBadge } from "@/components/ui";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 
 export const metadata: Metadata = {
-  title: "About Scouty, FRC and FTC",
-  description: "What Scouty is for, how FRC and FTC work, and what OPR, EPA and Strength of Schedule mean.",
+  title: "About AllianceScope, FRC and FTC",
+  description: "What AllianceScope is for, how FRC and FTC work, and what OPR, EPA and Strength of Schedule mean.",
 };
 
 const link = "text-sky-300 hover:underline";
@@ -29,7 +29,7 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
 }
 
 const CONTENTS = [
-  ["scouty", "Scouty"],
+  ["scouty", "AllianceScope"],
   ["frc", "FRC"],
   ["ftc", "FTC"],
   ["matches", "Events"],
@@ -45,7 +45,7 @@ export default function Page() {
   return (
     <article className="mx-auto max-w-2xl space-y-7 text-neutral-300">
       <header className="space-y-3">
-        <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">About Scouty, FRC and FTC</h1>
+        <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">About AllianceScope, FRC and FTC</h1>
         <nav aria-label="On this page" className="flex flex-wrap gap-1.5 text-sm">
           {CONTENTS.map(([id, label]) => (
             <a key={id} href={`#${id}`} className="rounded-md bg-white/5 px-2.5 py-1 hover:bg-white/10">
@@ -55,9 +55,9 @@ export default function Page() {
         </nav>
       </header>
 
-      <Section id="scouty" title="What Scouty is for">
+      <Section id="scouty" title="What AllianceScope is for">
         <p>
-          Scouty puts results and stats for two robotics competitions, FRC and FTC, in one place. That information is usually spread over
+          AllianceScope puts results and stats for two robotics competitions, FRC and FTC, in one place. That information is usually spread over
           several sites, and few of them cover both programs.
         </p>
         <p>
@@ -75,6 +75,7 @@ export default function Page() {
         <p>
           FRC is the high school program (grades 9–12). Teams build large robots, most weighing over 100 pounds, to play a game that changes every
           year. The new game is revealed in January, and events run from late February or March until the championship in April.
+          Offseason events in the summer and fall still play that year&apos;s game, so one in October 2026 is part of the 2025–26 season (FRC 2026).
         </p>
         <p>
           Each match has two alliances, red and blue, with <strong className="text-neutral-100">three teams</strong> on each side. Robots start
@@ -106,7 +107,7 @@ export default function Page() {
         <p>
           Sometimes the schedule needs a team to play one extra match so every match is full. That team is a{" "}
           <strong className="text-neutral-100">surrogate</strong>, marked with a small <span className="font-bold text-amber-300">S</span> in
-          results. The match counts as usual for the other teams, but not toward the surrogate&apos;s own ranking. It does count in the season records shown on Scouty.
+          results. The match counts as usual for the other teams, but not toward the surrogate&apos;s own ranking. It does count in the season records shown on AllianceScope.
         </p>
         <p>
           Then the top teams choose partners, and those alliances stay together for the <strong className="text-neutral-100">playoffs</strong>{" "}
@@ -127,7 +128,7 @@ export default function Page() {
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <strong className="text-neutral-100">npOPR</strong> is the same thing without penalty points. Scouty uses it for FTC.
+            <strong className="text-neutral-100">npOPR</strong> is the same thing without penalty points. AllianceScope uses it for FTC.
           </li>
           <li>
             <strong className="text-neutral-100">Auto OPR</strong> and <strong className="text-neutral-100">TeleOp OPR</strong> cover only that
@@ -147,7 +148,7 @@ export default function Page() {
       <Section id="epa" title="EPA: Expected Points Added">
         <p>
           EPA also estimates <strong className="text-neutral-100">how many points a team adds to its alliance&apos;s score</strong>, but it
-          follows the team through the whole season. It was created by <Ext href={STATBOTICS_SITE}>Statbotics</Ext> for FRC, and Scouty only shows it for FRC teams.
+          follows the team through the whole season. It was created by <Ext href={STATBOTICS_SITE}>Statbotics</Ext> for FRC, and AllianceScope only shows it for FRC teams.
         </p>
         <p>
           Each team starts the season with an estimate based on its past years. Before a match, EPA predicts the score. Afterwards, teams that

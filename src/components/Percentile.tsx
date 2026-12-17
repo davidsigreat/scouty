@@ -1,5 +1,6 @@
 // Usable from client components: keep server-only imports out.
 import type { ReactNode } from "react";
+import { precise } from "@/lib/format";
 import type { Tier } from "@/lib/percentile";
 
 // No red or sky blue here: those mean the alliances. The two greens differ in lightness
@@ -19,11 +20,14 @@ const NAME: Record<Tier, string | undefined> = {
   low: "Bottom 25%",
 };
 
-/** A value on its percentile color. `fixed` is for stats colored by fixed steps, not percentiles. */
-export function Tinted({ tier, children, fixed = false }: { tier: Tier; children: ReactNode; fixed?: boolean }) {
+/**
+ * A value on its percentile color. `fixed` is for stats colored by fixed steps, not percentiles.
+ * Pass the number as `v`, and the `digits` it's shown with, to give more decimals on hover.
+ */
+export function Tinted({ tier, children, fixed = false, v, digits }: { tier: Tier; children: ReactNode; fixed?: boolean; v?: number | null; digits?: number }) {
   const filled = tier !== "mid";
   return (
-    <span title={fixed ? undefined : NAME[tier]} className={`${filled ? "-mx-1.5 inline-block rounded px-1.5" : ""} ${TONE[tier]}`}>
+    <span title={[precise(v, digits), fixed ? undefined : NAME[tier]].filter(Boolean).join(" · ") || undefined} className={`${filled ? "-mx-1.5 inline-block rounded px-1.5" : ""} ${TONE[tier]}`}>
       {children}
     </span>
   );

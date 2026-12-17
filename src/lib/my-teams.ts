@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 /** Starred teams, saved only in this browser, oldest star first. */
 export type Starred = { program: "frc" | "ftc"; number: number };
 
+/** "scouty" is the old app name. Saved data uses it in every "scouty:" key, so renaming them would lose it. */
 const KEY = "scouty:my-teams";
 /** Keeps the home page quick: each team is a few lookups. */
 export const MAX_STARRED = 10;

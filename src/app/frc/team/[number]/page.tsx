@@ -246,7 +246,7 @@ async function FrcTeamEvent({
 /** Loaded separately so a slow or down Statbotics never delays the rest of the page. */
 async function EpaCard({ number, year }: { number: number; year: number }) {
   const [epa, cutoffs] = await Promise.all([sbTeamYear(number, year), frcCutoffs(year).catch(() => null)]);
-  const tint = (key: string, v: number | null) => <Tinted tier={tierOf(v, cutoffs?.[key])}>{fmt(v)}</Tinted>;
+  const tint = (key: string, v: number | null) => <Tinted tier={tierOf(v, cutoffs?.[key])} v={v}>{fmt(v)}</Tinted>;
   return (
     <Card title={`${year} — Record and EPA (Statbotics)`} action={<Link href="/about#epa" className="text-xs text-sky-300 hover:underline">What is EPA?</Link>}>
       {epa && epa.total !== null ? (

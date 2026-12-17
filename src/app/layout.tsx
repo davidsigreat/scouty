@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL ?? "http://localhost:3000"),
-  ...sharing("/og/site", "Scouty: FRC and FTC stats in one place"),
-  title: { default: "Scouty — FRC & FTC stats", template: "%s · Scouty" },
+  ...sharing("/og/site", "AllianceScope: FRC and FTC stats in one place"),
+  title: { default: "AllianceScope — FRC & FTC stats", template: "%s · AllianceScope" },
   // Share only the site's address as the referrer, never a search query.
   referrer: "strict-origin",
   description: "Rankings, results and stats for FIRST Robotics Competition and FIRST Tech Challenge teams, in one place.",
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="flex items-center gap-1.5 text-lg font-bold tracking-tight pointer-coarse:min-h-10">
               <Logo />
               <span>
-                Scout<span className="text-sky-400">y</span>
+                Alliance<span className="text-sky-400">Scope</span>
               </span>
             </Link>
             <nav className="order-last flex w-full justify-between gap-x-3 whitespace-nowrap text-sm text-neutral-300 sm:order-none sm:w-auto sm:justify-start">
@@ -72,7 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </a>
           </p>
           <p className="mx-auto mt-2 max-w-3xl">
-            Scouty is a free community project. <i>FIRST</i>®, <i>FIRST</i>® Robotics Competition, FRC®, <i>FIRST</i>® Tech Challenge and FTC®
+            AllianceScope is a free community project. <i>FIRST</i>®, <i>FIRST</i>® Robotics Competition, FRC®, <i>FIRST</i>® Tech Challenge and FTC®
             are registered trademarks of <i>FIRST</i>® (
             <a href="https://www.firstinspires.org" className="underline hover:text-neutral-200">
               www.firstinspires.org
@@ -81,7 +81,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </p>
           <p className="mt-2">
             <Link href="/about" className="underline hover:text-neutral-200">
-              About Scouty, FRC and FTC
+              About AllianceScope, FRC and FTC
             </Link>{" "}
             ·{" "}
             <Link href="/developers" className="underline hover:text-neutral-200">

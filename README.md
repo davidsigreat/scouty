@@ -1,12 +1,12 @@
-# Scouty
+# AllianceScope
 
 Rankings, results and stats for *FIRST* Robotics Competition (FRC) and *FIRST* Tech Challenge (FTC) teams, in one place.
 
-**[Open Scouty](https://scouty-omega.vercel.app)** · [What the stats mean](https://scouty-omega.vercel.app/about) · [API docs](https://scouty-omega.vercel.app/developers)
+**[Open AllianceScope](https://scouty-omega.vercel.app)** · [What the stats mean](https://scouty-omega.vercel.app/about) · [API docs](https://scouty-omega.vercel.app/developers)
 
-Following both programs usually means using different sites for each one. Scouty has the same pages and tools for both. It is free, with no ads or accounts. It is not a scouting app, so it does not collect match data from your own scouts.
+Following both programs usually means using different sites for each one. AllianceScope has the same pages and tools for both. It is free, with no ads or accounts. It is not a scouting app, so it does not collect match data from your own scouts.
 
-[![Scouty season recap for FRC 4270 in 2026, with its record, EPA, best event and awards](docs/images/recap.png)](https://scouty-omega.vercel.app/frc/team/4270/recap?year=2026)
+[![AllianceScope season recap for FRC 4270 in 2026, with its record, EPA, best event and awards](docs/images/recap.png)](https://scouty-omega.vercel.app/frc/team/4270/recap?year=2026)
 
 ## What it does
 
@@ -33,7 +33,7 @@ If a number looks wrong, or you have an idea, please [open an issue](https://git
 | FRC EPA | [Statbotics](https://statbotics.popcornpenguins.com/docs/rest) API v3, through a community mirror | None |
 | FTC results and OPR | [FTCScout](https://ftcscout.org/api) GraphQL and REST | None |
 
-Scouty would not be possible without the people behind these projects. The original event data is from [*FIRST*](https://www.firstinspires.org).
+AllianceScope would not be possible without the people behind these projects. The original event data is from [*FIRST*](https://www.firstinspires.org).
 
 ## Public API
 
@@ -47,7 +47,7 @@ The [developer page](https://scouty-omega.vercel.app/developers) lists every add
 
 ## Run it locally
 
-Scouty is built with Next.js, React, TypeScript and Tailwind CSS. You need Node.js 22.18 or later.
+AllianceScope is built with Next.js, React, TypeScript and Tailwind CSS. You need Node.js 22.18 or later.
 
 ```bash
 git clone https://github.com/davidsigreat/scouty.git
@@ -72,7 +72,7 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 - **API responses** are shaped in `src/lib/api/format.ts`. Other apps rely on them, so fields can be added but not renamed or removed without a `v2`. Other routes under `/api` are for the site itself and can change at any time.
 - **Strength of Schedule** is in `src/lib/event/sos.ts`, and win chances are in `src/lib/prep/predict.ts`.
 
-[docs/research.md](docs/research.md) has the early research notes from before Scouty was built. Some of its plans have changed since then.
+[docs/research.md](docs/research.md) has the early research notes from before AllianceScope was built. Some of its plans have changed since then.
 
 ### Deploying
 
@@ -88,8 +88,8 @@ Import the repo in Vercel with the default Next.js settings, then set `TBA_API_K
 
 ## License
 
-Scouty's code is under the [MIT License](LICENSE). The license does not cover the data, which belongs to its sources and has its own terms, including non-commercial use.
+AllianceScope's code is under the [MIT License](LICENSE). The license does not cover the data, which belongs to its sources and has its own terms, including non-commercial use.
 
 ## Notice
 
-Scouty is a community project and is not affiliated with or endorsed by *FIRST*. *FIRST*®, *FIRST*® Robotics Competition, FRC®, *FIRST*® Tech Challenge and FTC® are registered trademarks of *FIRST*® ([www.firstinspires.org](https://www.firstinspires.org)), which is not overseeing, involved with, or responsible for this activity, product, or service.
+AllianceScope is a community project and is not affiliated with or endorsed by *FIRST*. *FIRST*®, *FIRST*® Robotics Competition, FRC®, *FIRST*® Tech Challenge and FTC® are registered trademarks of *FIRST*® ([www.firstinspires.org](https://www.firstinspires.org)), which is not overseeing, involved with, or responsible for this activity, product, or service.

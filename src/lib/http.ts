@@ -3,7 +3,7 @@ import "server-only";
 import { SITE_URL } from "./site";
 
 /** FTCScout asks apps to identify themselves, so this links to the deployed site. */
-const USER_AGENT = `Scouty/0.1 (FRC & FTC stats hub; ${SITE_URL ? `+${SITE_URL}/privacy` : "local development"})`;
+const USER_AGENT = `AllianceScope/0.1 (FRC & FTC stats hub; ${SITE_URL ? `+${SITE_URL}/privacy` : "local development"})`;
 
 export class UpstreamError extends Error {
   constructor(

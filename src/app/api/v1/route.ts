@@ -6,7 +6,7 @@ export const GET = route(async () => {
   const [frc, ftc] = await Promise.all([seasonRange("frc"), seasonRange("ftc")]);
   return {
     body: {
-      name: "Scouty API",
+      name: "AllianceScope API",
       version: 1,
       docs: "/developers",
       currentSeason: { frc: frc.current, ftc: ftc.current },

@@ -1,4 +1,4 @@
-# Scouty: research notes for an FRC + FTC scouting app
+# AllianceScope: research notes for an FRC + FTC scouting app
 
 Researched 2026-12-13. Verified means read from the live docs or API on that date. Anything not verified is marked **(unverified)**.
 
@@ -6,7 +6,7 @@ Researched 2026-12-13. Verified means read from the live docs or API on that dat
 
 ## 1. Summary
 
-**Direction (decided 2026-12-13):** Scouty is a **stats and results hub** for FRC and FTC in one place, like TBA + Statbotics + FTCScout + FTSee combined. It is **not** a scouting data-collection app. It's free and non-commercial, for the FIRST community and the user's own team.
+**Direction (decided 2026-12-13):** AllianceScope is a **stats and results hub** for FRC and FTC in one place, like TBA + Statbotics + FTCScout + FTSee combined. It is **not** a scouting data-collection app. It's free and non-commercial, for the FIRST community and the user's own team.
 
 1. **Nobody covers FRC and FTC in one place.** TBA and Statbotics are FRC only. FTCScout and FTSee are FTC only. One search box, one team page and one event page that work for both programs fills a real gap.
 2. **The data already exists. The value is in combining it.** Rankings, results and schedules come from TBA (FRC) and FTCScout (FTC). EPA comes from Statbotics (FRC). Our own metrics fill the holes: EPA for FTC (no public API has it), schedule luck, advancement tracking.
@@ -236,7 +236,7 @@ Known pain points from their own READMEs: JSON configs are hard to debug, the ev
 - New matches are pushed to visitors through the GraphQL `newMatches` subscription. It also clears the cache for the affected event and team pages.
 - FTSee also polls the FTC API for live events and refreshes everything else nightly.
 
-**What this means for Scouty:** we can go to the FTC API directly, the same way they do, instead of relying on FTCScout. But a once-a-minute loop needs something that runs on a schedule, and Vercel functions only run when called. Options:
+**What this means for AllianceScope:** we can go to the FTC API directly, the same way they do, instead of relying on FTCScout. But a once-a-minute loop needs something that runs on a schedule, and Vercel functions only run when called. Options:
 - refresh when someone views a live event page (described below)
 - a free external scheduler (for example cron-job.org, which can run every minute) calling a protected `/api/sync` route
 - later, a small always-on worker (Railway, Fly.io) if we outgrow those

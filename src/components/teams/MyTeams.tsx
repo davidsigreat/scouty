@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { TeamAvatar } from "@/components/TeamAvatar";
-import { dateRange, fmt } from "@/lib/format";
+import { dateRange, fmt, precise } from "@/lib/format";
 import { toggleStar, useStarred, type Starred } from "@/lib/my-teams";
 import { wltText } from "@/lib/teams/record";
 import type { TeamCard } from "@/lib/teams/summary-types";
@@ -122,7 +122,7 @@ function TeamBox({ program, number }: Starred) {
                 {card.record && card.stat && " · "}
                 {card.stat && (
                   <>
-                    {card.stat.label} <b className="tabular-nums text-neutral-100">{fmt(card.stat.value)}</b>
+                    {card.stat.label} <b title={precise(card.stat.value)} className="tabular-nums text-neutral-100">{fmt(card.stat.value)}</b>
                     {card.stat.rank && <span className="text-neutral-500"> #{card.stat.rank}</span>}
                   </>
                 )}

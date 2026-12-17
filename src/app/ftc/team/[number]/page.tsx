@@ -112,9 +112,9 @@ async function TeamContent({ params, searchParams }: Props) {
             <Suspense fallback={<RecordStat record={null} loading />}>
               <SeasonRecord team={number} season={season} />
             </Suspense>
-            <Stat label="Total npOPR" value={<Tinted tier={tierOfRank(qs.tot.rank, qs.count)}>{fmt(qs.tot.value)}</Tinted>} sub={`#${qs.tot.rank} of ${qs.count} worldwide`} />
-            <Stat label="Auto" value={<Tinted tier={tierOfRank(qs.auto.rank, qs.count)}>{fmt(qs.auto.value)}</Tinted>} sub={`#${qs.auto.rank}`} />
-            <Stat label="TeleOp" value={<Tinted tier={tierOfRank(qs.dc.rank, qs.count)}>{fmt(qs.dc.value)}</Tinted>} sub={`#${qs.dc.rank}`} />
+            <Stat label="Total npOPR" value={<Tinted tier={tierOfRank(qs.tot.rank, qs.count)} v={qs.tot.value}>{fmt(qs.tot.value)}</Tinted>} sub={`#${qs.tot.rank} of ${qs.count} worldwide`} />
+            <Stat label="Auto" value={<Tinted tier={tierOfRank(qs.auto.rank, qs.count)} v={qs.auto.value}>{fmt(qs.auto.value)}</Tinted>} sub={`#${qs.auto.rank}`} />
+            <Stat label="TeleOp" value={<Tinted tier={tierOfRank(qs.dc.rank, qs.count)} v={qs.dc.value}>{fmt(qs.dc.value)}</Tinted>} sub={`#${qs.dc.rank}`} />
             <Stat label="Events" value={team.events.length} />
             <div className="col-span-full pt-1">
               <PercentileKey note="among all teams this season" />

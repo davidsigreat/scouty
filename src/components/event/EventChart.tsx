@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useWidth } from "@/components/useWidth";
+import { precise } from "@/lib/format";
 import type { NChart, Program } from "@/lib/event/types";
 import { teamNumberOf } from "@/lib/team-id";
 import { ticks } from "@/lib/ticks";
@@ -184,7 +185,7 @@ export function EventChart({ chart, program }: { chart: NChart; program: Program
             {[...new Set([x, y, chart.total])].map((k) => (
               <div key={k} className="flex justify-between gap-2">
                 <span className="text-neutral-400">{label(k)}</span>
-                <span className="tabular-nums text-neutral-100">{sel.v[k]?.toFixed(1) ?? "–"}</span>
+                <span className="tabular-nums text-neutral-100">{precise(sel.v[k]) ?? sel.v[k]?.toFixed(1) ?? "–"}</span>
               </div>
             ))}
           </div>
@@ -220,7 +221,7 @@ export function EventChart({ chart, program }: { chart: NChart; program: Program
                       <span className="text-neutral-400">{p.name}</span>
                     </td>
                     {chart.axes.map((a) => (
-                      <td key={a.key} className="px-2 py-1 text-right tabular-nums">
+                      <td key={a.key} title={precise(p.v[a.key])} className="px-2 py-1 text-right tabular-nums">
                         {p.v[a.key]?.toFixed(1) ?? "–"}
                       </td>
                     ))}

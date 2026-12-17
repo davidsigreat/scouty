@@ -1,4 +1,4 @@
-/** Scouty's mark: a magnifying glass over stat bars. The favicon version is in scripts/make-icons.mjs. */
+/** AllianceScope's mark: a magnifying glass over stat bars. The favicon version is in scripts/make-icons.mjs. */
 export function Logo({ className = "h-6 w-6" }: { className?: string }) {
   return (
     <svg viewBox="5 5 53 53" fill="none" strokeLinecap="round" aria-hidden="true" className={className}>

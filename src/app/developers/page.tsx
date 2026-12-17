@@ -5,7 +5,7 @@ import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 
 export const metadata: Metadata = {
   title: "API for developers",
-  description: "Use Scouty's FRC and FTC events, matches, rankings and team stats in your own app.",
+  description: "Use AllianceScope's FRC and FTC events, matches, rankings and team stats in your own app.",
 };
 
 const link = "text-sky-300 hover:underline";
@@ -172,9 +172,9 @@ export default function Page() {
   return (
     <article className="mx-auto max-w-2xl space-y-7 text-neutral-300">
       <header>
-        <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">Scouty API</h1>
+        <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">AllianceScope API</h1>
         <p className="mt-2">
-          Use Scouty&apos;s events, matches, rankings and team stats in your own app. It&apos;s read-only JSON, needs no key, and can be called from a server, a
+          Use AllianceScope&apos;s events, matches, rankings and team stats in your own app. It&apos;s read-only JSON, needs no key, and can be called from a server, a
           script or a web page on any site.
         </p>
       </header>

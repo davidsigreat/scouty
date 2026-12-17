@@ -10,7 +10,7 @@ import { EventTeamTable } from "./EventTeamTable";
 import { combinesTeams, eventTabs } from "@/lib/event/tabs";
 import { teamCols, teamRows, type TeamTableView } from "@/lib/event/team-table";
 import type { NEvent, NMatch } from "@/lib/event/types";
-import { fmt, signed } from "@/lib/format";
+import { fmt, precise, signed } from "@/lib/format";
 import { BracketView } from "./Bracket";
 
 const played = (m: NMatch) => m.redScore !== null && m.blueScore !== null;
@@ -261,7 +261,7 @@ export function AwardsView({ ev }: { ev: NEvent }) {
         <Empty>No awards have been posted for this event yet.</Empty>
       )}
       {ev.awards.length > 0 && (
-        <p className="mt-3 text-xs text-neutral-500">Scouty doesn&apos;t show students&apos; names, only their team.</p>
+        <p className="mt-3 text-xs text-neutral-500">AllianceScope doesn&apos;t show students&apos; names, only their team.</p>
       )}
     </Card>
   );
@@ -427,7 +427,7 @@ function MatchInsights({ ev }: { ev: NEvent }) {
                           <TeamLink program={ev.program} number={r.team} />{" "}
                           <span className="text-neutral-400">{names.get(r.team)}</span>
                         </span>
-                        <span className="font-semibold tabular-nums">{fmt(r.values[c.key], c.digits)}</span>
+                        <span title={precise(r.values[c.key], c.digits)} className="font-semibold tabular-nums">{fmt(r.values[c.key], c.digits)}</span>
                       </div>
                       <div className="h-1 rounded bg-white/5">
                         <div
@@ -462,7 +462,7 @@ function SosInsights({ ev, names }: { ev: NEvent; names: Map<TeamId, string> }) 
               <TeamLink program={ev.program} number={r.team} /> <span className="text-neutral-400">{names.get(r.team)}</span>
             </span>
             <span className="shrink-0 tabular-nums">
-              <span className="text-neutral-500">Rank {r.rank}</span> <b className="ml-2">{signed(r.values.sos)}</b>
+              <span className="text-neutral-500">Rank {r.rank}</span> <b title={precise(r.values.sos)} className="ml-2">{signed(r.values.sos)}</b>
             </span>
           </li>
         ))}

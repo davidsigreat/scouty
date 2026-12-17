@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWidth } from "@/components/useWidth";
+import { precise } from "@/lib/format";
 import { HISTORY_STATS, MAX_COMPARED, type TeamHistory } from "@/lib/teams/history-types";
 import { ticks } from "@/lib/ticks";
 
@@ -239,7 +240,7 @@ export function HistoryChart({
                   <div className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full" style={{ background: l.color }} />
                     <span className="flex-1 font-medium text-neutral-100">{l.team}</span>
-                    <span className="tabular-nums text-neutral-100">{p.v[stat]?.toFixed(1) ?? "–"}</span>
+                    <span className="tabular-nums text-neutral-100">{precise(p.v[stat]) ?? p.v[stat]?.toFixed(1) ?? "–"}</span>
                   </div>
                   <div className="truncate pl-4 text-neutral-500">{[p.label, p.event].filter(Boolean).join(" · ")}</div>
                 </div>

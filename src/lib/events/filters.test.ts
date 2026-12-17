@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eventQueryString, filterOptions, frcEventSeason, matches, parseEventFilters, regionsOf, type IndexedEvent } from "./filters.ts";
+import { defaultEventSeason, schoolYearOf, eventQueryString, filterOptions, frcEventSeason, matches, parseEventFilters, regionsOf, type IndexedEvent } from "./filters.ts";
 import { ftcEventKind, frcEventKind } from "./kind.ts";
 
 const parse = (qs: string) => {
@@ -22,9 +22,20 @@ test("filters survive the address bar", () => {
   assert.equal(parse("program=frc&year=2026").season, 2025); // an address from before the lists were combined
 });
 
-test("FRC events are listed by school year", () => {
-  assert.equal(frcEventSeason("2026-03-19"), 2025);
-  assert.equal(frcEventSeason("2026-10-10"), 2026);
+test("an FRC year, offseason included, is one season", () => {
+  assert.equal(frcEventSeason(2026), 2025);
+  // Fall 2026: FTC is in 2026–27, FRC is still in the 2025–26 offseason.
+  assert.equal(defaultEventSeason("frc", { frc: 2026, ftc: 2026 }), 2025);
+  assert.equal(defaultEventSeason("ftc", { frc: 2026, ftc: 2026 }), 2026);
+  assert.equal(defaultEventSeason("", { frc: 2026, ftc: 2026 }), 2026);
+  // From January both are in 2026–27.
+  assert.equal(defaultEventSeason("frc", { frc: 2027, ftc: 2026 }), 2026);
+});
+
+test("next to FTC, FRC events go by date", () => {
+  assert.equal(schoolYearOf("2026-03-19"), 2025);
+  assert.equal(schoolYearOf("2026-08-31"), 2025);
+  assert.equal(schoolYearOf("2026-09-01"), 2026); // a fall offseason event shows with that fall's FTC events
 });
 
 test("filters combine", () => {

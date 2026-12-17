@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { PercentileKey, Tinted } from "@/components/Percentile";
-import { fmt } from "@/lib/format";
+import { fmt, precise } from "@/lib/format";
 import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { rankPicks, weakestPart, type PartKey, type PickSort, type PickTeam } from "@/lib/prep/picks";
 import type { PrepKey } from "@/lib/prep/predict";
@@ -123,7 +123,7 @@ function Picker({ program, id, teams, source }: { program: Program; id: string; 
                 )}
               </span>
             ))}
-            {total !== null && <span className="text-neutral-300">Combined {stat}: {fmt(total)}</span>}
+            {total !== null && <span title={precise(total)} className="text-neutral-300">Combined {stat}: {fmt(total)}</span>}
           </div>
           {weak && !full && (
             <p className="text-neutral-300">
@@ -181,7 +181,7 @@ function Picker({ program, id, teams, source }: { program: Program; id: string; 
                 </td>
                 {cols.map(([k]) => (
                   <td key={k} className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums">
-                    {t.v[k] === null ? <span className="text-neutral-500">–</span> : <Tinted tier={tierOf(t.v[k], cutoffs[k])}>{fmt(t.v[k])}</Tinted>}
+                    {t.v[k] === null ? <span className="text-neutral-500">–</span> : <Tinted tier={tierOf(t.v[k], cutoffs[k])} v={t.v[k]}>{fmt(t.v[k])}</Tinted>}
                   </td>
                 ))}
                 {ranked && <td className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums text-neutral-400">{t.rank ?? "–"}</td>}

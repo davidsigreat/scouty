@@ -10,6 +10,13 @@ export function signed(n: number | null | undefined, digits = 1): string {
   return Number(s) > 0 ? `+${s}` : s;
 }
 
+/** Up to three decimals, "81.146", for showing on hover. Undefined if `shown` decimals already say it all. */
+export function precise(n: number | null | undefined, shown = 1): string | undefined {
+  if (n === null || n === undefined || !Number.isFinite(n)) return undefined;
+  const full = Number(n.toFixed(3)) + 0;
+  return full === Number(n.toFixed(shown)) ? undefined : String(full);
+}
+
 export function place(...parts: (string | null | undefined)[]): string {
   return parts.filter(Boolean).join(", ");
 }

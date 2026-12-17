@@ -5,7 +5,7 @@ import { PercentileKey, Tinted } from "@/components/Percentile";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import type { Program } from "@/lib/event/types";
 import { sortTeams, type TeamCol, type TeamRow } from "@/lib/event/team-table";
-import { fmt, signed } from "@/lib/format";
+import { fmt, precise, signed } from "@/lib/format";
 import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { teamNumberOf } from "@/lib/team-id";
 import Link from "next/link";
@@ -34,7 +34,7 @@ export function EventTeamTable({ program, cols, rows, initial }: { program: Prog
     if (typeof v === "string") return v;
     if (c.kind === "seed") return `#${v}`;
     const text = c.signed ? signed(v, c.digits) : fmt(v, c.digits);
-    return c.tint ? <Tinted tier={tierOf(v, cutoffs[c.key])}>{text}</Tinted> : text;
+    return c.tint ? <Tinted tier={tierOf(v, cutoffs[c.key])} v={v} digits={c.digits}>{text}</Tinted> : <span title={precise(v, c.digits)}>{text}</span>;
   };
 
   return (

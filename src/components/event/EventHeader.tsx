@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { AutoRefresh } from "@/components/AutoRefresh";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
+import { LiveUpdates } from "@/components/LiveUpdates";
 import { LiveBadge, ProgramBadge } from "@/components/ui";
 import { dateRange } from "@/lib/format";
 import { eventTabs } from "@/lib/event/tabs";
 import { teamsToPlay } from "@/lib/event/to-play";
 import type { NEvent } from "@/lib/event/types";
+import { versionOf } from "@/lib/event/version";
 import { eventIdFromHref } from "@/lib/api/format";
 import { MyNextMatches } from "@/components/teams/NextMatch";
 import { EventTabs } from "./EventTabs";
@@ -15,6 +16,7 @@ export function EventHeader({ ev }: { ev: NEvent }) {
   const toPlay = teamsToPlay(ev);
   return (
     <header className="space-y-3">
+      {ev.live && <LiveUpdates program={ev.program} event={eventIdFromHref(ev.basePath)} version={versionOf(ev)} />}
       <div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
           <ProgramBadge program={ev.program} />
@@ -41,7 +43,6 @@ export function EventHeader({ ev }: { ev: NEvent }) {
               {l.label} ↗
             </a>
           ))}
-          {ev.live && <AutoRefresh seconds={60} />}
         </div>
       </div>
       {toPlay.length > 0 && <MyNextMatches program={ev.program} event={eventIdFromHref(ev.basePath)} teams={toPlay} />}

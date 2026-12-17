@@ -288,7 +288,7 @@ export function TeamTable({
                         )}
                         {/* Same width in every row, so the bars line up. */}
                         <span className={sorted ? "min-w-[5ch]" : undefined}>
-                          <Tinted tier={tierOf(val, cutoffs[c.key])} fixed={/^rp\d$/.test(c.key)}>
+                          <Tinted tier={tierOf(val, cutoffs[c.key])} fixed={/^rp\d$/.test(c.key)} v={val} digits={c.digits}>
                             {fmt(val, c.digits)}
                           </Tinted>
                         </span>

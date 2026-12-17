@@ -3,7 +3,7 @@ import { ftcEvents } from "@/lib/ftcscout";
 import { place } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON } from "@/lib/seasons";
 import { tbaEvents } from "@/lib/tba";
-import { filterOptions, frcEventSeason, matches, regionsOf, type Choice, type EventFilters, type EventRow, type IndexedEvent, type Program } from "./filters";
+import { defaultEventSeason, filterOptions, schoolYearOf, matches, regionsOf, type Choice, type EventFilters, type EventRow, type IndexedEvent, type Program } from "./filters";
 import { frcEventKind, ftcEventKind } from "./kind";
 
 export type { EventRow } from "./filters";
@@ -57,16 +57,24 @@ export async function eventsWhere(program: Program, season: number, keep: (state
   return rows.sort(byDate);
 }
 
-/** The events of one season (September to August), and which program's list couldn't load. */
+/**
+ * The events of one season, and which program's list couldn't load. `current` is the season the
+ * list opens on, which also keeps the FRC events announced past its end.
+ */
 async function seasonEvents(program: "" | Program, season: number, current: number) {
   const all = () => true;
-  const frc = async () => {
+  // FRC alone lists a whole FRC year, offseason included. Next to FTC it goes by date instead, so
+  // the fall's FRC offseason events show with the FTC events of the same weeks.
+  const frcByDate = async () => {
     const years = await Promise.all([eventsWhere("frc", season, all), eventsWhere("frc", season + 1, all)]);
-    // The current season also keeps events announced for next fall, which no listed season has yet.
-    return years.flat().filter((e) => frcEventSeason(e.start) === season || (season === current && frcEventSeason(e.start) > season));
+    return years.flat().filter((e) => {
+      const s = schoolYearOf(e.start);
+      return s === season || (season === current && s > season);
+    });
   };
   const jobs: [Program, Promise<IndexedEvent[]>][] = [];
-  if (program !== "ftc") jobs.push(["frc", frc()]);
+  if (program === "frc") jobs.push(["frc", eventsWhere("frc", season + 1, all)]); // the FRC year is the season's second
+  if (program === "") jobs.push(["frc", frcByDate()]);
   if (program !== "frc" && season >= FTC_FIRST_SEASON) jobs.push(["ftc", eventsWhere("ftc", season, all)]);
   const done = await Promise.allSettled(jobs.map(([, job]) => job));
   const failed = jobs.filter((_, i) => done[i].status === "rejected").map(([p]) => p);
@@ -87,8 +95,9 @@ function pageOf(list: IndexedEvent[], offset: number): EventPage {
 
 /** One page of matching events, in one month ("2026-03") or all of them (""). */
 export async function eventsPage(f: EventFilters, month: string, offset: number): Promise<EventPage> {
-  const { ftc: current, today } = await currentSeasons();
-  const { events, failed } = await seasonEvents(f.program, f.season || current, current);
+  const { today, ...current } = await currentSeasons();
+  const now = defaultEventSeason(f.program, current);
+  const { events, failed } = await seasonEvents(f.program, f.season || now, now);
   // Offsets count both programs' events, so a page with one missing would skip or repeat some.
   if (failed.length) throw new Error(`${failed[0].toUpperCase()} events couldn't load`);
   return pageOf(events.filter((e) => e.start.startsWith(month) && matches(e, f, today)), offset);
@@ -97,10 +106,11 @@ export async function eventsPage(f: EventFilters, month: string, offset: number)
 /**
  * What the events page renders up front: the filter choices, the months with matches, and the first
  * page of the month that starts open (the current month, else the next one with events; none for
- * other seasons). Searches and short lists skip the months: `flat` is their first page.
+ * past seasons). Searches and short lists skip the months: `flat` is their first page.
  */
 export async function eventsView(f: EventFilters) {
-  const { ftc: current, today } = await currentSeasons();
+  const { today, ...seasons } = await currentSeasons();
+  const current = defaultEventSeason(f.program, seasons);
   const season = f.season || current;
   const { events, failed } = await seasonEvents(f.program, season, current);
   const list = events.filter((e) => matches(e, f, today));
@@ -113,7 +123,7 @@ export async function eventsView(f: EventFilters) {
   }
   const keys = [...months.keys()];
   const thisMonth = today.slice(0, 7);
-  const openMonth = season !== current ? null : f.status === "past" ? (keys.at(-1) ?? null) : (keys.find((k) => k >= thisMonth) ?? null);
+  const openMonth = season < current ? null : f.status === "past" ? (keys.at(-1) ?? null) : (keys.find((k) => k >= thisMonth) ?? null);
   const flat = f.q !== "" || list.length <= EVENT_PAGE_SIZE;
   return {
     today,

@@ -10,12 +10,15 @@ import { countryOf } from "@/lib/regions/list";
 export function EventFilterBar({
   f,
   season,
+  current,
   seasons,
   options,
 }: {
   f: EventFilters;
   season: number;
-  seasons: { value: number; label: string }[]; // current first
+  /** The season shown when the address doesn't name one. */
+  current: number;
+  seasons: { value: number; label: string }[];
   options: { types: Option[]; countries: Option[]; states: Option[] };
 }) {
   const router = useRouter();
@@ -58,7 +61,7 @@ export function EventFilterBar({
           className="rounded-md border border-white/10 bg-neutral-900 px-2.5 py-1.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-sky-400 focus:outline-none"
         />
       </label>
-      <Select label="Season" value={String(season)} onChange={(v) => go({ season: Number(v) === seasons[0].value ? 0 : Number(v) })}>
+      <Select label="Season" value={String(season)} onChange={(v) => go({ season: Number(v) === current ? 0 : Number(v) })}>
         {seasons.map((s) => (
           <option key={s.value} value={s.value}>
             {s.label}

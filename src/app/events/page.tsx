@@ -4,7 +4,7 @@ import { EventFilterBar } from "@/components/EventFilterBar";
 import { EventsBrowser } from "@/components/EventsBrowser";
 import { ProgramPicker } from "@/components/ProgramPicker";
 import { attempt, DataError, Skeleton } from "@/components/ui";
-import { eventQueryString, parseEventFilters, type EventFilters } from "@/lib/events/filters";
+import { defaultEventSeason, eventQueryString, parseEventFilters, type EventFilters } from "@/lib/events/filters";
 import { eventsView } from "@/lib/events/list";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 
@@ -13,10 +13,12 @@ export const metadata: Metadata = { title: "Events", description: "Every FRC and
 async function Content({ searchParams }: PageProps<"/events">) {
   const sp = await searchParams;
   const f = parseEventFilters((k) => (typeof sp[k] === "string" ? (sp[k] as string) : null));
-  const { ftc: current } = await currentSeasons();
+  const now = await currentSeasons();
+  const current = defaultEventSeason(f.program, now);
   const season = f.season || current;
   const label = (s: number) => ftcSeasonLabel(s) + (f.program === "frc" ? ` (FRC ${s + 1})` : "");
-  const seasons = Array.from({ length: 12 }, (_, i) => current - i).filter((s) => f.program !== "ftc" || s >= FTC_FIRST_SEASON);
+  // From the FTC season, which in the fall is FRC's next one: its events are announced by then.
+  const seasons = Array.from({ length: 12 }, (_, i) => now.ftc - i).filter((s) => f.program !== "ftc" || s >= FTC_FIRST_SEASON);
   if (!seasons.includes(season)) seasons.push(season);
 
   // FRC and FTC have different types.
@@ -31,7 +33,7 @@ async function Content({ searchParams }: PageProps<"/events">) {
         </h1>
         <ProgramPicker value={f.program} hrefs={{ all: href(""), frc: href("frc"), ftc: href("ftc") }} />
       </div>
-      <EventFilterBar f={f} season={season} seasons={seasons.map((s) => ({ value: s, label: label(s) }))} options={res.data?.options ?? { types: [], countries: [], states: [] }} />
+      <EventFilterBar f={f} season={season} current={current} seasons={seasons.map((s) => ({ value: s, label: label(s) }))} options={res.data?.options ?? { types: [], countries: [], states: [] }} />
       {res.error ? (
         <DataError error={res.error} />
       ) : (

@@ -31,7 +31,7 @@ export const STATUSES = [
 /** "" (or 0 for the season, meaning the current one) leaves a filter off. */
 export type EventFilters = {
   program: "" | Program;
-  /** A season runs from September to August and is named by its first year, for both programs. */
+  /** Named by its first year for both programs: 2025 is FTC from September 2025 and all of FRC 2026, offseason included. */
   season: number;
   /** Type code such as "LM". */
   type: string;
@@ -62,8 +62,15 @@ export function eventQueryString(f: EventFilters, extra: Record<string, string |
   return p.toString();
 }
 
-/** The season an FRC event is listed under: its fall events come before the next year's game. */
-export const frcEventSeason = (start: string) => Number(start.slice(0, 4)) - (Number(start.slice(5, 7)) >= 9 ? 0 : 1);
+/** The season an FRC year's events are listed under. Fall offseason events still play that year's game, so 2026 is all 2025–26. */
+export const frcEventSeason = (year: number) => year - 1;
+
+/** The September-to-August season a date falls in, "2026-10-10" -> 2026: how FRC events are listed next to FTC's. */
+export const schoolYearOf = (date: string) => Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) >= 9 ? 0 : 1);
+
+/** The season the list opens on. In the fall FTC has started its next season, but FRC is still in its offseason. */
+export const defaultEventSeason = (program: EventFilters["program"], current: { frc: number; ftc: number }) =>
+  program === "frc" ? frcEventSeason(current.frc) : current.ftc;
 
 const slugOf = (s: string) =>
   s

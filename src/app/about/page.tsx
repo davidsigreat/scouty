@@ -75,6 +75,7 @@ export default function Page() {
         <p>
           FRC is the high school program (grades 9–12). Teams build large robots, most weighing over 100 pounds, to play a game that changes every
           year. The new game is revealed in January, and events run from late February or March until the championship in April.
+          Offseason events in the summer and fall still play that year&apos;s game, so one in October 2026 is part of the 2025–26 season (FRC 2026).
         </p>
         <p>
           Each match has two alliances, red and blue, with <strong className="text-neutral-100">three teams</strong> on each side. Robots start

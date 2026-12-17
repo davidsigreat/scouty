@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { attempt, Card, DataError, Empty, ProgramBadge, TeamLink } from "@/components/ui";
-import { fmt } from "@/lib/format";
+import { fmt, precise } from "@/lib/format";
 import { teamListHref, type Region } from "@/lib/regions/list";
 import { regionTeams } from "@/lib/regions/load";
 
@@ -32,7 +32,7 @@ export async function TopTeams({ region, program, top = 10 }: { region: Region |
         <>
           <ol className="divide-y divide-white/5 text-sm">
             {res.data.rows.map((t, i) => (
-              <li key={t.n} className="relative flex items-center gap-2 py-1.5 hover:bg-white/[0.03] pointer-coarse:py-2.5">
+              <li key={t.n} title={precise(t.value)} className="relative flex items-center gap-2 py-1.5 hover:bg-white/[0.03] pointer-coarse:py-2.5">
                 <span className="w-5 shrink-0 text-right tabular-nums text-neutral-500">{i + 1}</span>
                 <TeamAvatar program={program} number={t.n} />
                 <span className="min-w-0 flex-1 truncate">

@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { LiveUpdates } from "@/components/LiveUpdates";
 import { LocalTime } from "@/components/LocalTime";
 import { Suspense } from "react";
 import { MatchPrediction } from "@/components/prep/MatchPrediction";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { attempt, Card, Empty, Skeleton, TeamLink } from "@/components/ui";
+import { eventIdFromHref } from "@/lib/api/format";
 import type { Cell, MatchDetail } from "@/lib/event/match";
 import type { NEvent } from "@/lib/event/types";
+import { versionOf } from "@/lib/event/version";
 import { prepSeason } from "@/lib/prep/load";
 import { ALLIANCE_SIZE } from "@/lib/prep/predict";
 import type { TeamId } from "@/lib/team-id";
@@ -92,6 +95,8 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
 
   return (
     <div className="space-y-5">
+      {/* Checks the event and this match's breakdown and videos, so the header's copy stays quiet here. */}
+      {ev.live && <LiveUpdates program={ev.program} event={eventIdFromHref(ev.basePath)} match={slug} version={versionOf([ev, m])} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">{m.title}</h2>

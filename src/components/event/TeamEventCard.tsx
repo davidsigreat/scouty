@@ -8,7 +8,7 @@ import { sosRank } from "@/lib/event/sos";
 import { teamsToPlay } from "@/lib/event/to-play";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { LiveBadge } from "@/components/ui";
-import { dateRange, signed } from "@/lib/format";
+import { dateRange, precise, signed } from "@/lib/format";
 import { allianceAward } from "@/lib/event/awards";
 import type { NEvent, NMatch } from "@/lib/event/types";
 
@@ -90,7 +90,7 @@ export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; 
                 Strength of Schedule
               </Link>
               <span className="text-right tabular-nums">
-                <b>{signed(sos)}</b>
+                <b title={precise(sos)}>{signed(sos)}</b>
                 <span className="block whitespace-nowrap text-xs text-neutral-500">#{sosRank(sosOf, sos)} hardest of {sosOf.filter((v) => v !== null).length}</span>
               </span>
             </div>

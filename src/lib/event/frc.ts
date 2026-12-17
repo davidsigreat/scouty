@@ -234,7 +234,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     kind: frcEventKind(ev.event_type),
     week: ev.week !== null ? `Week ${ev.week + 1}` : "",
     seasonLabel: String(ev.year),
-    seasonHref: `/events?program=frc&season=${frcEventSeason(ev.start_date)}`,
+    seasonHref: `/events?program=frc&season=${frcEventSeason(ev.year)}`,
     start: ev.start_date,
     end: ev.end_date,
     location: place(ev.location_name, ev.city, ev.state_prov, ev.country),

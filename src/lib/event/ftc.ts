@@ -1,5 +1,5 @@
 import { ftcEventKind } from "@/lib/events/kind";
-import { cleanRecipients } from "./awards";
+import { cleanRecipients, ftcStudentAward } from "./awards";
 import { ftcParts } from "./score-parts";
 import { oprReady, SOS_COL, strengthOfSchedule } from "./sos";
 import { hasPreview } from "./tabs";
@@ -108,22 +108,19 @@ const AWARD_NAMES: Record<string, string> = {
   Finalist: "Finalist Alliance",
   JudgesChoice: "Judges' Choice Award",
   TopRanked: "Top Ranked Team",
-  DeansListWinner: "Dean's List Winner",
-  DeansListFinalist: "Dean's List Finalist",
-  DeansListSemiFinalist: "Dean's List Semi-Finalist",
   DivisionWinner: "Division Winner",
   DivisionFinalist: "Division Finalist",
   ConferenceFinalist: "Conference Finalist",
 };
 const PLACE = ["", "", " — 2nd place", " — 3rd place"];
 
-// The Compass Award goes to a mentor; other awards naming a person (Dean's List) name a student, so
+// The Compass Award goes to a mentor; other awards naming a person (Dean's List, now Leadership) name a student, so
 // those show only the team.
 function awards(ev: FtcEventDetail): NAward[] {
   const groups = new Map<string, NAward & { sort: number }>();
   for (const a of ev.awards) {
     const teamAward = a.type === "Winner" || a.type === "Finalist";
-    const name = (AWARD_NAMES[a.type] ?? `${spaced(a.type)} Award`) + (teamAward ? "" : (PLACE[a.placement] ?? ` — #${a.placement}`));
+    const name = (ftcStudentAward(a.type, ev.start) ?? AWARD_NAMES[a.type] ?? `${spaced(a.type)} Award`) + (teamAward ? "" : (PLACE[a.placement] ?? ` — #${a.placement}`));
     const idx = AWARD_ORDER.indexOf(a.type);
     const g = groups.get(name) ?? { name, recipients: [], sort: (idx < 0 ? 99 : idx) * 10 + a.placement };
     g.recipients.push({ team: a.teamNumber, person: a.type === "Compass" ? a.personName : null, ...(/^(DeansList|Leadership)/.test(a.type) && { students: 1 }) });

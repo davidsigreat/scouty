@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bannerTitles, cleanRecipients } from "./awards.ts";
+import { allianceAward, bannerTitles, cleanRecipients, ftcStudentAward } from "./awards.ts";
 
 test("students from one team are counted together, without names", () => {
   const list = [
@@ -19,6 +19,14 @@ test("students from one team are counted together, without names", () => {
 test("other awards keep one entry per team and person", () => {
   const team = { team: 1, person: null };
   assert.deepEqual(cleanRecipients([team, team, { team: null, person: "Pat" }]), [team, { team: null, person: "Pat" }]);
+});
+
+test("FTC's student award changes name with events from February 18, 2026", () => {
+  assert.equal(ftcStudentAward("DeansListSemiFinalist", "2026-02-17"), "Dean's List Semi-Finalist");
+  assert.equal(ftcStudentAward("DeansListSemiFinalist", "2026-02-18"), "FIRST Leadership Award Semi-Finalist");
+  assert.equal(ftcStudentAward("DeansListWinner", "2026-04-29"), "FIRST Leadership Award Winner");
+  assert.equal(ftcStudentAward("Winner", "2026-04-29"), null);
+  assert.equal(allianceAward("FIRST Leadership Award Winner"), null);
 });
 
 test("banners are for winning and the top FRC award, at official events", () => {

@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import { TeamEventCard } from "@/components/event/TeamEventCard";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, RecordStat, Skeleton, Stat } from "@/components/ui";
+import { ftcStudentAward } from "@/lib/event/awards";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcEventKind } from "@/lib/events/kind";
 import { ftcTeam } from "@/lib/ftcscout";
@@ -57,7 +58,7 @@ async function TeamContent({ params, searchParams }: Props) {
     .sort((a, b) => b - a);
   const qs = team.quickStats;
   const events = [...team.events].sort((a, b) => a.event.start.localeCompare(b.event.start));
-  const eventNames = new Map(team.events.map((e) => [e.eventCode, e.event.name]));
+  const eventByCode = new Map(team.events.map((e) => [e.eventCode, e.event]));
 
   return (
     <div className="space-y-5">
@@ -166,9 +167,9 @@ async function TeamContent({ params, searchParams }: Props) {
           <ul className="space-y-1 text-sm">
             {team.awards.map((a, i) => (
               <li key={i}>
-                {spaced(a.type)}
+                {ftcStudentAward(a.type, eventByCode.get(a.eventCode)?.start ?? "") ?? spaced(a.type)}
                 {a.placement > 1 ? ` #${a.placement}` : ""}{" "}
-                <span className="text-neutral-500">— {eventNames.get(a.eventCode) ?? a.eventCode}</span>
+                <span className="text-neutral-500">— {eventByCode.get(a.eventCode)?.name ?? a.eventCode}</span>
               </li>
             ))}
           </ul>

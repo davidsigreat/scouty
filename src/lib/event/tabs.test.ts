@@ -45,6 +45,7 @@ test("teams and rankings share a tab once the event is over", () => {
   const at = (patch: object) => ({ kind: { code: "LM" }, preview: false, live: false, teams: [{}], rankings: [{}], alliances: [], awards: [], matches: [], ...patch }) as unknown as NEvent;
   assert.deepEqual(eventTabs(at({})), ["results", "standings", "awards", "insights"]);
   assert.deepEqual(eventTabs(at({ live: true })), ["results", "prediction", "rankings", "awards", "teams", "insights"]);
+  assert.deepEqual(eventTabs(at({ program: "ftc", kind: { code: "CH" }, basePath: "/ftc/event/2026/USHICMP", alliances: [{}] })), ["results", "standings", "awards", "advancement", "insights"]);
   assert.equal(combinesTeams(at({ rankings: [] })), false, "no rankings to combine");
   assert.deepEqual(eventTabs(at({ kind: { noMatches: true }, awards: [{}] })), ["about", "standings", "awards"]);
 });

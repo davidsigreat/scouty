@@ -1,6 +1,7 @@
+import { hasAdvancement } from "./advancement.ts";
 import type { NEvent } from "./types";
 
-export type EventTab = "about" | "preview" | "prediction" | "picks" | "results" | "rankings" | "standings" | "awards" | "teams" | "insights";
+export type EventTab = "about" | "preview" | "prediction" | "picks" | "results" | "rankings" | "standings" | "awards" | "advancement" | "teams" | "insights";
 
 /**
  * Tabs to show for an event. Competitions get all of them, even before there is data. Types that
@@ -12,8 +13,9 @@ export function eventTabs(ev: NEvent): EventTab[] {
     const prediction: EventTab[] = hasPrediction(ev) ? ["prediction"] : [];
     const first: EventTab[] = ev.preview ? ["preview", ...prediction, "results"] : ["results", ...prediction];
     const picks: EventTab[] = hasPicks(ev) ? ["picks"] : [];
-    if (combinesTeams(ev)) return [...first, "standings", ...picks, "awards", "insights"];
-    return [...first, "rankings", ...picks, "awards", "teams", "insights"];
+    const advancement: EventTab[] = hasAdvancement(ev) ? ["advancement"] : [];
+    if (combinesTeams(ev)) return [...first, "standings", ...picks, "awards", ...advancement, "insights"];
+    return [...first, "rankings", ...picks, "awards", ...advancement, "teams", "insights"];
   }
   const tabs: EventTab[] = [];
   const combined = combinesTeams(ev);

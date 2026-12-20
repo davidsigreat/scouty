@@ -14,8 +14,10 @@ export type TeamCol = {
   /** Direction of the first click: low to high for ranks and names, high to low for stats. */
   asc?: boolean;
   title?: string;
+  /** Draws a bar behind the number, full at this value. */
+  max?: number;
 };
-export type TeamRow = { team: TeamId; name: string; v: Record<string, number | string | null> };
+export type TeamRow = { team: TeamId; name: string; /** Stands out from the other rows. */ on?: boolean; v: Record<string, number | string | null> };
 
 const TEAM: TeamCol = { key: "team", label: "Team", kind: "team", asc: true };
 const RANK: TeamCol = { key: "rank", label: "#", kind: "number", digits: 0, asc: true, title: "Rank after qualification matches" };

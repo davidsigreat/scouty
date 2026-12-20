@@ -34,6 +34,14 @@ export function EventTeamTable({ program, starSeason, cols, rows, initial }: { p
     if (v === null) return <span className="text-neutral-500">–</span>;
     if (typeof v === "string") return v;
     if (c.kind === "seed") return `#${v}`;
+    if (c.max) {
+      return (
+        <span className="relative block min-w-14 overflow-hidden rounded bg-white/[0.04] px-1.5">
+          <span aria-hidden className="absolute inset-y-0 left-0 bg-sky-400/25" style={{ width: `${Math.min(100, Math.max(0, (v / c.max) * 100))}%` }} />
+          <span className={`relative ${v ? "" : "text-neutral-500"}`}>{fmt(v, c.digits)}</span>
+        </span>
+      );
+    }
     const text = c.signed ? signed(v, c.digits) : fmt(v, c.digits);
     return c.tint ? <Tinted tier={tierOf(v, cutoffs[c.key])} v={v} digits={c.digits}>{text}</Tinted> : <span title={precise(v, c.digits)}>{text}</span>;
   };
@@ -75,10 +83,10 @@ export function EventTeamTable({ program, starSeason, cols, rows, initial }: { p
           </thead>
           <tbody>
             {sorted.map((r) => (
-              <tr key={r.team} className="hover:bg-white/[0.03]">
+              <tr key={r.team} className={r.on ? "bg-emerald-400/10 hover:bg-emerald-400/15" : "hover:bg-white/[0.03]"}>
                 {cols.map((c) =>
                   c.kind === "team" ? (
-                    <td key={c.key} className="pin-left max-w-40 truncate border-b border-white/5 px-2 py-1.5 sm:max-w-none">
+                    <td key={c.key} className="pin-left max-w-40 truncate border-b border-white/5 px-2 py-1.5 sm:max-w-none" style={r.on ? { background: "#152727" } : undefined}>
                       <TeamAvatar program={program} number={r.team} className="mr-1.5" />
                       {starSeason && <WorldsStar program={program} season={starSeason} team={r.team} />}
                       <Link href={`/${program}/team/${teamNumberOf(r.team)}`} className="text-sky-300 hover:underline">
@@ -89,7 +97,7 @@ export function EventTeamTable({ program, starSeason, cols, rows, initial }: { p
                   ) : (
                     <td
                       key={c.key}
-                      className={`border-b border-white/5 px-2 py-1.5 ${c.kind === "text" ? "text-neutral-400" : "text-right tabular-nums"} ${c.key === "rank" || c.key === col.key ? "font-semibold" : ""}`}
+                      className={`border-b border-white/5 px-2 py-1.5 ${c.kind === "text" ? (r.on ? "text-emerald-300" : "text-neutral-400") : "text-right tabular-nums"} ${c.key === "rank" || c.key === col.key ? "font-semibold" : ""}`}
                     >
                       {cell(c, r)}
                     </td>

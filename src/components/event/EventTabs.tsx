@@ -14,6 +14,7 @@ const TABS: Record<EventTab, { label: string; path: string }> = {
   rankings: { label: "Rankings", path: "/rankings" },
   standings: { label: "Teams & rankings", path: "/rankings" },
   awards: { label: "Awards", path: "/awards" },
+  advancement: { label: "Advancement", path: "/advancement" },
   teams: { label: "Teams", path: "/teams" },
   insights: { label: "Insights", path: "/insights" },
 };

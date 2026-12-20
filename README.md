@@ -13,7 +13,7 @@ Following both programs usually means using different sites for each one. Allian
 - **Teams:** season record, EPA or OPR, every match event by event, win banners, a star for teams with a Worlds spot, and a season recap to share
 - **Team lists:** sort and filter every team in a season, with numbers colored by percentile
 - **Compare:** up to five teams on one chart over a season
-- **Events:** results, rankings, awards, playoff brackets, Strength of Schedule, and a preview before the first score is in
+- **Events:** results, rankings, awards, playoff brackets, FTC advancement points, Strength of Schedule, and a preview before the first score is in
 - **Match prediction:** an estimated win chance for any two alliances
 - **Alliance picks:** ranks the teams still available by what your alliance needs
 - **My Teams:** star teams to keep them on your home page, with their next match

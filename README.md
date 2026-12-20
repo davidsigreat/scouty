@@ -2,11 +2,11 @@
 
 Rankings, results and stats for *FIRST* Robotics Competition (FRC) and *FIRST* Tech Challenge (FTC) teams, in one place.
 
-**[Open AllianceScope](https://scouty-omega.vercel.app)** · [What the stats mean](https://scouty-omega.vercel.app/about) · [API docs](https://scouty-omega.vercel.app/developers)
+**[Open AllianceScope](https://alliance-scope.vercel.app)** · [What the stats mean](https://alliance-scope.vercel.app/about) · [API docs](https://alliance-scope.vercel.app/developers)
 
 Following both programs usually means using different sites for each one. AllianceScope has the same pages and tools for both. It is free, with no ads or accounts. It is not a scouting app, so it does not collect match data from your own scouts.
 
-[![AllianceScope season recap for FRC 4270 in 2026, with its record, EPA, best event and awards](docs/images/recap.png)](https://scouty-omega.vercel.app/frc/team/4270/recap?year=2026)
+[![AllianceScope season recap for FRC 4270 in 2026, with its record, EPA, best event and awards](docs/images/recap.png)](https://alliance-scope.vercel.app/frc/team/4270/recap?year=2026)
 
 ## What it does
 
@@ -24,7 +24,7 @@ Predictions are estimates based on EPA for FRC and OPR for FTC. They cannot see 
 
 ## Feedback
 
-If a number looks wrong, or you have an idea, please [open an issue](https://github.com/davidsigreat/scouty/issues) and include a link to the page. Scores come from the sources below, so a result that is also wrong there has to be corrected at the source. To ask for something to be removed, use the contact on the [privacy page](https://scouty-omega.vercel.app/privacy).
+If a number looks wrong, or you have an idea, please [open an issue](https://github.com/davidsigreat/scouty/issues) and include a link to the page. Scores come from the sources below, so a result that is also wrong there has to be corrected at the source. To ask for something to be removed, use the contact on the [privacy page](https://alliance-scope.vercel.app/privacy).
 
 ## Where the data comes from
 
@@ -42,10 +42,10 @@ AllianceScope would not be possible without the people behind these projects. Th
 `/api/v1` is a read-only JSON API that needs no key and can be called from any site. For example:
 
 ```bash
-curl https://scouty-omega.vercel.app/api/v1/frc/teams/4270
+curl https://alliance-scope.vercel.app/api/v1/frc/teams/4270
 ```
 
-The [developer page](https://scouty-omega.vercel.app/developers) lists every address.
+The [developer page](https://alliance-scope.vercel.app/developers) lists every address.
 
 ## Run it locally
 

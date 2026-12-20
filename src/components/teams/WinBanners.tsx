@@ -20,35 +20,39 @@ export async function WinBanners({ team, events }: { team: number; events: Promi
   const banners = loaded.flatMap((ev) => (ev ? bannerTitles(ev, team).map((title) => ({ ev, title })) : []));
   if (!banners.length) return null;
   return (
-    <ul aria-label="Banners" className={`grid grid-cols-[repeat(auto-fill,10rem)] gap-3 uppercase ${archivo.className}`}>
-      {banners.map(({ ev, title }) => (
-        <li key={`${ev.basePath}:${title}`} className="flex">
-          <Link
-            href={ev.basePath}
-            className={`flex min-h-[268px] w-full flex-col items-center px-1.5 text-center font-extrabold leading-none text-white [font-stretch:108%] hover:brightness-110 focus-visible:brightness-110 ${ev.program === "frc" ? "bg-[#005ca5] pb-5 pt-8" : "bg-[#ff6e12] pb-[26px] pt-[23px]"}`}
-          >
-            {ev.program === "frc" ? (
-              <>
-                <Image src={frcLogo} alt="FIRST Robotics Competition" unoptimized className="w-[103px]" />
-                <span className="mt-[23px] flex h-[15px] items-center">
-                  {title === "Impact Award" && <Image src={firstLogo} alt="FIRST" unoptimized className="w-[51px]" />}
-                </span>
-                <span className="mt-2 whitespace-nowrap text-[16px]">{title}</span>
-                <span className="mt-2 text-[11.5px] tracking-wider">{ev.seasonLabel}</span>
-                <EventName name={ev.name} className="mt-2" />
-              </>
-            ) : (
-              <>
-                <Image src={ftcLogo} alt="FIRST Tech Challenge" unoptimized className="w-[84px]" />
-                <EventName name={ev.name} className="my-auto py-3 text-[#084d90]" />
-                <span className="text-[18.5px]">{title}</span>
-                <span className="mt-[25px] text-[14px]">{ev.seasonLabel.replace(/^(\d\d)(\d\d)–(\d\d)$/, "$1$2 - $1$3")}</span>
-              </>
-            )}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    // The outer box keeps the page's own spacing, which zoom would shrink too.
+    <div>
+      <ul aria-label="Banners" className={`grid grid-cols-[repeat(auto-fill,10rem)] gap-4 uppercase [zoom:0.667] ${archivo.className}`}>
+        {banners.map(({ ev, title }) => (
+          <li key={`${ev.basePath}:${title}`} className="flex">
+            <Link
+              href={ev.basePath}
+              title={`${title}, ${ev.name}, ${ev.seasonLabel}`}
+              className={`flex min-h-[268px] w-full flex-col items-center px-1.5 text-center font-extrabold leading-none text-white [font-stretch:108%] hover:brightness-110 focus-visible:brightness-110 ${ev.program === "frc" ? "bg-[#005ca5] pb-5 pt-8" : "bg-[#ff6e12] pb-[26px] pt-[23px]"}`}
+            >
+              {ev.program === "frc" ? (
+                <>
+                  <Image src={frcLogo} alt="FIRST Robotics Competition" unoptimized className="w-[103px]" />
+                  <span className="mt-[23px] flex h-[15px] items-center">
+                    {title === "Impact Award" && <Image src={firstLogo} alt="FIRST" unoptimized className="w-[51px]" />}
+                  </span>
+                  <span className="mt-2 whitespace-nowrap text-[16px]">{title}</span>
+                  <span className="mt-2 text-[11.5px] tracking-wider">{ev.seasonLabel}</span>
+                  <EventName name={ev.name} className="mt-2" />
+                </>
+              ) : (
+                <>
+                  <Image src={ftcLogo} alt="FIRST Tech Challenge" unoptimized className="w-[84px]" />
+                  <EventName name={ev.name} className="my-auto py-3 text-[#084d90]" />
+                  <span className="text-[18.5px]">{title}</span>
+                  <span className="mt-[25px] text-[14px]">{ev.seasonLabel.replace(/^(\d\d)(\d\d)–(\d\d)$/, "$1$2 - $1$3")}</span>
+                </>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

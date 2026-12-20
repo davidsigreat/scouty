@@ -1,9 +1,8 @@
 import { WorldsStar } from "@/components/worlds/WorldsStar";
 import { WorldsBadge } from "@/components/worlds/WorldsBadge";
-import { CompareLink } from "@/components/teams/CompareLink";
 import { WinBanners } from "@/components/teams/WinBanners";
 import { StarButton } from "@/components/teams/StarButton";
-import { HistoryChart } from "@/components/teams/HistoryChart";
+import { HistoryCard } from "@/components/teams/HistoryCard";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { seasonQuery, sharing } from "@/lib/og";
 import { tierOf } from "@/lib/percentile";
@@ -165,11 +164,7 @@ async function TeamContent({ params, searchParams }: Props) {
         <WinBanners team={number} events={events.map((e) => loadFrcEvent(e.key))} />
       </Suspense>
 
-      {year >= 2002 && (
-        <Card title={`EPA through ${year}`} action={<CompareLink program="frc" team={number} season={year} />}>
-          <HistoryChart key={`${number}-${year}`} program="frc" season={year} seasonLabel={String(year)} teams={[number]} />
-        </Card>
-      )}
+      {year >= 2002 && <HistoryCard program="frc" team={number} season={year} seasonLabel={String(year)} />}
 
       {eventsRes.error ? (
         <DataError error={eventsRes.error} />

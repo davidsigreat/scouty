@@ -1,9 +1,8 @@
 import { WorldsStar } from "@/components/worlds/WorldsStar";
 import { WorldsBadge } from "@/components/worlds/WorldsBadge";
-import { CompareLink } from "@/components/teams/CompareLink";
 import { WinBanners } from "@/components/teams/WinBanners";
 import { StarButton } from "@/components/teams/StarButton";
-import { HistoryChart } from "@/components/teams/HistoryChart";
+import { HistoryCard } from "@/components/teams/HistoryCard";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { seasonQuery, sharing } from "@/lib/og";
 import { tierOfRank } from "@/lib/percentile";
@@ -138,11 +137,7 @@ async function TeamContent({ params, searchParams }: Props) {
         <WinBanners team={number} events={events.map((e) => loadFtcEvent(season, e.eventCode))} />
       </Suspense>
 
-      {qs && (
-        <Card title={`OPR through ${ftcSeasonLabel(season)}`} action={<CompareLink program="ftc" team={number} season={season} />}>
-          <HistoryChart key={`${number}-${season}`} program="ftc" season={season} seasonLabel={ftcSeasonLabel(season)} teams={[number]} />
-        </Card>
-      )}
+      {qs && <HistoryCard program="ftc" team={number} season={season} seasonLabel={ftcSeasonLabel(season)} />}
 
       {events.length ? (
         <div className="space-y-4">

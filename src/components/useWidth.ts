@@ -9,7 +9,10 @@ export function useWidth(initial = 720) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.max(260, Math.round(e.contentRect.width))));
+    const ro = new ResizeObserver(([e]) => {
+      // Zero while hidden; keep the last width for when it shows again.
+      if (e.contentRect.width) setWidth(Math.max(260, Math.round(e.contentRect.width)));
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);

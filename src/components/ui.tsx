@@ -9,15 +9,8 @@ import { UpstreamError } from "@/lib/http";
 
 export type Program = "frc" | "ftc";
 
+export { LiveBadge } from "./LiveBadge";
 export { ProgramBadge } from "./ProgramBadge";
-
-export function LiveBadge() {
-  return (
-    <span className="inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-400">
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" /> Live
-    </span>
-  );
-}
 
 export function Card({ title, children, action }: { title?: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
@@ -158,7 +151,7 @@ export function DataError({ error }: { error: DataErr }) {
   if (error.kind === "ftc-key") {
     return (
       <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-        <p className="font-semibold">FTC Worlds spots need a <i>FIRST</i> API key.</p>
+        <p className="font-semibold">FTC advancement and Worlds spots need a <i>FIRST</i> API key.</p>
         <p className="mt-1 text-amber-200/80">
           Get a free one from the{" "}
           <a className="underline" href="https://ftc-events.firstinspires.org/services/API" target="_blank" rel="noreferrer">

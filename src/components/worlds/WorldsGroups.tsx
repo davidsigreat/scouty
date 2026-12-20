@@ -1,12 +1,19 @@
 import Link from "next/link";
+import { LiveBadge, ResultsPendingBadge } from "@/components/LiveBadge";
 import { TeamAvatar } from "@/components/TeamAvatar";
-import { dateRange } from "@/lib/format";
+import { dateRange, isLive } from "@/lib/format";
 import type { Program, WorldsGroup, WorldsTeam } from "@/lib/worlds/build";
 
 const spotsText = (n: number) => `${n} ${n === 1 ? "spot" : "spots"}`;
 
+/** Live while the event is on, then "Results pending" until who advanced is posted. */
+function Tag({ group: g, today }: { group: WorldsGroup; today: string }) {
+  if (g.progress === "pending") return <ResultsPendingBadge />;
+  return g.start && g.end && isLive(g.start, g.end, today) ? <LiveBadge /> : null;
+}
+
 /** Each event with the teams that earned a Worlds spot there. */
-export function WorldsGroups({ program, groups }: { program: Program; groups: WorldsGroup[] }) {
+export function WorldsGroups({ program, groups, today }: { program: Program; groups: WorldsGroup[]; today: string }) {
   return (
     <ul className="@container divide-y divide-white/5">
       {groups.map((g) => {
@@ -22,7 +29,8 @@ export function WorldsGroups({ program, groups }: { program: Program; groups: Wo
                   </Link>
                 ) : (
                   g.title
-                )}
+                )}{" "}
+                <Tag group={g} today={today} />
               </h3>
               <span className="shrink-0 text-xs text-neutral-400">{g.start && g.end && dateRange(g.start, g.end)}</span>
             </div>
@@ -43,7 +51,7 @@ export function WorldsGroups({ program, groups }: { program: Program; groups: Wo
 
 const NOTE: Record<WorldsGroup["progress"], string> = {
   open: "",
-  pending: "Waiting for FIRST to post who advanced",
+  pending: "The event is over, but FIRST hasn't posted who advanced yet. It can take a few days.",
   error: "Couldn't load who advanced, try again in a minute",
   done: "",
 };
@@ -69,13 +77,13 @@ function Teams({ program, teams }: { program: Program; teams: WorldsTeam[] }) {
 }
 
 /** Spots still to be won: one line per event. */
-export function OpenSpots({ groups }: { groups: WorldsGroup[] }) {
+export function OpenSpots({ groups, today }: { groups: WorldsGroup[]; today: string }) {
   return (
     <ul className="grid gap-x-6 text-sm *:min-w-0 lg:grid-cols-2">
       {groups.map((g) => (
         <li key={g.key} id={g.key} className="relative flex scroll-mt-20 items-center gap-3 border-b border-white/5 py-1.5 hover:bg-white/[0.03] pointer-coarse:py-2.5">
           <span className="w-24 shrink-0 text-xs text-neutral-400">{g.start && g.end ? dateRange(g.start, g.end, false) : "No date yet"}</span>
-          <span className="min-w-0 flex-1 truncate">
+          <span className="min-w-0 flex-1 sm:truncate">
             {g.href ? (
               <Link href={g.href} className="text-neutral-100 after:absolute after:inset-0 hover:text-sky-300">
                 {g.title}
@@ -84,6 +92,7 @@ export function OpenSpots({ groups }: { groups: WorldsGroup[] }) {
               g.title
             )}
           </span>
+          <Tag group={g} today={today} />
           {g.spots !== null && <span className="shrink-0 tabular-nums text-neutral-300">{spotsText(g.spots)}</span>}
         </li>
       ))}

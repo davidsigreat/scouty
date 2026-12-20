@@ -8,7 +8,7 @@ import { OpenSpots, WorldsGroups } from "./WorldsGroups";
  * Spots earned, then spots still open. The server renders the first page; the rest come from
  * /api/worlds as the bottom comes near. Remount it (key) when the filters change.
  */
-export function WorldsList({ program, season, region, initial, empty }: { program: Program; season: number; region: string; initial: WorldsPage; empty: string }) {
+export function WorldsList({ program, season, region, today, initial, empty }: { program: Program; season: number; region: string; today: string; initial: WorldsPage; empty: string }) {
   const [groups, setGroups] = useState(initial.groups);
   const [next, setNext] = useState(initial.next);
   const [loading, setLoading] = useState(false);
@@ -68,10 +68,10 @@ export function WorldsList({ program, season, region, initial, empty }: { progra
   const open = groups.filter((g) => g.progress === "open");
   return (
     <>
-      <Section title="Spots earned">{earned.length ? <WorldsGroups program={program} groups={earned} /> : <p className="text-sm text-neutral-400">{empty}</p>}</Section>
+      <Section title="Spots earned">{earned.length ? <WorldsGroups program={program} groups={earned} today={today} /> : <p className="text-sm text-neutral-400">{empty}</p>}</Section>
       {open.length > 0 && (
         <Section title="Still to come">
-          <OpenSpots groups={open} />
+          <OpenSpots groups={open} today={today} />
         </Section>
       )}
       <div ref={sentinel} aria-live="polite" className="text-center text-sm text-neutral-500 empty:hidden">

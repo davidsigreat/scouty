@@ -61,6 +61,7 @@ async function Content({ searchParams }: PageProps<"/worlds">) {
             program={program}
             season={season}
             region={region?.slug ?? ""}
+            today={today}
             initial={worldsPage(list, today)}
             empty={`No teams${region ? ` from ${region.name}` : ""} have earned a spot yet.`}
           />

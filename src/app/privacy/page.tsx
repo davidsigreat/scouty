@@ -49,6 +49,10 @@ export default function Page() {
           numbers, but we don&apos;t keep a list of who starred what. Your stars don&apos;t carry over to other browsers or devices.
           The teams you mark on an event&apos;s Alliance picks tab are also saved only in your browser and are never sent to us.
         </p>
+        <p>
+          AllianceScope used to be at scouty-omega.vercel.app. The first time you open that address, your browser copies these saved choices
+          to the new one. The copy happens inside your browser, and our server never receives it.
+        </p>
       </Section>
 
       <Section title="Visit counts and page speed">

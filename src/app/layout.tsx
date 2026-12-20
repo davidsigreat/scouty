@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
+import { movedScript } from "@/lib/moved";
 import { sharing } from "@/lib/og";
 import { SITE_URL } from "@/lib/site";
 import { VercelMetrics } from "@/components/VercelMetrics";
@@ -24,6 +25,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: movedScript() }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-10 [@media(max-height:480px)]:static border-b border-white/10 bg-[#0b0d12]/90 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 pointer-coarse:gap-y-0.5 pointer-coarse:pb-1 sm:flex-nowrap pointer-coarse:sm:pb-2.5">

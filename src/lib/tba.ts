@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { ftcLife, matchesLife, seasonLife } from "./ftc-life";
 import { fetchJson } from "./http";
 import { frcSeasonFor } from "./seasons";
+import type { FrcDistrict, FrcRegional } from "./worlds/build";
 
 /**
  * The Blue Alliance API v3 (https://www.thebluealliance.com/apidocs/v3).
@@ -61,6 +62,7 @@ export type TbaEventSimple = {
   start_date: string;
   end_date: string;
   year: number;
+  district?: { key: string } | null;
 };
 
 export type TbaEvent = TbaEventSimple & {
@@ -298,6 +300,35 @@ async function cached_tbaEvents(year: number) {
   return (await tba<TbaEventSimple[]>(`/events/${year}/simple`)) ?? [];
 }
 
+/*
+ * ---------- queries: Worlds ----------
+ * Not cached here: lib/worlds/load.ts caches what it builds from them.
+ */
+
+async function get_tbaRegionalAdvancement(year: number) {
+  return (await tba<Record<string, FrcRegional>>(`/regional_advancement/${year}`)) ?? {};
+}
+
+async function get_tbaDistricts(year: number) {
+  return (await tba<{ key: string; display_name: string }[]>(`/districts/${year}`)) ?? [];
+}
+
+async function get_tbaDistrictAdvancement(key: string) {
+  return tba<FrcDistrict["advancement"]>(`/district/${key}/advancement`);
+}
+
+/** TBA lists teams 500 numbers to a page. More than enough pages for every number in use. */
+const TEAM_PAGES = 26;
+
+/** Every team that competed in a year, with where it's from. */
+async function cached_tbaSeasonTeams(year: number): Promise<{ n: number; name: string; state: string | null; country: string | null }[]> {
+  "use cache: remote";
+  cacheLife("days");
+  type Simple = Pick<TbaTeam, "team_number" | "nickname" | "state_prov" | "country">;
+  const pages = await Promise.all(Array.from({ length: TEAM_PAGES }, (_, i) => tba<Simple[]>(`/teams/${year}/${i}/simple`)));
+  return pages.flatMap((p) => p ?? []).map((t) => ({ n: t.team_number, name: t.nickname, state: t.state_prov, country: t.country }));
+}
+
 /** Every team and event TBA knows, by key and name. Used for search. */
 async function cached_tbaSearchIndex() {
   "use cache: remote";
@@ -326,6 +357,10 @@ export const tbaEventOprs = withKey(get_tbaEventOprs);
 export const tbaEventAlliances = withKey(get_tbaEventAlliances);
 export const tbaEventAwards = withKey(get_tbaEventAwards);
 export const tbaEvents = withKey(cached_tbaEvents);
+export const tbaRegionalAdvancement = withKey(get_tbaRegionalAdvancement);
+export const tbaDistricts = withKey(get_tbaDistricts);
+export const tbaDistrictAdvancement = withKey(get_tbaDistrictAdvancement);
+export const tbaSeasonTeams = withKey(cached_tbaSeasonTeams);
 export const tbaSearchIndex = withKey(cached_tbaSearchIndex);
 
 /* ---------- helpers ---------- */

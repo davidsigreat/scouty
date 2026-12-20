@@ -7,6 +7,7 @@ import { TeamAvatar } from "@/components/TeamAvatar";
 import { attempt, Card, Empty, Skeleton, TeamLink } from "@/components/ui";
 import { eventIdFromHref } from "@/lib/api/format";
 import type { Cell, MatchDetail } from "@/lib/event/match";
+import { starSeason } from "@/lib/event/stars";
 import type { NEvent } from "@/lib/event/types";
 import { versionOf } from "@/lib/event/version";
 import { prepSeason } from "@/lib/prep/load";
@@ -42,7 +43,7 @@ function Alliance({
         {side.teams.map((t) => (
           <li key={t} className="flex items-center gap-2">
             <TeamAvatar program={ev.program} number={t} size={28} />
-            <TeamLink program={ev.program} number={t} className="font-semibold text-neutral-50" />
+            <TeamLink program={ev.program} number={t} season={starSeason(ev)} className="font-semibold text-neutral-50" />
             <span className="text-neutral-300">{names.get(t)}</span>
             {surrogates.includes(t) && <span className="text-xs text-amber-300">Surrogate</span>}
           </li>

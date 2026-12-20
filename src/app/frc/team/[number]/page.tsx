@@ -1,4 +1,7 @@
+import { WorldsStar } from "@/components/worlds/WorldsStar";
+import { WorldsBadge } from "@/components/worlds/WorldsBadge";
 import { CompareLink } from "@/components/teams/CompareLink";
+import { WinBanners } from "@/components/teams/WinBanners";
 import { StarButton } from "@/components/teams/StarButton";
 import { HistoryChart } from "@/components/teams/HistoryChart";
 import { PercentileKey, Tinted } from "@/components/Percentile";
@@ -84,7 +87,10 @@ async function TeamContent({ params, searchParams }: Props) {
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <ProgramBadge program="frc" /> Team {team.team_number}
           </div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{team.nickname}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">
+            <WorldsStar program="frc" season={year} team={number} />
+            {team.nickname}
+          </h1>
           <p className="text-neutral-400">
             {place(team.city, team.state_prov, team.country)}
             {team.rookie_year ? ` · Rookie ${team.rookie_year}` : ""}
@@ -120,6 +126,9 @@ async function TeamContent({ params, searchParams }: Props) {
               Statbotics ↗
             </a>
           </div>
+          <Suspense fallback={null}>
+            <WorldsBadge program="frc" season={year} team={number} />
+          </Suspense>
         </div>
         <StarButton program="frc" number={number} />
       </header>
@@ -150,6 +159,10 @@ async function TeamContent({ params, searchParams }: Props) {
         }
       >
         <EpaCard number={number} year={year} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <WinBanners team={number} events={events.map((e) => loadFrcEvent(e.key))} />
       </Suspense>
 
       {year >= 2002 && (

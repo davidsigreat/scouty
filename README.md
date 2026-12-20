@@ -10,14 +10,15 @@ Following both programs usually means using different sites for each one. Allian
 
 ## What it does
 
-- **Teams:** season record, EPA or OPR, every match event by event, and a season recap to share
+- **Teams:** season record, EPA or OPR, every match event by event, win banners, a star for teams with a Worlds spot, and a season recap to share
 - **Team lists:** sort and filter every team in a season, with numbers colored by percentile
 - **Compare:** up to five teams on one chart over a season
 - **Events:** results, rankings, awards, playoff brackets, Strength of Schedule, and a preview before the first score is in
 - **Match prediction:** an estimated win chance for any two alliances
 - **Alliance picks:** ranks the teams still available by what your alliance needs
 - **My Teams:** star teams to keep them on your home page, with their next match
-- **Regions:** top teams, upcoming events and recent winners by state, province or country
+- **Worlds:** who has earned a spot at the *FIRST* Championship, where, and the FTC spots still open
+- **Regions:** top teams, upcoming events, recent winners and Worlds spots by state, province or country
 
 Predictions are estimates based on EPA for FRC and OPR for FTC. They cannot see things like defense or a broken robot.
 
@@ -32,6 +33,7 @@ If a number looks wrong, or you have an idea, please [open an issue](https://git
 | FRC results and OPR | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
 | FRC EPA | [Statbotics](https://statbotics.popcornpenguins.com/docs/rest) API v3, through a community mirror | None |
 | FTC results and OPR | [FTCScout](https://ftcscout.org/api) GraphQL and REST | None |
+| FTC Worlds spots | [FTC Events API](https://ftc-events.firstinspires.org/services/API) from *FIRST* | `FTC_API_USERNAME` and `FTC_API_KEY` (free) |
 
 AllianceScope would not be possible without the people behind these projects. The original event data is from [*FIRST*](https://www.firstinspires.org).
 
@@ -57,7 +59,7 @@ cp .env.example .env.local   # then paste your own TBA read key into it
 npm run dev                  # http://localhost:3000
 ```
 
-Without a TBA key, the FTC pages still work, and the FRC pages explain how to add one. Run `npm test` for the tests and `npm run lint` for the linter.
+Without a TBA key, the FTC pages still work, and the FRC pages explain how to add one. The FTC Events API key is only needed for the FTC Worlds list. Run `npm test` for the tests and `npm run lint` for the linter.
 
 ## How it works
 
@@ -70,18 +72,19 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 - **No database.** Responses from the data sources are saved in a shared cache (`"use cache: remote"`). How long depends on the event's dates: about a minute while scores may be changing, and weeks once an event is long over. See `src/lib/ftc-life.ts`.
 - **Live events** refresh in the browser every 60 seconds.
 - **API responses** are shaped in `src/lib/api/format.ts`. Other apps rely on them, so fields can be added but not renamed or removed without a `v2`. Other routes under `/api` are for the site itself and can change at any time.
+- **Worlds spots** are worked out in `src/lib/worlds/build.ts`. FTC declines aren't published, so before Worlds the FTC list shows who earned a spot, not who accepted it.
 - **Strength of Schedule** is in `src/lib/event/sos.ts`, and win chances are in `src/lib/prep/predict.ts`.
 
 [docs/research.md](docs/research.md) has the early research notes from before AllianceScope was built. Some of its plans have changed since then.
 
 ### Deploying
 
-Import the repo in Vercel with the default Next.js settings, then set `TBA_API_KEY` and `CONTACT_EMAIL` (shown publicly on `/privacy`) as environment variables.
+Import the repo in Vercel with the default Next.js settings, then set `TBA_API_KEY`, `FTC_API_USERNAME`, `FTC_API_KEY` and `CONTACT_EMAIL` (shown publicly on `/privacy`) as environment variables.
 
 ### Rules to keep
 
 - **No revenue.** The data sources are for non-commercial use: no ads, paid features or sponsors.
-- **Keep the footer.** The data credits and trademark notice must be on every page. Do not use *FIRST* logos.
+- **Keep the footer.** The data credits and trademark notice must be on every page. Use *FIRST* logos only on the win banners; they belong to *FIRST* and are not covered by the MIT License.
 - **No student names.** Only mentor and volunteer award winners are named.
 - **Go easy on FTCScout.** `src/lib/http.ts` spaces out requests to stay within its limit.
 - **Update `/privacy`** when adding accounts or another outside service.

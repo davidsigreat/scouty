@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { TeamAvatar } from "@/components/TeamAvatar";
+import { WorldsStar, WorldsStarKey } from "@/components/worlds/WorldsStar";
 import type { Program } from "@/lib/event/types";
 import { sortTeams, type TeamCol, type TeamRow } from "@/lib/event/team-table";
 import { fmt, precise, signed } from "@/lib/format";
@@ -11,7 +12,7 @@ import { teamNumberOf } from "@/lib/team-id";
 import Link from "next/link";
 
 /** An event's teams. Press a column's name to sort by it, and again to reverse. The choice is kept in the address. */
-export function EventTeamTable({ program, cols, rows, initial }: { program: Program; cols: TeamCol[]; rows: TeamRow[]; /** Column sorted by at first. */ initial: string }) {
+export function EventTeamTable({ program, starSeason, cols, rows, initial }: { program: Program; /** Star teams with a Worlds spot that season. */ starSeason?: string; cols: TeamCol[]; rows: TeamRow[]; /** Column sorted by at first. */ initial: string }) {
   const q = useSearchParams();
   const col = cols.find((c) => c.key === q.get("sort")) ?? cols.find((c) => c.key === initial) ?? cols[0];
   const dir = q.get("dir");
@@ -44,6 +45,7 @@ export function EventTeamTable({ program, cols, rows, initial }: { program: Prog
           <PercentileKey note="among teams at this event" />
         </div>
       )}
+      {starSeason && <WorldsStarKey program={program} season={starSeason} teams={rows.map((r) => r.team)} className="mb-3" />}
       <div className="-mx-4 overflow-x-auto sm:mx-0">
         <table className="w-full min-w-max border-collapse text-sm">
           <thead>
@@ -78,6 +80,7 @@ export function EventTeamTable({ program, cols, rows, initial }: { program: Prog
                   c.kind === "team" ? (
                     <td key={c.key} className="pin-left max-w-40 truncate border-b border-white/5 px-2 py-1.5 sm:max-w-none">
                       <TeamAvatar program={program} number={r.team} className="mr-1.5" />
+                      {starSeason && <WorldsStar program={program} season={starSeason} team={r.team} />}
                       <Link href={`/${program}/team/${teamNumberOf(r.team)}`} className="text-sky-300 hover:underline">
                         {r.team}
                       </Link>{" "}

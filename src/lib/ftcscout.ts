@@ -262,6 +262,15 @@ export async function ftcTeamAvatar(number: number): Promise<string | null> {
   return batchedLogo(number);
 }
 
+/** The teams signed up for an event. Not cached here: the Worlds list caches what it builds from this. */
+export async function ftcEventTeamNumbers(season: number, code: string): Promise<number[]> {
+  const data = await gql<{ eventByCode: { teams: { teamNumber: number }[] } | null }>(
+    "query($s: Int!, $c: String!) { eventByCode(season: $s, code: $c) { teams { teamNumber } } }",
+    { s: season, c: code },
+  );
+  return data.eventByCode?.teams.map((t) => t.teamNumber) ?? [];
+}
+
 /** Every event in a season (~1–2k). Used for the events list, search and "happening now". */
 export async function ftcEvents(season: number): Promise<FtcEventSummary[]> {
   "use cache: remote";

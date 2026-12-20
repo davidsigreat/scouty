@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { TopTeams } from "@/components/teams/TopTeams";
+import { RegionWorlds } from "@/components/worlds/RegionWorlds";
 import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, TeamLink } from "@/components/ui";
 import { allianceAward } from "@/lib/event/awards";
 import { loadFrcEvent } from "@/lib/event/frc";
@@ -24,7 +25,7 @@ export function RegionPage({ region }: { region: Region }) {
           </Link>
         </p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{region.name}</h1>
-        <p className="text-sm text-neutral-400">Top teams, upcoming events and recent winners in FRC and FTC.</p>
+        <p className="text-sm text-neutral-400">Top teams, upcoming events, recent winners and Worlds spots in FRC and FTC.</p>
       </header>
       <div className="grid gap-5 *:min-w-0 lg:grid-cols-2">
         {(["frc", "ftc"] as const).map((p) => (
@@ -34,6 +35,9 @@ export function RegionPage({ region }: { region: Region }) {
             </Suspense>
             <Suspense fallback={<Skeleton lines={8} />}>
               <Events region={region} program={p} />
+            </Suspense>
+            <Suspense fallback={<Skeleton lines={4} />}>
+              <RegionWorlds region={region} program={p} />
             </Suspense>
           </div>
         ))}

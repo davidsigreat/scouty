@@ -1,4 +1,4 @@
-import type { NAward } from "./types.ts";
+import type { NAward, NEvent } from "./types.ts";
 
 /** Drop entries with nothing left to show, and repeats of a team. Students from one team are added up. */
 export function cleanRecipients(list: NAward["recipients"]): NAward["recipients"] {
@@ -21,4 +21,22 @@ export function allianceAward(name: string): "winner" | "finalist" | null {
   if (/award|dean|leadership|woodie|impact|chairman|semi/i.test(name)) return null;
   if (/finalist/i.test(name)) return "finalist";
   return /winner|winning alliance/i.test(name) ? "winner" : null;
+}
+
+/**
+ * What a team gets a banner for at an event. FRC: winning it, or its top award (Impact, once called
+ * Chairman's), at any official event. FTC: winning a championship, Premier Event or Worlds.
+ */
+export function bannerTitles(ev: Pick<NEvent, "program" | "kind" | "awards">, team: number): string[] {
+  const { code } = ev.kind;
+  if (ev.program === "frc" ? ["OS", "PS"].includes(code) : !["CH", "WC", "PR"].includes(code)) return [];
+  const titles = ev.awards
+    .filter((a) => a.recipients.some((r) => r.team === team))
+    .flatMap((a) => {
+      if (allianceAward(a.name) === "winner") return ["Winner"];
+      if (ev.program === "ftc" || /finalist/i.test(a.name)) return [];
+      if (/impact award/i.test(a.name)) return ["Impact Award"];
+      return /chairman.?s award/i.test(a.name) ? ["Chairman's Award"] : [];
+    });
+  return [...new Set(titles)];
 }

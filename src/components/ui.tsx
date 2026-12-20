@@ -2,6 +2,8 @@ import { winShare, wltText, type WLT } from "@/lib/teams/record";
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { WorldsStar } from "@/components/worlds/WorldsStar";
+import { MissingFtcKeyError } from "@/lib/ftc-official";
 import { MissingTbaKeyError } from "@/lib/tba";
 import { UpstreamError } from "@/lib/http";
 
@@ -84,16 +86,22 @@ export function TeamLink({
   number,
   children,
   className = "text-sky-300",
+  season,
 }: {
   program: Program;
   number: TeamId;
+  /** Set to put a star before teams that earned a Worlds spot that season. */
+  season?: number | string;
   children?: ReactNode;
   className?: string;
 }) {
   return (
-    <Link href={`/${program}/team/${teamNumberOf(number)}`} className={`${className} hover:underline`}>
-      {children ?? number}
-    </Link>
+    <>
+      {season !== undefined && <WorldsStar program={program} season={season} team={number} />}
+      <Link href={`/${program}/team/${teamNumberOf(number)}`} className={`${className} hover:underline`}>
+        {children ?? number}
+      </Link>
+    </>
   );
 }
 
@@ -113,7 +121,7 @@ export function Skeleton({ lines = 6 }: { lines?: number }) {
 }
 
 /** A serializable description of a failed data call (safe to return from cached functions). */
-export type DataErr = { kind: "tba-key" | "upstream"; message: string };
+export type DataErr = { kind: "tba-key" | "ftc-key" | "upstream"; message: string };
 
 export function toDataErr(error: unknown): DataErr {
   // Errors thrown inside "use cache" functions lose their class when they cross the cache
@@ -122,6 +130,7 @@ export function toDataErr(error: unknown): DataErr {
   if (error instanceof MissingTbaKeyError || message.includes("TBA_API_KEY")) {
     return { kind: "tba-key", message: "TBA_API_KEY is not set" };
   }
+  if (error instanceof MissingFtcKeyError) return { kind: "ftc-key", message };
   // Production builds replace messages from cached server code with a generic Next.js notice;
   // never show that to visitors.
   const redacted = !message || message.startsWith("An error occurred in the Server Components render");
@@ -142,6 +151,21 @@ export function DataError({ error }: { error: DataErr }) {
           </a>
           , then set <code className="rounded bg-black/30 px-1">TBA_API_KEY</code> in <code>.env.local</code> (local)
           or in the Vercel project&apos;s Environment Variables.
+        </p>
+      </div>
+    );
+  }
+  if (error.kind === "ftc-key") {
+    return (
+      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+        <p className="font-semibold">FTC Worlds spots need a <i>FIRST</i> API key.</p>
+        <p className="mt-1 text-amber-200/80">
+          Get a free one from the{" "}
+          <a className="underline" href="https://ftc-events.firstinspires.org/services/API" target="_blank" rel="noreferrer">
+            FTC Events API page
+          </a>
+          , then set <code className="rounded bg-black/30 px-1">FTC_API_USERNAME</code> and <code className="rounded bg-black/30 px-1">FTC_API_KEY</code> in{" "}
+          <code>.env.local</code> (local) or in the Vercel project&apos;s Environment Variables.
         </p>
       </div>
     );

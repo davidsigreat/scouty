@@ -1,4 +1,7 @@
+import { WorldsStar } from "@/components/worlds/WorldsStar";
+import { WorldsBadge } from "@/components/worlds/WorldsBadge";
 import { CompareLink } from "@/components/teams/CompareLink";
+import { WinBanners } from "@/components/teams/WinBanners";
 import { StarButton } from "@/components/teams/StarButton";
 import { HistoryChart } from "@/components/teams/HistoryChart";
 import { PercentileKey, Tinted } from "@/components/Percentile";
@@ -72,7 +75,10 @@ async function TeamContent({ params, searchParams }: Props) {
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <ProgramBadge program="ftc" /> Team {team.number}
           </div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{team.name}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">
+            <WorldsStar program="ftc" season={season} team={number} />
+            {team.name}
+          </h1>
           <p className="text-neutral-400">
             {place(team.location.city, team.location.state, team.location.country)}
             {team.schoolName ? ` · ${team.schoolName}` : ""}
@@ -88,6 +94,9 @@ async function TeamContent({ params, searchParams }: Props) {
               FTCScout ↗
             </a>
           </div>
+          <Suspense fallback={null}>
+            <WorldsBadge program="ftc" season={season} team={number} />
+          </Suspense>
         </div>
         <StarButton program="ftc" number={number} />
       </header>
@@ -124,6 +133,10 @@ async function TeamContent({ params, searchParams }: Props) {
           <Empty>No match data for this season yet.</Empty>
         )}
       </Card>
+
+      <Suspense fallback={null}>
+        <WinBanners team={number} events={events.map((e) => loadFtcEvent(season, e.eventCode))} />
+      </Suspense>
 
       {qs && (
         <Card title={`OPR through ${ftcSeasonLabel(season)}`} action={<CompareLink program="ftc" team={number} season={season} />}>

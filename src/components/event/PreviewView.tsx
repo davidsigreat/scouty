@@ -1,3 +1,4 @@
+import { starSeason } from "@/lib/event/stars";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PercentileKey, Tinted } from "@/components/Percentile";
@@ -109,7 +110,7 @@ async function Body({ ev }: { ev: NEvent }) {
                   {topIn(rows, key).map((r) => (
                     <li key={r.team} className="flex justify-between gap-2">
                       <span className="truncate">
-                        <TeamLink program={ev.program} number={r.team} /> <span className="text-neutral-400">{r.name}</span>
+                        <TeamLink program={ev.program} number={r.team} season={starSeason(ev)} /> <span className="text-neutral-400">{r.name}</span>
                       </span>
                       <span title={precise(r.v[key])} className="font-semibold tabular-nums">{fmt(r.v[key])}</span>
                     </li>
@@ -142,7 +143,7 @@ async function Body({ ev }: { ev: NEvent }) {
                 </Td>
                 <Td pin>
                   <TeamAvatar program={ev.program} number={r.team} className="mr-1.5" />
-                  <TeamLink program={ev.program} number={r.team} /> <span className="text-neutral-400">{r.name}</span>
+                  <TeamLink program={ev.program} number={r.team} season={starSeason(ev)} /> <span className="text-neutral-400">{r.name}</span>
                 </Td>
                 {cols.map(([k]) => (
                   <Td key={k} right>

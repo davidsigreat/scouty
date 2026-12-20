@@ -7,6 +7,7 @@ import { Card, Empty, Stat, Table, Td, TeamLink, Th } from "@/components/ui";
 import { buildBracket } from "@/lib/event/bracket";
 import { EventChart } from "./EventChart";
 import { EventTeamTable } from "./EventTeamTable";
+import { starSeason } from "@/lib/event/stars";
 import { combinesTeams, eventTabs } from "@/lib/event/tabs";
 import { teamCols, teamRows, type TeamTableView } from "@/lib/event/team-table";
 import type { NEvent, NMatch } from "@/lib/event/types";
@@ -42,7 +43,7 @@ function TeamName({ ev, n }: { ev: NEvent; n: TeamId }) {
   const name = ev.teams.find((t) => t.number === n)?.name;
   return (
     <>
-      <TeamLink program={ev.program} number={n} /> {name && <span className="text-neutral-400">{name}</span>}
+      <TeamLink program={ev.program} number={n} season={starSeason(ev)} /> {name && <span className="text-neutral-400">{name}</span>}
     </>
   );
 }
@@ -103,7 +104,7 @@ export function PlayoffsView({ ev }: { ev: NEvent }) {
                     <Td>
                       <span className="inline-flex items-center gap-1.5">
                         <TeamAvatar program={ev.program} number={a.teams[0]} />
-                        <TeamLink program={ev.program} number={a.teams[0]} className="font-semibold text-sky-300" />
+                        <TeamLink program={ev.program} number={a.teams[0]} season={starSeason(ev)} className="font-semibold text-sky-300" />
                       </span>
                     </Td>
                     <Td>
@@ -111,7 +112,7 @@ export function PlayoffsView({ ev }: { ev: NEvent }) {
                         {a.teams.slice(1).map((t) => (
                           <span key={t} className="inline-flex items-center gap-1.5">
                             <TeamAvatar program={ev.program} number={t} />
-                            <TeamLink program={ev.program} number={t} />
+                            <TeamLink program={ev.program} number={t} season={starSeason(ev)} />
                           </span>
                         ))}
                       </span>
@@ -168,7 +169,7 @@ export function BracketTab({ ev }: { ev: NEvent }) {
 
 function TeamTable({ ev, view }: { ev: NEvent; view: TeamTableView }) {
   const cols = teamCols(ev, view);
-  return <EventTeamTable program={ev.program} cols={cols} rows={teamRows(ev, cols, view)} initial={view === "teams" ? "team" : "rank"} />;
+  return <EventTeamTable program={ev.program} starSeason={starSeason(ev)} cols={cols} rows={teamRows(ev, cols, view)} initial={view === "teams" ? "team" : "rank"} />;
 }
 
 /** Once an event is over, its teams and rankings are one table, at both addresses. */
@@ -424,7 +425,7 @@ function MatchInsights({ ev }: { ev: NEvent }) {
                     <li key={r.team} className="space-y-0.5">
                       <div className="flex justify-between gap-2">
                         <span className="truncate">
-                          <TeamLink program={ev.program} number={r.team} />{" "}
+                          <TeamLink program={ev.program} number={r.team} season={starSeason(ev)} />{" "}
                           <span className="text-neutral-400">{names.get(r.team)}</span>
                         </span>
                         <span title={precise(r.values[c.key], c.digits)} className="font-semibold tabular-nums">{fmt(r.values[c.key], c.digits)}</span>
@@ -459,7 +460,7 @@ function SosInsights({ ev, names }: { ev: NEvent; names: Map<TeamId, string> }) 
         {top.map((r) => (
           <li key={r.team} className="flex justify-between gap-2">
             <span className="truncate">
-              <TeamLink program={ev.program} number={r.team} /> <span className="text-neutral-400">{names.get(r.team)}</span>
+              <TeamLink program={ev.program} number={r.team} season={starSeason(ev)} /> <span className="text-neutral-400">{names.get(r.team)}</span>
             </span>
             <span className="shrink-0 tabular-nums">
               <span className="text-neutral-500">Rank {r.rank}</span> <b title={precise(r.values.sos)} className="ml-2">{signed(r.values.sos)}</b>

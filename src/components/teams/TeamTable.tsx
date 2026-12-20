@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { TeamAvatar } from "@/components/TeamAvatar";
+import { WorldsStar, WorldsStarKey } from "@/components/worlds/WorldsStar";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { tierOf, type Cutoffs } from "@/lib/percentile";
 import { ColumnPicker } from "./ColumnPicker";
@@ -205,6 +206,7 @@ export function TeamTable({
         </div>
       )}
       {breakdown && program === "ftc" && <p className="mb-3 text-xs text-neutral-400">Every column is OPR: an estimate of how much the team adds per match at that event.</p>}
+      <WorldsStarKey program={program} season={season} teams={rows.map((r) => r.n)} className="mb-3" />
       <div className="-mx-4 overflow-x-auto sm:mx-0">
         <table className="w-full min-w-max border-collapse text-sm">
           <thead>
@@ -253,6 +255,7 @@ export function TeamTable({
                     <TeamAvatar program={program} number={r.n} size={28} />
                     <div className="min-w-0">
                       <div className="truncate">
+                        <WorldsStar program={program} season={season} team={r.n} />
                         <Link href={`/${program}/team/${r.n}?${program === "frc" ? "year" : "season"}=${season}`} className="text-sky-300 hover:underline">
                           {r.n}
                         </Link>{" "}

@@ -38,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 ["/events", "Events"],
                 ["/teams", "Teams"],
                 ["/regions", "Regions"],
+                ["/worlds", "Worlds"],
                 ["/about", "About"],
               ].map(([href, label]) => (
                 <Link key={href} href={href} className="tap hover:text-white">

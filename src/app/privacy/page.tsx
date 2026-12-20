@@ -29,7 +29,7 @@ export default function Page() {
     <article className="mx-auto max-w-2xl space-y-6 text-neutral-300">
       <header>
         <h1 className="text-2xl font-bold text-neutral-50 sm:text-3xl">Privacy &amp; contact</h1>
-        <p className="mt-1 text-sm text-neutral-500">Last updated December 15, 2026</p>
+        <p className="mt-1 text-sm text-neutral-500">Last updated December 19, 2026</p>
       </header>
 
       <Section title="The short version">
@@ -109,7 +109,7 @@ export default function Page() {
         )}
         <p>
           Scores and team details come from <Ext href="https://www.thebluealliance.com">The Blue Alliance</Ext>,{" "}
-          <Ext href="https://ftcscout.org">FTCScout</Ext> and Statbotics. If a result is wrong there too, it needs to be corrected at the
+          <Ext href="https://ftcscout.org">FTCScout</Ext>, Statbotics and <i>FIRST</i>. If a result is wrong there too, it needs to be corrected at the
           source.
         </p>
       </Section>

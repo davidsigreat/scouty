@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanRecipients } from "./awards.ts";
+import { bannerTitles, cleanRecipients } from "./awards.ts";
 
 test("students from one team are counted together, without names", () => {
   const list = [
@@ -19,4 +19,19 @@ test("students from one team are counted together, without names", () => {
 test("other awards keep one entry per team and person", () => {
   const team = { team: 1, person: null };
   assert.deepEqual(cleanRecipients([team, team, { team: null, person: "Pat" }]), [team, { team: null, person: "Pat" }]);
+});
+
+test("banners are for winning and the top FRC award, at official events", () => {
+  const event = (program: "frc" | "ftc", code: string, ...awards: string[]) => ({
+    program,
+    kind: { code, label: "", tone: "champs" as const },
+    awards: awards.map((name) => ({ name, recipients: [{ team: 1, person: null }] })),
+  });
+  assert.deepEqual(bannerTitles(event("frc", "RG", "Regional Winners", "FIRST Impact Award", "Quality Award"), 1), ["Winner", "Impact Award"]);
+  assert.deepEqual(bannerTitles(event("frc", "DC", "District Championship Finalist", "Regional Chairman's Award"), 1), ["Chairman's Award"]);
+  assert.deepEqual(bannerTitles(event("frc", "CF", "FIRST Impact Award Finalist", "Dean's List Finalist"), 1), []);
+  assert.deepEqual(bannerTitles(event("frc", "RG", "Regional Winners"), 2), []);
+  assert.deepEqual(bannerTitles(event("frc", "OS", "Winner"), 1), []);
+  assert.deepEqual(bannerTitles(event("ftc", "CH", "Winning Alliance", "Inspire Award"), 1), ["Winner"]);
+  assert.deepEqual(bannerTitles(event("ftc", "QL", "Winning Alliance"), 1), []);
 });

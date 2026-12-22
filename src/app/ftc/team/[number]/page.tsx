@@ -17,6 +17,8 @@ import { ftcStudentAward } from "@/lib/event/awards";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcEventKind } from "@/lib/events/kind";
 import { ftcTeam } from "@/lib/ftcscout";
+import { CONTACT_EMAIL } from "@/lib/site";
+import { logoRequestHref, submittedFtcLogo } from "@/lib/submitted-logos";
 import { ftcSeasonRecord } from "@/lib/teams/ftc-record";
 import { dateRange, fmt, place, spaced } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
@@ -59,13 +61,15 @@ async function TeamContent({ params, searchParams }: Props) {
   const qs = team.quickStats;
   const events = [...team.events].sort((a, b) => a.event.start.localeCompare(b.event.start));
   const eventByCode = new Map(team.events.map((e) => [e.eventCode, e.event]));
+  const logo = submittedFtcLogo(number) ?? team.avatar;
+  const sendLogo = logo ? null : logoRequestHref(CONTACT_EMAIL, number);
 
   return (
     <div className="space-y-5">
       <header className="flex items-start gap-4">
-        {team.avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FTCScout's CDN
-          <img src={team.avatar} alt="" width={56} height={56} className="rounded-lg bg-white/10 [image-rendering:pixelated]" />
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FTCScout's CDN, or one the team sent
+          <img src={logo} alt="" width={56} height={56} className="rounded-lg bg-white/10 [image-rendering:pixelated]" />
         ) : (
           <span title="No team logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-medium text-neutral-400">
             n/a
@@ -93,6 +97,11 @@ async function TeamContent({ params, searchParams }: Props) {
             <a href={`https://ftcscout.org/teams/${team.number}`} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
               FTCScout ↗
             </a>
+            {sendLogo && (
+              <a href={sendLogo} className="text-neutral-400 hover:underline" title="Email us your team's logo to show it here">
+                Send your logo
+              </a>
+            )}
           </div>
           <Suspense fallback={null}>
             <WorldsBadge program="ftc" season={season} team={number} />

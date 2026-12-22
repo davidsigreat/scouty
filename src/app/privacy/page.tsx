@@ -80,7 +80,8 @@ export default function Page() {
             when one of those pages loads. See <Ext href="https://policies.google.com/privacy">Google&apos;s privacy policy</Ext>.
           </li>
           <li>
-            <b>FTCScout</b> hosts the FTC team logos, so your browser loads them from its servers. See{" "}
+            <b>FTCScout</b> hosts most FTC team logos, so your browser loads them from its servers (logos that teams emailed to us are
+            hosted here). See{" "}
             <Ext href="https://ftcscout.org/privacy">FTCScout&apos;s privacy policy</Ext>.
           </li>
         </ul>

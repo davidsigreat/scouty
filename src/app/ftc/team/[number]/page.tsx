@@ -18,7 +18,7 @@ import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcEventKind } from "@/lib/events/kind";
 import { ftcTeam } from "@/lib/ftcscout";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { logoRequestHref, submittedFtcLogo } from "@/lib/submitted-logos";
+import { logoRequestHref, SMOOTH_LOGO_CLASS, submittedLogo } from "@/lib/submitted-logos";
 import { ftcSeasonRecord } from "@/lib/teams/ftc-record";
 import { dateRange, fmt, place, spaced } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
@@ -61,7 +61,8 @@ async function TeamContent({ params, searchParams }: Props) {
   const qs = team.quickStats;
   const events = [...team.events].sort((a, b) => a.event.start.localeCompare(b.event.start));
   const eventByCode = new Map(team.events.map((e) => [e.eventCode, e.event]));
-  const logo = submittedFtcLogo(number) ?? team.avatar;
+  const sent = submittedLogo("ftc", number);
+  const logo = sent ?? team.avatar;
   const sendLogo = logo ? null : logoRequestHref(CONTACT_EMAIL, number);
 
   return (
@@ -69,7 +70,7 @@ async function TeamContent({ params, searchParams }: Props) {
       <header className="flex items-start gap-4">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FTCScout's CDN, or one the team sent
-          <img src={logo} alt="" width={56} height={56} className="rounded-lg bg-white/10 [image-rendering:pixelated]" />
+          <img src={logo} alt="" width={56} height={56} className={`h-14 w-14 rounded-lg bg-white/10 ${sent ? SMOOTH_LOGO_CLASS : "[image-rendering:pixelated]"}`} />
         ) : (
           <span title="No team logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-medium text-neutral-400">
             n/a

@@ -3,6 +3,7 @@
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import { useCallback, useState } from "react";
 import type { Program } from "@/lib/event/types";
+import { SMOOTH_LOGO_CLASS, submittedLogo } from "@/lib/submitted-logos";
 
 /**
  * A team's logo, loaded lazily from /api/avatar (only when it scrolls into view). Shows a
@@ -14,6 +15,7 @@ export function TeamAvatar({ program, number, year, size = 20, className = "" }:
   const check = useCallback((el: HTMLImageElement | null) => {
     if (el?.complete && el.naturalWidth === 0) setFailed(true);
   }, []);
+  const sent = submittedLogo(program, teamNumberOf(number));
   // Keep the space so numbers stay aligned in tables.
   if (failed) {
     return (
@@ -30,14 +32,14 @@ export function TeamAvatar({ program, number, year, size = 20, className = "" }:
     // eslint-disable-next-line @next/next/no-img-element -- tiny pixel-art logos; next/image would add nothing
     <img
       ref={check}
-      src={`/api/avatar/${program}/${teamNumberOf(number)}${year ? `?year=${year}` : ""}`}
+      src={sent ?? `/api/avatar/${program}/${teamNumberOf(number)}${year ? `?year=${year}` : ""}`}
       alt=""
       width={size}
       height={size}
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className={`inline-block shrink-0 rounded-sm align-middle [image-rendering:pixelated] ${program === "frc" ? "bg-[#0066b3]" : "bg-white/10"} ${className}`}
+      className={`inline-block shrink-0 rounded-sm align-middle ${sent ? SMOOTH_LOGO_CLASS : "[image-rendering:pixelated]"} ${program === "frc" && !sent ? "bg-[#0066b3]" : "bg-white/10"} ${className}`}
       style={{ width: size, height: size }}
     />
   );

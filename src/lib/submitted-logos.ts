@@ -11,7 +11,7 @@ const SUBMITTED: Record<"frc" | "ftc", Set<number>> = {
     // Crusaders (St Louis School, Honolulu)
     22536, 23647, 24056, 37335, 38353, 38354,
     20059, // Pink Rubber Duckies (Punahou)
-    35703, 35704, // Hawaiian Kids (Waialua), same logo as FRC 359
+    35703, 35704, 35705, 35706, // Hawaiian Kids (Waialua), same logo as FRC 359
   ]),
 };
 

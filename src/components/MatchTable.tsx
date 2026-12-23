@@ -2,7 +2,7 @@
 
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { LocalTime } from "./LocalTime";
 import { SurrogateMark, SurrogateNote } from "./Surrogate";
 
@@ -38,6 +38,7 @@ const TONE = {
  * narrow for that, so there the alliances stack, each with its score beside it.
  *
  * It runs in the browser so the page carries only the rows' data, not a second copy of the markup.
+ * A page can hold hundreds of rows, so the longer styles are `match-*` classes in globals.css.
  */
 export function MatchTable({
   program,
@@ -89,10 +90,10 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
   const onBlue = highlight !== undefined && m.blue.includes(highlight);
 
   const side = (color: "red" | "blue", teams: TeamId[], won: boolean) => (
-    <td className={`px-2 py-1 max-sm:col-start-2 max-sm:rounded-md ${won ? TONE[color].won : TONE[color].lost} ${color === "red" ? "sm:rounded-l-md max-sm:row-start-1" : "sm:rounded-r-md max-sm:row-start-2"}`}>
-      <div className="flex h-full items-center justify-around gap-3 tabular-nums">
+    <td className={`match-side ${color === "red" ? "match-side-red" : "match-side-blue"} ${won ? TONE[color].won : TONE[color].lost}`}>
+      <div className="match-teams">
         {teams.map((n) => (
-          <span key={n} className="whitespace-nowrap">
+          <span key={n}>
             <Link
               href={`/${program}/team/${teamNumberOf(n)}`}
               className={`hover:underline ${n === highlight ? "font-bold underline underline-offset-2" : won ? "font-semibold" : ""}`}
@@ -105,38 +106,9 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
       </div>
     </td>
   );
-  const score = (v: number | null, color: "red" | "blue", won: boolean, mine: boolean, bonus?: boolean[] | null) => {
-    const dots = played && bonus && bonus.length === bonusLabels.length ? bonus : null;
-    return (
-      <span
-        className={`group relative inline-flex w-12 items-center justify-center rounded-md py-1 text-center tabular-nums ${won ? `${TONE[color].won} font-bold` : TONE[color].lost}`}
-      >
-        {dots && (
-          <>
-            {/* Bonus RPs: filled dot = earned. */}
-            <span className="absolute left-1 top-0.5 flex gap-px" aria-label={`${dots.filter(Boolean).length} of ${dots.length} bonus RPs`}>
-              {dots.map((got, i) => (
-                <span key={i} className={`h-1 w-1 rounded-full ${got ? "bg-white" : "border border-white/50"}`} />
-              ))}
-            </span>
-            <span className="pointer-events-none absolute bottom-full right-0 z-20 mb-1 hidden whitespace-nowrap rounded-md border border-white/15 bg-neutral-900 px-2 py-1 text-left text-xs font-normal text-neutral-200 shadow-lg group-hover:block">
-              {bonusLabels.map((label, i) => (
-                <span key={label} className={`flex items-center gap-1.5 ${dots[i] ? "" : "text-neutral-500"}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${dots[i] ? "bg-white" : "border border-neutral-500"}`} />
-                  {label}
-                </span>
-              ))}
-            </span>
-          </>
-        )}
-        <span className={mine ? "underline underline-offset-2" : ""}>{v ?? "–"}</span>
-      </span>
-    );
-  };
-
   return (
-    <tr className="max-sm:mb-1.5 max-sm:grid max-sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0.5">
-      <td className="whitespace-nowrap px-2 py-1 text-center max-sm:row-span-2 max-sm:self-center max-sm:px-0 sm:w-20">
+    <tr className="match-row">
+      <td className="match-name">
         {m.href ? (
           <Link href={m.href} className="font-medium text-neutral-200 hover:text-sky-300 hover:underline" title="Match details">
             {m.label}
@@ -149,12 +121,43 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
       </td>
       {side("red", m.red, redWon)}
       {side("blue", m.blue, blueWon)}
-      <td className="whitespace-nowrap text-right max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1 max-sm:flex max-sm:!py-0 sm:w-px sm:pl-1.5">
-        <span className="inline-flex gap-0.5 max-sm:flex-col max-sm:*:flex-1 sm:gap-1">
-          {score(m.redScore, "red", redWon, onRed, m.redBonus)}
-          {score(m.blueScore, "blue", blueWon, onBlue, m.blueBonus)}
+      <td className="match-scores">
+        <span>
+          <Score v={m.redScore} color="red" won={redWon} mine={onRed} bonus={played ? m.redBonus : null} bonusLabels={bonusLabels} />
+          <Score v={m.blueScore} color="blue" won={blueWon} mine={onBlue} bonus={played ? m.blueBonus : null} bonusLabels={bonusLabels} />
         </span>
       </td>
     </tr>
+  );
+}
+
+function Score({ v, color, won, mine, bonus, bonusLabels }: { v: number | null; color: "red" | "blue"; won: boolean; mine: boolean; bonus?: boolean[] | null; bonusLabels: string[] }) {
+  // The box naming the bonus RPs is added on hover: in the page's HTML it would be a third of the table.
+  const [hovered, setHovered] = useState(false);
+  const dots = bonus && bonus.length === bonusLabels.length ? bonus : null;
+  return (
+    <span className={`group match-score ${won ? `${TONE[color].won} font-bold` : TONE[color].lost}`} onPointerEnter={dots ? () => setHovered(true) : undefined}>
+      {dots && (
+        <>
+          {/* Bonus RPs: filled dot = earned. */}
+          <span className="match-bonus" aria-label={`${dots.filter(Boolean).length} of ${dots.length} bonus RPs`}>
+            {dots.map((got, i) => (
+              <i key={i} className={got ? "bg-white" : "border border-white/50"} />
+            ))}
+          </span>
+          {hovered && (
+            <span className="pointer-events-none absolute bottom-full right-0 z-20 mb-1 hidden whitespace-nowrap rounded-md border border-white/15 bg-neutral-900 px-2 py-1 text-left text-xs font-normal text-neutral-200 shadow-lg group-hover:block">
+              {bonusLabels.map((label, i) => (
+                <span key={label} className={`flex items-center gap-1.5 ${dots[i] ? "" : "text-neutral-500"}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${dots[i] ? "bg-white" : "border border-neutral-500"}`} />
+                  {label}
+                </span>
+              ))}
+            </span>
+          )}
+        </>
+      )}
+      <span className={mine ? "underline underline-offset-2" : undefined}>{v ?? "–"}</span>
+    </span>
   );
 }

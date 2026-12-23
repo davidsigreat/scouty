@@ -36,6 +36,41 @@ body {
   }
 }
 
+/* The parts of a match row (MatchTable.tsx). On phones the alliances stack, each with its score beside it. */
+@utility match-row {
+  @apply max-sm:mb-1.5 max-sm:grid max-sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] max-sm:gap-x-1 max-sm:gap-y-0.5;
+}
+@utility match-name {
+  @apply whitespace-nowrap px-2 py-1 text-center max-sm:row-span-2 max-sm:self-center max-sm:px-0 sm:w-20;
+}
+@utility match-side {
+  @apply px-2 py-1 max-sm:col-start-2 max-sm:rounded-md;
+}
+@utility match-side-red {
+  @apply sm:rounded-l-md max-sm:row-start-1;
+}
+@utility match-side-blue {
+  @apply sm:rounded-r-md max-sm:row-start-2;
+}
+@utility match-teams {
+  @apply flex h-full items-center justify-around gap-3 whitespace-nowrap tabular-nums;
+}
+@utility match-scores {
+  @apply whitespace-nowrap text-right max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1 max-sm:flex max-sm:py-0! sm:w-px sm:pl-1.5;
+  & > span {
+    @apply inline-flex gap-0.5 max-sm:flex-col max-sm:*:flex-1 sm:gap-1;
+  }
+}
+@utility match-score {
+  @apply relative inline-flex w-12 items-center justify-center rounded-md py-1 text-center tabular-nums;
+}
+@utility match-bonus {
+  @apply absolute left-1 top-0.5 flex gap-px;
+  & > i {
+    @apply h-1 w-1 rounded-full;
+  }
+}
+
 /* Swiping a wide table shouldn't also go back a page. */
 .overflow-x-auto {
   overscroll-behavior-x: contain;

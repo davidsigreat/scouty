@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
@@ -110,7 +111,8 @@ function EventGroup({ title, rows, live, program, empty }: { title: string; rows
 
 async function Winners({ row, program }: { row: EventRow; program: Program }) {
   const [season, code] = row.href.split("/").slice(-2);
-  const ev = (await attempt(program === "frc" ? loadFrcEvent(code) : loadFtcEvent(Number(season), code))).data;
+  const { data: ev, error } = await attempt(program === "frc" ? loadFrcEvent(code) : loadFtcEvent(Number(season), code));
+  if (error) await io(); // don't save the page without its winners
   if (!ev) return row.where;
   const teams = [...new Set(ev.awards.filter((a) => allianceAward(a.name) === "winner").flatMap((a) => a.recipients.flatMap((x) => (x.team ? [x.team] : []))))];
   if (teams.length && teams.length <= 5) {

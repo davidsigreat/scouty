@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -7,6 +8,12 @@ import { regionBySlug } from "@/lib/regions/list";
 
 type Props = PageProps<"/region/[slug]">;
 
+/**
+ * Lets Next.js save each region's page after its first visit. It needs one example, so this is a
+ * region that doesn't exist: the build then doesn't depend on the data sources.
+ */
+export const generateStaticParams = () => [{ slug: "none" }];
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const region = regionBySlug((await params).slug);
   if (!region) return { title: "Region not found" };
@@ -15,7 +22,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function Content({ params }: Props) {
   const region = regionBySlug((await params).slug);
-  if (!region) notFound();
+  if (!region) {
+    await io(); // don't save pages for made-up addresses
+    notFound();
+  }
   return <RegionPage region={region} />;
 }
 

@@ -7,7 +7,7 @@ import { PercentileKey, Tinted } from "@/components/Percentile";
 import { seasonQuery, sharing } from "@/lib/og";
 import { tierOf } from "@/lib/percentile";
 import { frcCutoffs } from "@/lib/teams/frc";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";

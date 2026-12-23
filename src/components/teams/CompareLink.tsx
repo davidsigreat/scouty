@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 
 /** Links to the team's recap card and to the Compare page with this team already on it. */
 export function CompareLink({ program, team, season }: { program: "frc" | "ftc"; team: number; season: number }) {

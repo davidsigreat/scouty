@@ -6,6 +6,8 @@ import { loadFrcEvent } from "@/lib/event/frc";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import type { NEvent } from "@/lib/event/types";
 import { dateRange, fmt } from "@/lib/format";
+import { isSettled } from "@/lib/ftc-life";
+import { currentSeasons } from "@/lib/seasons";
 import { parseTeams } from "@/lib/teams/history-types";
 import { wltText } from "@/lib/teams/record";
 import { teamRecap, type Recap } from "@/lib/teams/recap";
@@ -26,6 +28,12 @@ type Program = "frc" | "ftc";
 const DEADLINE_MS = 4000;
 /** A recap is also shown on its own page, where waiting beats an empty card. */
 const RECAP_DEADLINE_MS = 20_000;
+
+const FRESH = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400";
+/** For past seasons and old events, whose images don't change. A new deployment clears them. */
+const SETTLED = "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=2592000";
+/** Drawn without its data. */
+const PARTIAL = "public, max-age=0, s-maxage=30";
 
 const ACCENT = { frc: "#38bdf8", ftc: "#fb923c" };
 const GRAY = "#a3a3a3";
@@ -199,19 +207,28 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/og/[...path]">) 
 
   let image: ReactNode;
   let complete = true;
-  if (kind === "site") image = <SiteImage />;
+  // Only with every part there: a source that was down for a moment shouldn't leave a gap for weeks.
+  let settled = false;
+  const past = season !== undefined && (program === "frc" || program === "ftc") && season < (await currentSeasons())[program];
+  const full = (t: TeamSummary | null) => Boolean(t?.record && t.stat);
+  if (kind === "site") {
+    image = <SiteImage />;
+    settled = true;
+  }
   else if (program !== "frc" && program !== "ftc") return bad();
   else if (kind === "team") {
     const number = Number(rest[0]);
     if (!Number.isInteger(number) || number <= 0 || number >= 1_000_000) return bad();
     const t = await inTime(teamSummary(program, number, season));
     complete = t !== null;
+    settled = past && full(t);
     image = <TeamImage program={program} number={number} t={t} />;
   } else if (kind === "recap") {
     const number = Number(rest[0]);
     if (!Number.isInteger(number) || number <= 0 || number >= 1_000_000 || !season) return bad();
     const r = await inTime(teamRecap(program, number, season), RECAP_DEADLINE_MS);
     complete = r !== null;
+    settled = past && r !== null && full(r.team) && r.growth !== null;
     image = <RecapImage program={program} number={number} r={r} />;
   } else if (kind === "event") {
     const id = (program === "frc" ? rest[0] : rest[1]) ?? "";
@@ -219,18 +236,20 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/og/[...path]">) 
     if (!ok) return bad();
     const ev = await inTime(program === "frc" ? loadFrcEvent(id) : loadFtcEvent(Number(rest[0]), id));
     complete = ev !== null;
+    settled = ev !== null && isSettled(ev.end, Date.now()) && !ev.notes.length && ev.teams.length > 0 && ev.awards.length > 0;
     image = <EventImage program={program} id={id} ev={ev} />;
   } else if (kind === "compare") {
     const numbers = parseTeams(sp.get("teams"));
     if (!numbers.length) return bad();
     const found = await Promise.all(numbers.map((n) => inTime(teamSummary(program, n, season))));
     complete = found.every((t) => t !== null);
+    settled = past && found.every(full);
     image = <CompareImage program={program} teams={numbers.map((number, i) => ({ number, t: found[i] }))} />;
   } else return bad();
 
   return new ImageResponse(image as React.ReactElement, {
     width: 1200,
     height: 630,
-    headers: { "Cache-Control": complete ? "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=0, s-maxage=30" },
+    headers: { "Cache-Control": !complete ? PARTIAL : settled ? SETTLED : FRESH },
   });
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { WorldsStarKey } from "@/components/worlds/WorldsStar";
 import { attempt, Card, DataError, Empty, ProgramBadge, TeamLink } from "@/components/ui";

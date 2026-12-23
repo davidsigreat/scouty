@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ShareRecap } from "@/components/teams/ShareRecap";
 import { attempt, Card, DataError, Empty, ProgramBadge } from "@/components/ui";
 import { teamRecap } from "@/lib/teams/recap";

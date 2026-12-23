@@ -1,5 +1,5 @@
 import type { TeamId } from "@/lib/team-id";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { MatchTable } from "@/components/MatchTable";
 import { matchRow } from "@/lib/event/match-row";
 import { TeamAvatar } from "@/components/TeamAvatar";

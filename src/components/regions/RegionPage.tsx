@@ -1,5 +1,5 @@
 import { io } from "next/cache";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Suspense } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { TopTeams } from "@/components/teams/TopTeams";

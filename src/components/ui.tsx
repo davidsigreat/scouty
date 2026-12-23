@@ -1,7 +1,7 @@
 import { winShare, wltText, type WLT } from "@/lib/teams/record";
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
 import { io } from "next/cache";
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { ReactNode } from "react";
 import { WorldsStar } from "@/components/worlds/WorldsStar";
 import { MissingFtcKeyError } from "@/lib/ftc-official";

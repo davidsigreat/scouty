@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 
 const TONE = {
   all: "bg-white/15 text-neutral-50",

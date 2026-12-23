@@ -85,7 +85,7 @@ Import the repo in Vercel with the default Next.js settings, then set `TBA_API_K
 ### Rules to keep
 
 - **No revenue.** The data sources are for non-commercial use: no ads, paid features or sponsors.
-- **Keep the footer.** The data credits and trademark notice must be on every page. Use *FIRST* logos only on the win banners; they belong to *FIRST* and are not covered by the MIT License.
+- **Keep the footer.** The data credits and trademark notice must be on every page. Use *FIRST* logos only on the win banners; they belong to *FIRST* and are not covered by the MIT License. The banners' font, Archivo, has its own license in `src/components/teams/banner/OFL.txt`.
 - **No student names.** Only mentor and volunteer award winners are named.
 - **Go easy on FTCScout.** `src/lib/http.ts` spaces out requests to stay within its limit.
 - **Update `/privacy`** when adding accounts or another outside service.

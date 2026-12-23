@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { HistoryChart } from "@/components/teams/HistoryChart";
 import { Card, ProgramBadge } from "@/components/ui";
 import { parseTeams } from "@/lib/teams/history-types";

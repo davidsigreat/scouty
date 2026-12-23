@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { attempt } from "@/components/ui";
 import { worldsSpot, type Program } from "@/lib/worlds/build";
 import { worldsHref } from "@/lib/worlds/href";

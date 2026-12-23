@@ -1,7 +1,8 @@
 /**
  * Logos that teams emailed in, which win over FTCScout's (FTC) and FIRST's avatars (FRC). To add
- * one: save the image as public/team-logos/<program>/<number>.png (square, at least 128×128) and
- * add the number here. Only add a logo the team sent or agreed to; take it out if they ask.
+ * one: save the image as public/team-logos/<program>/<number>.png and add the number here. Make it
+ * square and 168×168: the largest is drawn at 56, on screens with up to 3 dots per pixel. Only add a
+ * logo the team sent or agreed to; take it out if they ask.
  */
 const SUBMITTED: Record<"frc" | "ftc", Set<number>> = {
   frc: new Set([

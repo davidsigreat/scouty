@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { REGIONS } from "@/lib/regions/list";

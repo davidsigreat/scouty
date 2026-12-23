@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useState } from "react";
 import { LocalTime } from "@/components/LocalTime";
 import type { Program } from "@/lib/event/types";

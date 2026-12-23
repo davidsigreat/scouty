@@ -6,7 +6,7 @@ import { HistoryCard } from "@/components/teams/HistoryCard";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { seasonQuery, sharing } from "@/lib/og";
 import { tierOfRank } from "@/lib/percentile";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";

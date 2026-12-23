@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { LiveBadge, ResultsPendingBadge } from "@/components/LiveBadge";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { dateRange, isLive } from "@/lib/format";

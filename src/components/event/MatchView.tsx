@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { LocalTime } from "@/components/LocalTime";
 import { Suspense } from "react";

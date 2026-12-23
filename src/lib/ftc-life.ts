@@ -60,10 +60,12 @@ export function ftcLife(events: { start: string; end: string; noResults?: boolea
   return { ...next, expire: Math.min(next.expire, untilNext) };
 }
 
+/** Whether an event ended so long ago that nothing about it changes anymore. */
+export const isSettled = (end: string, now: number): boolean => now >= day(end) + (AFTER + SETTLED) * DAY * 1000;
+
 /** The life of one event's data. `scored`: it has results. Without any after `SETTLED` days, none are coming. */
 export function eventLife(event: { start: string; end: string }, scored: boolean, now: number): Life {
-  const old = now >= day(event.end) + (AFTER + SETTLED) * DAY * 1000;
-  return ftcLife([{ ...event, noResults: !scored }], scored || old, now);
+  return ftcLife([{ ...event, noResults: !scored }], scored || isSettled(event.end, now), now);
 }
 
 /** Days after an event when its pages still get enough visits to be worth saving. */

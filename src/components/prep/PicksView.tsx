@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Suspense } from "react";
 import { AlliancePicker } from "@/components/prep/AlliancePicker";
 import { attempt, Card, DataError, Empty, Skeleton } from "@/components/ui";

@@ -10,7 +10,7 @@ import { sortTeams, type TeamCol, type TeamRow } from "@/lib/event/team-table";
 import { fmt, precise, signed } from "@/lib/format";
 import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { teamNumberOf } from "@/lib/team-id";
-import Link from "next/link";
+import Link from "@/components/Link";
 
 type Props = { program: Program; /** Star teams with a Worlds spot that season. */ starSeason?: string; cols: TeamCol[]; rows: TeamRow[]; /** Column sorted by at first. */ initial: string };
 

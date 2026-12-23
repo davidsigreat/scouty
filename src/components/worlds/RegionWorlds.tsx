@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { attempt, Card, DataError, Empty, ProgramBadge } from "@/components/ui";
 import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
 import type { Region } from "@/lib/regions/list";

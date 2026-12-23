@@ -1,5 +1,5 @@
 import { starSeason } from "@/lib/event/stars";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Suspense } from "react";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { TeamAvatar } from "@/components/TeamAvatar";

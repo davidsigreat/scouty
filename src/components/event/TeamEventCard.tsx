@@ -1,5 +1,5 @@
 import { teamNumberOf } from "@/lib/team-id";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { MatchTable } from "@/components/MatchTable";
 import { TeamNextMatch } from "@/components/teams/NextMatch";
 import { eventIdFromHref } from "@/lib/api/format";

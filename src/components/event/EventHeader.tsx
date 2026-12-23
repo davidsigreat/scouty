@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { LiveBadge, ProgramBadge } from "@/components/ui";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { TeamLink } from "@/components/ui";
 import { CARD_H, CARD_W, type Bracket, type BracketSeries } from "@/lib/event/bracket";

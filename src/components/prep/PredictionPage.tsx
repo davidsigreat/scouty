@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { MatchPrediction } from "@/components/prep/MatchPrediction";
 import { attempt, Card, DataError, ProgramBadge } from "@/components/ui";
 import { prepSeason } from "@/lib/prep/load";

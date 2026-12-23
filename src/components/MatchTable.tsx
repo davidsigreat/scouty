@@ -1,7 +1,7 @@
 "use client";
 
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useState, type ReactNode } from "react";
 import { LocalTime } from "./LocalTime";
 import { SurrogateMark, SurrogateNote } from "./Surrogate";

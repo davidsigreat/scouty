@@ -66,6 +66,19 @@ export function eventLife(event: { start: string; end: string }, scored: boolean
   return ftcLife([{ ...event, noResults: !scored }], scored || old, now);
 }
 
+/** Days after an event when its pages still get enough visits to be worth saving. */
+const POPULAR = 60;
+
+/**
+ * Whether to save an event's finished pages, which spares rendering them on each visit. Each save
+ * counts toward Vercel's ISR write limit (about 20 to 45 units a page), so this leaves out events
+ * that still change every few minutes, and old ones that mostly get a single visit from a crawler.
+ */
+export function savesPages(end: string, now: number): boolean {
+  const days = (now - day(end)) / (DAY * 1000);
+  return days >= AFTER && days < POPULAR;
+}
+
 /** The life of a whole season's data: a past season doesn't change. */
 export const seasonLife = (past: boolean): Life => ftcLife([], past, 0);
 

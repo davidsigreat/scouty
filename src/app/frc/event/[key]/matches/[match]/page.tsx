@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MatchView } from "@/components/event/MatchView";
@@ -8,6 +9,7 @@ import { resolveEvent } from "../../resolve";
 type Props = PageProps<"/frc/event/[key]/matches/[match]">;
 
 async function Body({ params }: Props) {
+  await io(); // too many match pages to save (see saveOnlyIfWorthIt)
   const { key, match } = await params;
   const slug = decodeURIComponent(match).toLowerCase();
   if (!/^(qm|ef|qf|sf|f)\d+(m\d+)?$/.test(slug)) notFound();

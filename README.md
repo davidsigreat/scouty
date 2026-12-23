@@ -70,6 +70,7 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 | `src/lib` | Data loading, stats, predictions and their tests |
 
 - **No database.** Responses from the data sources are saved in a shared cache (`"use cache: remote"`). How long depends on the event's dates: about a minute while scores may be changing, and weeks once an event is long over. See `src/lib/ftc-life.ts`.
+- **Event pages** are saved after their first visit once an event has been over for a few days, for about two months. Live and older events are rendered on each visit. See `src/lib/event/save.ts`.
 - **Live events** refresh in the browser every 60 seconds.
 - **API responses** are shaped in `src/lib/api/format.ts`. Other apps rely on them, so fields can be added but not renamed or removed without a `v2`. Other routes under `/api` are for the site itself and can change at any time.
 - **Worlds spots** are worked out in `src/lib/worlds/build.ts`. FTC declines aren't published, so before Worlds the FTC list shows who earned a spot, not who accepted it.

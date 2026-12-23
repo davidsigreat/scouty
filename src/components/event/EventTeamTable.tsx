@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { WorldsStar, WorldsStarKey } from "@/components/worlds/WorldsStar";
@@ -11,9 +12,25 @@ import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { teamNumberOf } from "@/lib/team-id";
 import Link from "next/link";
 
+type Props = { program: Program; /** Star teams with a Worlds spot that season. */ starSeason?: string; cols: TeamCol[]; rows: TeamRow[]; /** Column sorted by at first. */ initial: string };
+
 /** An event's teams. Press a column's name to sort by it, and again to reverse. The choice is kept in the address. */
-export function EventTeamTable({ program, starSeason, cols, rows, initial }: { program: Program; /** Star teams with a Worlds spot that season. */ starSeason?: string; cols: TeamCol[]; rows: TeamRow[]; /** Column sorted by at first. */ initial: string }) {
-  const q = useSearchParams();
+export function EventTeamTable(props: Props) {
+  // A saved page can't know the address's choice, so it holds the table in its first order.
+  return (
+    <Suspense fallback={<TeamTable {...props} q={FIRST_ORDER} />}>
+      <SortedTable {...props} />
+    </Suspense>
+  );
+}
+
+const FIRST_ORDER = new URLSearchParams();
+
+function SortedTable(props: Props) {
+  return <TeamTable {...props} q={useSearchParams()} />;
+}
+
+function TeamTable({ program, starSeason, cols, rows, initial, q }: Props & { q: URLSearchParams }) {
   const col = cols.find((c) => c.key === q.get("sort")) ?? cols.find((c) => c.key === initial) ?? cols[0];
   const dir = q.get("dir");
   const asc = dir === "asc" || (dir !== "desc" && !!col.asc);

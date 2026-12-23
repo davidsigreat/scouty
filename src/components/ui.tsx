@@ -1,5 +1,6 @@
 import { winShare, wltText, type WLT } from "@/lib/teams/record";
 import { teamNumberOf, type TeamId } from "@/lib/team-id";
+import { io } from "next/cache";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { WorldsStar } from "@/components/worlds/WorldsStar";
@@ -131,8 +132,9 @@ export function toDataErr(error: unknown): DataErr {
   return { kind: "upstream", message: "A data source didn't respond" };
 }
 
-/** Friendly message for upstream API failures. */
-export function DataError({ error }: { error: DataErr }) {
+/** Friendly message for upstream API failures. Never part of a saved page, so the next visit tries again. */
+export async function DataError({ error }: { error: DataErr }) {
+  await io();
   if (error.kind === "tba-key") {
     return (
       <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">

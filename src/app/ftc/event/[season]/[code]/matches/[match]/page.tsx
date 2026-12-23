@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MatchView } from "@/components/event/MatchView";
@@ -8,6 +9,7 @@ import { resolveEvent } from "../../resolve";
 type Props = PageProps<"/ftc/event/[season]/[code]/matches/[match]">;
 
 async function Body({ params }: Props) {
+  await io(); // too many match pages to save (see saveOnlyIfWorthIt)
   const { season, code, match } = await params;
   const id = Number(match);
   if (!Number.isInteger(id)) notFound();

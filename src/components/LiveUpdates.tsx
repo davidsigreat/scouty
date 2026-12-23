@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-const CHECK_MS = 30_000;
+/** Event data is refreshed about once a minute, so checking more often finds nothing new. */
+const CHECK_MS = 60_000;
 /** Reloads for one version before waiting for the next: the page may still be rendered from the older copy. */
 const TRIES = 3;
 

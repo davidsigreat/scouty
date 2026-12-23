@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { attempt, Card, DataError, Empty, Skeleton, Table, Td, TeamLink, Th } from "@/components/ui";
@@ -35,7 +36,9 @@ async function Body({ ev }: { ev: NEvent }) {
   const res = await attempt(ftcEventAdvancement(season, code, ev.start, ev.end));
   if (res.error) return <DataError error={res.error} />;
   // The same list the Worlds stars come from, so the two agree. Without it, the spots are counted in order.
-  const worlds = res.data.reserved > 0 && res.data.line.length > 0 ? (await attempt(loadWorlds("ftc", season))).data : null;
+  const worldsRes = res.data.reserved > 0 && res.data.line.length > 0 ? await attempt(loadWorlds("ftc", season)) : null;
+  if (worldsRes?.error) await io(); // don't save a page that's missing part of its data
+  const worlds = worldsRes?.data;
   const a = worlds ? { ...res.data, worlds: worldsTeams(worlds) } : res.data;
   const byPoints = season >= POINTS_FIRST;
 

@@ -21,8 +21,8 @@ export async function GET(req: NextRequest) {
     if (!ev || (match !== null && !m)) return Response.json({ error: "not found" }, { status: 404 });
     // A match's page checks its event too (see MatchView), so one request covers both.
     const version = versionOf(match === null ? ev : [ev, m]);
-    // Kept for less time than pages wait between checks, so everyone watching shares one answer.
-    return Response.json({ version }, { headers: { "Cache-Control": "public, s-maxage=15" } });
+    // Everyone watching shares one answer, kept as long as the event's data is.
+    return Response.json({ version }, { headers: { "Cache-Control": "public, s-maxage=60" } });
   } catch {
     return Response.json({ error: "The data source didn't respond" }, { status: 502 });
   }

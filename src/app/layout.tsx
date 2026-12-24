@@ -86,6 +86,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             ) which is not overseeing, involved with, or responsible for this activity, product, or service.
           </p>
           <p className="mt-2">
+            Supported by{" "}
+            <Link href="/frc/team/4270" className="underline hover:text-neutral-200">
+              FRC 4270 Crusaders
+            </Link>
+          </p>
+          <p className="mt-2">
             <Link href="/about" className="underline hover:text-neutral-200">
               About AllianceScope, FRC and FTC
             </Link>{" "}

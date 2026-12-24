@@ -65,6 +65,10 @@ export default function Page() {
           ads, and is a community project that isn&apos;t run by <i>FIRST</i>.
         </p>
         <p>
+          The site stays online with the support of <Link href="/frc/team/4270" className={link}>FRC 4270 Crusaders</Link> and their school.
+          Thank you for making this possible.
+        </p>
+        <p>
           Press the star on a team&apos;s page to keep it on your home page under My Teams. During an event, it also shows that team&apos;s next match, when it starts and its chance to win. Times are in your own time zone. Until an event&apos;s scores are in, its Preview
           tab shows how its teams have done so far this season. Before playoffs, its Alliance picks tab ranks the teams still available by what your
           team needs. Match prediction compares any two alliances and estimates who would win. Events that aren&apos;t over have it as a tab, with each match that has no score yet. FTC events that send teams to a higher level have an Advancement tab, with each team&apos;s advancement points and who moved on.

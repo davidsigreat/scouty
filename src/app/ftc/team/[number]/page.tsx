@@ -19,7 +19,9 @@ import { ftcEventKind } from "@/lib/events/kind";
 import { ftcTeam } from "@/lib/ftcscout";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { logoRequestHref, SMOOTH_LOGO_CLASS, submittedLogo } from "@/lib/submitted-logos";
+import { teamDescription } from "@/lib/teams/describe";
 import { ftcSeasonRecord } from "@/lib/teams/ftc-record";
+import { teamSummary } from "@/lib/teams/summary";
 import { dateRange, fmt, place, spaced } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 
@@ -29,14 +31,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { number: raw } = await params;
   const number = Number(raw);
   const asked = (await searchParams).season;
-  // The same call as the page makes, so this costs no extra request.
+  // The page loads all of this too, so it costs no extra requests.
   const season = Number(asked) || (await currentSeasons()).ftc;
   const team = Number.isInteger(number) && number > 0 ? (await attempt(ftcTeam(number, season))).data : null;
   if (!team) return { title: `FTC ${raw}` };
   const title = `FTC ${number} ${team.name}`;
+  const summary = (await attempt(teamSummary("ftc", number, season))).data;
   return {
     title,
-    description: `${place(team.location.city, team.location.state, team.location.country)}. Record, OPR, matches and awards.`,
+    description: teamDescription(place(team.location.city, team.location.state, team.location.country), summary),
     ...sharing(`/og/team/ftc/${number}${seasonQuery(asked)}`, title),
   };
 }
@@ -70,7 +73,7 @@ async function TeamContent({ params, searchParams }: Props) {
       <header className="flex items-start gap-4">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FTCScout's CDN, or one the team sent
-          <img src={logo} alt="" width={56} height={56} className={`h-14 w-14 rounded-lg bg-white/10 ${sent ? SMOOTH_LOGO_CLASS : "[image-rendering:pixelated]"}`} />
+          <img src={logo} alt={`FTC ${number} ${team.name} logo`} width={56} height={56} className={`h-14 w-14 rounded-lg bg-white/10 ${sent ? SMOOTH_LOGO_CLASS : "[image-rendering:pixelated]"}`} />
         ) : (
           <span title="No team logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-medium text-neutral-400">
             n/a

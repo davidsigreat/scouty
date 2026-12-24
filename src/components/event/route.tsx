@@ -3,9 +3,9 @@ import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { attempt, DataError, Skeleton } from "@/components/ui";
-import { dateRange } from "@/lib/format";
 import { sharing } from "@/lib/og";
 import { saveOnlyIfWorthIt } from "@/lib/event/save";
+import { eventPageText, mainEventPath, type EventPageName } from "@/lib/event/seo";
 import { eventTabs } from "@/lib/event/tabs";
 import type { NEvent } from "@/lib/event/types";
 import { EventHeader } from "./EventHeader";
@@ -21,7 +21,8 @@ import { AboutView } from "./views";
 type Resolve<P> = (params: P) => Promise<NEvent | null>;
 type View = (props: { ev: NEvent }) => ReactNode;
 
-export function eventMetadata<P>(resolve: Resolve<P>, fallback: (p: P) => string) {
+/** `page` is the tab. The layout leaves it out, which covers match pages. */
+export function eventMetadata<P>(resolve: Resolve<P>, fallback: (p: P) => string, page?: EventPageName) {
   return async function generateMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
     const p = await params;
     const res = await attempt(resolve(p));
@@ -30,11 +31,14 @@ export function eventMetadata<P>(resolve: Resolve<P>, fallback: (p: P) => string
       await io(); // don't save a page without its title
       return { title: fallback(p) };
     }
+    const text = eventPageText(ev, page ?? "");
     return {
-      title: ev.name,
-      description: `${dateRange(ev.start, ev.end)}${ev.location ? ` · ${ev.location}` : ""}. ${ev.program.toUpperCase()} results, rankings, awards and teams.`,
+      // In full, because the layout's own title turns off the site's "· AllianceScope" ending for the tabs under it.
+      title: page === undefined ? text.title : { absolute: `${text.title} · AllianceScope` },
+      description: text.description,
+      ...(page === undefined ? {} : { alternates: { canonical: mainEventPath(ev, page) } }),
       // "/frc/event/2026hiho" -> "/og/event/frc/2026hiho"
-      ...sharing(ev.basePath.replace(/^\/(frc|ftc)\/event\//, "/og/event/$1/"), ev.name),
+      ...sharing(ev.basePath.replace(/^\/(frc|ftc)\/event\//, "/og/event/$1/"), text.title),
     };
   };
 }

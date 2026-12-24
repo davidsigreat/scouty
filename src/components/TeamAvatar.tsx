@@ -9,7 +9,7 @@ import { SMOOTH_LOGO_CLASS, submittedLogo } from "@/lib/submitted-logos";
  * A team's logo, loaded lazily from /api/avatar (only when it scrolls into view). Shows a
  * small "n/a" box when the team has none. FRC avatars sit on FIRST blue, like on TBA.
  */
-export function TeamAvatar({ program, number, year, size = 20, className = "" }: { program: Program; number: TeamId; /** FRC: that season's logo. */ year?: number; size?: number; className?: string }) {
+export function TeamAvatar({ program, number, year, size = 20, alt = "", className = "" }: { program: Program; number: TeamId; /** FRC: that season's logo. */ year?: number; size?: number; /** Only where the team's name isn't right next to it, or on its own page. */ alt?: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   // A server-rendered image can fail before React attaches onError; catch that on mount.
   const check = useCallback((el: HTMLImageElement | null) => {
@@ -33,7 +33,7 @@ export function TeamAvatar({ program, number, year, size = 20, className = "" }:
     <img
       ref={check}
       src={sent ?? `/api/avatar/${program}/${teamNumberOf(number)}${year ? `?year=${year}` : ""}`}
-      alt=""
+      alt={alt}
       width={size}
       height={size}
       loading="lazy"

@@ -6,7 +6,9 @@ import { HistoryCard } from "@/components/teams/HistoryCard";
 import { PercentileKey, Tinted } from "@/components/Percentile";
 import { seasonQuery, sharing } from "@/lib/og";
 import { tierOf } from "@/lib/percentile";
+import { teamDescription } from "@/lib/teams/describe";
 import { frcCutoffs } from "@/lib/teams/frc";
+import { teamSummary } from "@/lib/teams/summary";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -44,10 +46,16 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const team = Number.isInteger(number) && number > 0 ? (await attempt(tbaTeam(number))).data : null;
   if (!team) return { title: `FRC ${raw}` };
   const title = `FRC ${number} ${team.nickname}`;
+  const asked = (await searchParams).year;
+  // The page loads all of this too, so it costs no extra requests.
+  const { frc: current } = await currentSeasons();
+  const years = (await attempt(tbaTeamYears(number))).data ?? [];
+  const year = Number(asked) || [...years].sort((a, b) => b - a).find((y) => y <= current) || current;
+  const summary = (await attempt(teamSummary("frc", number, year))).data;
   return {
     title,
-    description: `${place(team.city, team.state_prov, team.country)}. Record, EPA, matches and awards.`,
-    ...sharing(`/og/team/frc/${number}${seasonQuery((await searchParams).year)}`, title),
+    description: teamDescription(place(team.city, team.state_prov, team.country), summary),
+    ...sharing(`/og/team/frc/${number}${seasonQuery(asked)}`, title),
   };
 }
 
@@ -81,7 +89,7 @@ async function TeamContent({ params, searchParams }: Props) {
   return (
     <div className="space-y-5">
       <header className="flex items-start gap-4">
-        <TeamAvatar key={year} program="frc" number={number} year={year} size={56} />
+        <TeamAvatar key={year} program="frc" number={number} year={year} size={56} alt={`FRC ${number} ${team.nickname} logo`} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <ProgramBadge program="frc" /> Team {team.team_number}

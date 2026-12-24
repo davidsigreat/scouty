@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * Crawlers may read every page at its plain address. Match pages and filtered or past-season
@@ -13,5 +14,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: ["/", "/og/", "/_next/"],
       disallow: ["/api/", "/search", "/*/matches/", "/*?"],
     },
+    sitemap: SITE_URL ? `${SITE_URL}/sitemap.xml` : undefined,
   };
 }

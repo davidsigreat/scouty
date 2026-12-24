@@ -16,8 +16,10 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL ?? "http://localhost:3000"),
+  // Each page names its own plain address as the main one, so search engines don't list the old sites or filtered copies.
+  alternates: { canonical: "./" },
   ...sharing("/og/site", "AllianceScope: FRC and FTC stats in one place"),
-  title: { default: "AllianceScope — FRC & FTC stats", template: "%s · AllianceScope" },
+  title: { default: "AllianceScope: FIRST Robotics stats for FRC & FTC", template: "%s · AllianceScope" },
   // Share only the site's address as the referrer, never a search query.
   referrer: "strict-origin",
   description: "Rankings, results and stats for FIRST Robotics Competition and FIRST Tech Challenge teams, in one place.",

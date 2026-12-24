@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
-import { movedScript, NEW_ORIGIN, OLD_ORIGIN } from "./moved.ts";
+import { movedScript, NEW_ORIGIN, OLD_ORIGINS } from "./moved.ts";
+
+const [FIRST_ORIGIN, OLD_ORIGIN] = OLD_ORIGINS;
 
 /** Runs the script as a browser would at this address, and returns what it did. */
 function visit(href: string, saved: Record<string, string> = {}, referrer = "") {
@@ -30,6 +32,23 @@ const move = (path: string, old: Record<string, string>, now: Record<string, str
 
 test("the old address opens the same page on the new one", () => {
   assert.equal(visit(`${OLD_ORIGIN}/frc/team/254?year=2018#events`).sentTo, `${NEW_ORIGIN}/frc/team/254?year=2018#events`);
+});
+
+test("the first address goes through the second, and saved data makes both steps", () => {
+  const first = visit(`${FIRST_ORIGIN}/teams?program=frc#list`, { [STARS]: '["frc:254"]' });
+  assert.ok(first.sentTo!.startsWith(`${OLD_ORIGIN}/teams?program=frc#moved=`));
+  const second = visit(first.sentTo!, { [STARS]: '["ftc:1"]' }, `${FIRST_ORIGIN}/`);
+  // Data that already came here from the second address doesn't block what the first one still had.
+  const here = visit(second.sentTo!, { [STARS]: '["ftc:1"]', "scouty:moved": "1" }, `${OLD_ORIGIN}/`);
+  assert.equal(here.shown, `${NEW_ORIGIN}/teams?program=frc#list`);
+  assert.equal(here.store.get(STARS), '["ftc:1","frc:254"]');
+});
+
+test("teams unstarred on the second address don't come back from the first", () => {
+  const first = visit(`${FIRST_ORIGIN}/`, { [STARS]: '["frc:254"]' });
+  const second = visit(first.sentTo!, { [STARS]: '["ftc:1"]', "scouty:moved": "1" }, `${FIRST_ORIGIN}/`);
+  const here = visit(second.sentTo!, {}, `${OLD_ORIGIN}/`);
+  assert.equal(here.store.get(STARS), '["ftc:1"]');
 });
 
 test("other addresses are left alone", () => {
@@ -63,7 +82,7 @@ test("data is taken only once, so unstarred teams don't come back", () => {
 });
 
 test("links from other sites can't change saved data", () => {
-  for (const ref of ["", "https://example.com/", "https://scouty-omega.vercel.app.example.com/"]) {
+  for (const ref of ["", "https://example.com/", `${OLD_ORIGIN}.example.com/`]) {
     const v = move("/", { [STARS]: '["frc:254"]' }, {}, ref);
     assert.equal(v.store.size, 0);
     assert.equal(v.shown, `${NEW_ORIGIN}/`);

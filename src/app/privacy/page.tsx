@@ -50,8 +50,8 @@ export default function Page() {
           The teams you mark on an event&apos;s Alliance picks tab are also saved only in your browser and are never sent to us.
         </p>
         <p>
-          AllianceScope used to be at scouty-omega.vercel.app. The first time you open that address, your browser copies these saved choices
-          to the new one. The copy happens inside your browser, and our server never receives it.
+          AllianceScope used to be at alliance-scope.vercel.app, and before that at scouty-omega.vercel.app. The first time you open an old
+          address, your browser copies these saved choices to alliancescope.app. The copy happens inside your browser, and our server never receives it.
         </p>
       </Section>
 

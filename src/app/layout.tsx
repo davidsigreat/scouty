@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "@/components/Link";
 import { Logo } from "@/components/Logo";
+import { ReportLink } from "@/components/ReportLink";
 import { SearchBox } from "@/components/SearchBox";
 import { movedScript } from "@/lib/moved";
 import { sharing } from "@/lib/og";
-import { SITE_URL } from "@/lib/site";
+import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 import { VercelMetrics } from "@/components/VercelMetrics";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import "./globals.css";
@@ -96,6 +97,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/privacy" className="underline hover:text-neutral-200">
               Privacy &amp; contact
             </Link>
+            {CONTACT_EMAIL && (
+              <>
+                {" "}
+                · <ReportLink contact={CONTACT_EMAIL} className="underline hover:text-neutral-200" />
+              </>
+            )}
           </p>
         </footer>
         <VercelMetrics />

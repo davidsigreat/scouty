@@ -25,6 +25,9 @@ export function ftcSeasonLabel(season: number): string {
   return `${season}–${String(season + 1).slice(2)}`;
 }
 
+/** FTCScout's name for an alliance's scores in a season. Unlike the types around it, it has no "Trad" in it. */
+export const ftcAllianceScoreType = (season: number): string => `MatchScores${season}Alliance`;
+
 /** FTCScout splits 2020 and 2021 into traditional and remote events; we show traditional ones. */
 export function ftcSeasonTypeSuffix(season: number): string {
   return season === 2020 || season === 2021 ? "Trad" : "";

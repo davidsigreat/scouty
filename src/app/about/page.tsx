@@ -286,7 +286,7 @@ export default function Page() {
           FRC results and OPR come from <Ext href="https://www.thebluealliance.com">The Blue Alliance</Ext>, and EPA from{" "}
           <Ext href={STATBOTICS_SITE}>Statbotics</Ext>. FTC results and OPR come from <Ext href="https://ftcscout.org">FTCScout</Ext>, and AllianceScope works out FTC EPA from them. The
           original event data is from <Ext href="https://www.firstinspires.org">FIRST</Ext>, where you can also learn how to join or start a
-          team.
+          team. Flag pictures are from <Ext href="https://flagcdn.com">Flagcdn</Ext>.
         </p>
         <p>
           Found a mistake? See <Link href="/privacy" className={link}>Privacy &amp; contact</Link>.

@@ -1,3 +1,4 @@
+import { Place } from "@/components/Place";
 import Link from "@/components/Link";
 import { LiveBadge, ResultsPendingBadge } from "@/components/LiveBadge";
 import { TeamAvatar } from "@/components/TeamAvatar";
@@ -34,7 +35,10 @@ export function WorldsGroups({ program, groups, today }: { program: Program; gro
               </h3>
               <span className="shrink-0 text-xs text-neutral-400">{g.start && g.end && dateRange(g.start, g.end)}</span>
             </div>
-            <p className="text-xs text-neutral-500">{[g.where, g.spots !== null && spotsText(g.spots), NOTE[g.progress]].filter(Boolean).join(" · ")}</p>
+            <p className="text-xs text-neutral-500">
+              {g.where && <Place>{g.where}</Place>}
+              {[g.spots !== null && spotsText(g.spots), NOTE[g.progress]].filter(Boolean).map((x, i) => (i || g.where ? ` · ${x}` : x))}
+            </p>
             {listed.length > 0 && <Teams program={program} teams={listed} />}
             {declined.length > 0 && (
               <details className="mt-2 text-sm">

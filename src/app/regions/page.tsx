@@ -1,9 +1,10 @@
 import Link from "@/components/Link";
 import type { Metadata } from "next";
+import { RegionFlag } from "@/components/Place";
 import { Card } from "@/components/ui";
 import { REGIONS } from "@/lib/regions/list";
 
-export const metadata: Metadata = { title: "Regions", description: "FRC and FTC teams and events by US state, Canadian province and country." };
+export const metadata: Metadata = { title: "FRC and FTC by state and country", description: "Top FIRST Robotics teams, upcoming events and recent winners by US state, Canadian province and country." };
 
 export default function Page() {
   return (
@@ -18,6 +19,7 @@ export default function Page() {
             {REGIONS.filter((r) => r.group === g).map((r) => (
               <li key={r.slug}>
                 <Link href={`/region/${r.slug}`} className="text-sky-300 hover:underline">
+                  <RegionFlag region={r} />
                   {r.name}
                 </Link>
               </li>

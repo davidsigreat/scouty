@@ -1,3 +1,5 @@
+import { BigFlags } from "@/components/Place";
+import { splitPlace } from "@/lib/flags/place";
 import { WorldsStar } from "@/components/worlds/WorldsStar";
 import { WorldsBadge } from "@/components/worlds/WorldsBadge";
 import { RaceBadge } from "@/components/race/RaceBadge";
@@ -37,21 +39,24 @@ import {
 import { sbTeamYear } from "@/lib/statbotics";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import { dateRange, fmt, isLive, place, stripTags } from "@/lib/format";
-import { currentSeasons } from "@/lib/seasons";
+import { seasonIn, teamNumberIn } from "@/lib/address";
+import { Facts } from "@/components/Facts";
+import { teamFacts } from "@/lib/jsonld";
+import { currentSeasons, FRC_FIRST_SEASON } from "@/lib/seasons";
 
 type Props = PageProps<"/frc/team/[number]">;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { number: raw } = await params;
-  const number = Number(raw);
-  const team = Number.isInteger(number) && number > 0 ? (await attempt(tbaTeam(number))).data : null;
+  const number = teamNumberIn(raw);
+  const team = number && (await attempt(tbaTeam(number))).data;
   if (!team) return { title: `FRC ${raw}` };
   const title = `FRC ${number} ${team.nickname}`;
   const asked = (await searchParams).year;
   // The page loads all of this too, so it costs no extra requests.
   const { frc: current } = await currentSeasons();
   const years = (await attempt(tbaTeamYears(number))).data ?? [];
-  const year = Number(asked) || [...years].sort((a, b) => b - a).find((y) => y <= current) || current;
+  const year = seasonIn(asked, FRC_FIRST_SEASON, current + 1) ?? ([...years].sort((a, b) => b - a).find((y) => y <= current) || current);
   const summary = (await attempt(teamSummary("frc", number, year))).data;
   return {
     title,
@@ -62,8 +67,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 async function TeamContent({ params, searchParams }: Props) {
   const { number: raw } = await params;
-  const number = Number(raw);
-  if (!Number.isInteger(number) || number <= 0) notFound();
+  const number = teamNumberIn(raw);
+  if (!number) notFound();
 
   const sp = await searchParams;
   const { frc: current, today } = await currentSeasons();
@@ -76,7 +81,7 @@ async function TeamContent({ params, searchParams }: Props) {
   const years = ((await attempt(tbaTeamYears(number))).data ?? []).sort(
     (a, b) => b - a,
   );
-  const year = Number(sp.year) || years.find((y) => y <= current) || current;
+  const year = seasonIn(sp.year, FRC_FIRST_SEASON, current + 1) ?? (years.find((y) => y <= current) || current);
 
   const [eventsRes, statusesRes] = await Promise.all([
     attempt(tbaTeamEvents(number, year)),
@@ -87,8 +92,11 @@ async function TeamContent({ params, searchParams }: Props) {
   );
   const statuses = statusesRes.data ?? {};
 
+  const where = splitPlace(place(team.city, team.state_prov, team.country));
+
   return (
     <div className="space-y-5">
+      <Facts of={(site) => teamFacts(site, { program: "frc", number, name: team.nickname, location: place(team.city, team.state_prov, team.country), website: team.website })} />
       <header className="flex items-start gap-4">
         <TeamAvatar key={year} program="frc" number={number} year={year} size={56} alt={`FRC ${number} ${team.nickname} logo`} />
         <div className="min-w-0 flex-1">
@@ -99,13 +107,13 @@ async function TeamContent({ params, searchParams }: Props) {
             <WorldsStar program="frc" season={year} team={number} />
             {team.nickname}
           </h1>
-          <p className="text-neutral-400">
-            {place(team.city, team.state_prov, team.country)}
-            {team.rookie_year ? ` · Rookie ${team.rookie_year}` : ""}
-          </p>
-          {team.school_name && (
-            <p className="text-sm text-neutral-500">{team.school_name}</p>
-          )}
+          <div className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <BigFlags flags={where.flags} />
+            <div className="min-w-0 flex-1 basis-40">
+              <p className="text-neutral-400">{[where.text, team.rookie_year && `Rookie ${team.rookie_year}`].filter(Boolean).join(" · ")}</p>
+              {team.school_name && <p className="text-sm text-neutral-500">{team.school_name}</p>}
+            </div>
+          </div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-sm pointer-coarse:mt-0">
             {team.website && (
               <a

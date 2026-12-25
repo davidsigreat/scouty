@@ -7,6 +7,7 @@ import { loadFtcEvent } from "@/lib/event/ftc";
 import type { NEvent } from "@/lib/event/types";
 import { dateRange, fmt } from "@/lib/format";
 import { isSettled } from "@/lib/ftc-life";
+import { drawable } from "@/lib/og-text";
 import { currentSeasons } from "@/lib/seasons";
 import { parseTeams } from "@/lib/teams/history-types";
 import { wltText } from "@/lib/teams/record";
@@ -45,7 +46,10 @@ async function inTime<T>(p: Promise<T>, ms = DEADLINE_MS): Promise<T | null> {
   return Promise.race([safe, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 }
 
-const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+function clip(text: string, max: number): string {
+  const s = drawable(text);
+  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
+}
 
 function Frame({ program, tag, children }: { program?: Program; tag?: string; children: ReactNode }) {
   return (
@@ -112,7 +116,7 @@ function EventImage({ program, id, ev }: { program: Program; id: string; ev: NEv
         {ev.kind.label}
         {ev.week ? ` · ${ev.week}` : ""}
       </div>
-      <div style={{ display: "flex", fontSize: ev.name.length > 24 ? 56 : 80, lineHeight: 1.12, marginTop: 6 }}>{clip(ev.name, 70)}</div>
+      <div style={{ display: "flex", fontSize: ev.name.length > 24 ? 56 : 80, lineHeight: 1.12, marginTop: 6 }}>{clip(ev.name, 70) || `${P} event ${id}`}</div>
       <div style={{ display: "flex", fontSize: 34, color: GRAY, marginTop: 14 }}>{dateRange(ev.start, ev.end)}</div>
       {ev.location && <div style={{ display: "flex", fontSize: 30, color: GRAY, marginTop: 4 }}>{clip(ev.location, 70)}</div>}
       <div style={{ display: "flex", marginTop: 30 }}>

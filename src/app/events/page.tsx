@@ -8,7 +8,7 @@ import { defaultEventSeason, eventQueryString, parseEventFilters, type EventFilt
 import { eventsView } from "@/lib/events/list";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 
-export const metadata: Metadata = { title: "Events", description: "Every FRC and FTC event of the season, by type, region and date." };
+export const metadata: Metadata = { title: "FRC and FTC events", description: "Every FIRST Robotics Competition and FIRST Tech Challenge event of the season, by week, type, region and date, with results and rankings." };
 
 async function Content({ searchParams }: PageProps<"/events">) {
   const sp = await searchParams;

@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { SubPlace } from "@/components/Place";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SearchBox } from "@/components/SearchBox";
@@ -11,7 +12,7 @@ import { place } from "@/lib/format";
 import { searchPage } from "@/lib/search";
 import type { Hit } from "@/lib/search/types";
 
-export const metadata: Metadata = { title: "Search" };
+export const metadata: Metadata = { title: "Search teams and events", description: "Find an FRC or FTC team or event by name, number or code." };
 
 /** Result of looking up one team number in one program. */
 function TeamResult({ title, hit, error }: { title: string; hit: Hit | null; error: DataErr | null }) {
@@ -26,7 +27,7 @@ function TeamResult({ title, hit, error }: { title: string; hit: Hit | null; err
             <Link href={hit.href} className="clip-name font-medium hover:text-sky-300 after:absolute after:inset-0">
               {hit.title}
             </Link>
-            <div className="clip-name text-xs text-neutral-500">{hit.sub}</div>
+            <div className="clip-name text-xs text-neutral-500">{hit.sub && <SubPlace>{hit.sub}</SubPlace>}</div>
           </div>
         </div>
       ) : (

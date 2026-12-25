@@ -1,3 +1,5 @@
+import { BigFlags, Place } from "@/components/Place";
+import { flagsOf } from "@/lib/flags/place";
 import { io } from "next/cache";
 import Link from "@/components/Link";
 import { Suspense } from "react";
@@ -25,7 +27,10 @@ export function RegionPage({ region }: { region: Region }) {
             Regions
           </Link>
         </p>
-        <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{region.name}</h1>
+        <div className="my-2 flex items-center gap-3">
+          <BigFlags flags={flagsOf(region.countries[0], region.state) ?? []} />
+          <h1 className="text-2xl font-bold sm:text-3xl">{region.name}</h1>
+        </div>
         <p className="text-sm text-neutral-400">Top teams, upcoming events, recent winners and Worlds spots in FRC and FTC.</p>
       </header>
       <div className="grid gap-5 *:min-w-0 lg:grid-cols-2">
@@ -88,7 +93,7 @@ function EventGroup({ title, rows, live, program, empty }: { title: string; rows
           <li key={r.href} className="relative flex items-center gap-3 py-2 hover:bg-white/[0.03]">
             <EventTypeBadge kind={r.kind} />
             <div className="min-w-0 flex-1">
-              <Link href={r.href} className="clip-name font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
+              <Link href={r.href} title={r.where} className="clip-name font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
                 {r.name}
               </Link>
               <div className="clip-name text-xs text-neutral-500">
@@ -97,7 +102,7 @@ function EventGroup({ title, rows, live, program, empty }: { title: string; rows
                     <Winners row={r} program={program} />
                   </Suspense>
                 ) : (
-                  r.where
+                  <Place>{r.where}</Place>
                 )}
               </div>
             </div>
@@ -113,7 +118,7 @@ async function Winners({ row, program }: { row: EventRow; program: Program }) {
   const [season, code] = row.href.split("/").slice(-2);
   const { data: ev, error } = await attempt(program === "frc" ? loadFrcEvent(code) : loadFtcEvent(Number(season), code));
   if (error) await io(); // don't save the page without its winners
-  if (!ev) return row.where;
+  if (!ev) return <Place>{row.where}</Place>;
   const teams = [...new Set(ev.awards.filter((a) => allianceAward(a.name) === "winner").flatMap((a) => a.recipients.flatMap((x) => (x.team ? [x.team] : []))))];
   if (teams.length && teams.length <= 5) {
     return (
@@ -136,5 +141,5 @@ async function Winners({ row, program }: { row: EventRow; program: Program }) {
       </>
     );
   }
-  return ev.matches.some((m) => m.redScore !== null) ? row.where : "No scores posted yet";
+  return ev.matches.some((m) => m.redScore !== null) ? <Place>{row.where}</Place> : "No scores posted yet";
 }

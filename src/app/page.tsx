@@ -1,5 +1,8 @@
+import { Place } from "@/components/Place";
 import Link from "@/components/Link";
 import { Suspense } from "react";
+import { Facts } from "@/components/Facts";
+import { siteFacts } from "@/lib/jsonld";
 import { cacheLife } from "next/cache";
 import { SearchBox } from "@/components/SearchBox";
 import { MyTeams } from "@/components/teams/MyTeams";
@@ -63,11 +66,11 @@ function EventList({ rows, live }: { rows: Row[]; live?: boolean }) {
         <li key={r.href} className="relative flex items-center gap-3 py-2 hover:bg-white/[0.03]">
           <EventTypeBadge kind={r.kind} />
           <div className="min-w-0 flex-1">
-            <Link href={r.href} className="clip-name font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
+            <Link href={r.href} title={r.where} className="clip-name font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
               {r.name}
             </Link>
             <div className="clip-name text-xs text-neutral-500">
-              {r.where}
+              <Place>{r.where}</Place>
               {` · ${r.kind.label}`}
             </div>
           </div>
@@ -133,6 +136,7 @@ async function Events() {
 export default function Home() {
   return (
     <div className="space-y-8">
+      <Facts of={siteFacts} />
       <section className="mx-auto max-w-2xl pt-6 text-center">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">FRC & FTC stats, one place.</h1>
         <p className="mt-2 text-neutral-400">Rankings, results, OPR and EPA for every team and event.</p>

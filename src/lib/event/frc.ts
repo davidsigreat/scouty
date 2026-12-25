@@ -13,7 +13,7 @@ import {
   tbaEventTeams,
   type TbaEventMatches,
 } from "@/lib/tba";
-import { sbEventEpas } from "@/lib/statbotics";
+import { SB_FIRST_YEAR, sbEventEpas } from "@/lib/statbotics";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import { isLive, place } from "@/lib/format";
 import { frcEventSeason } from "@/lib/events/filters";
@@ -129,7 +129,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
 
   const notes: string[] = [];
   const hasEpa = Object.keys(epas).length > 0;
-  if (!hasEpa) notes.push("EPA is unavailable right now (Statbotics didn't respond).");
+  if (!hasEpa) notes.push(ev.year < SB_FIRST_YEAR ? `EPA starts in ${SB_FIRST_YEAR}, so there's none for this event.` : complete ? "Statbotics has no EPA for this event." : "EPA is unavailable right now (Statbotics didn't respond).");
 
   const nMatches = sortMatches(matchData.matches).map((m, i) => toMatch(m, i, ev.year));
   const ranked = (rankings?.rankings ?? []).map((r) => teamIdFromKey(r.team_key));

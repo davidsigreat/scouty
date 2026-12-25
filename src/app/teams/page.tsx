@@ -15,7 +15,7 @@ import { frcTeamsPage } from "@/lib/teams/frc";
 import { ftcTeamsPage } from "@/lib/teams/ftc";
 import { packPage } from "@/lib/teams/pack";
 
-export const metadata: Metadata = { title: "Teams", description: "FRC teams ranked by EPA and FTC teams ranked by OPR, by season and region." };
+export const metadata: Metadata = { title: "FRC and FTC team rankings", description: "FIRST Robotics teams ranked: FRC by EPA and FTC by OPR, by season, state and country." };
 
 const LINK = "text-sky-300 hover:underline";
 

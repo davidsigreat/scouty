@@ -50,7 +50,7 @@ export function hasPicks(ev: Pick<NEvent, "kind" | "preview" | "rankings" | "all
   return (
     !ev.kind.noMatches &&
     !NO_SELECTION.has(ev.kind.code) &&
-    (ev.preview || ev.rankings.length > 0) &&
+    (ev.preview || ev.rankings.some((r) => r.record !== null)) && // at remote events, teams play alone
     ev.alliances.length === 0 &&
     !ev.matches.some((m) => m.level === "playoff" && m.redScore !== null)
   );

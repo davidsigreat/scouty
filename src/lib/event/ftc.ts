@@ -10,7 +10,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { ftcEvent, type FtcEventDetail, type FtcMatch } from "@/lib/ftcscout";
 import { place, spaced } from "@/lib/format";
 import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
-import { ftcSeasonFor, ftcSeasonLabel } from "@/lib/seasons";
+import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonFor, ftcSeasonLabel } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow } from "./types";
 
 function toMatch(m: FtcMatch, order: number, rpFields: string[], season: number): NMatch {
@@ -19,7 +19,7 @@ function toMatch(m: FtcMatch, order: number, rpFields: string[], season: number)
       .filter((t) => t.alliance === alliance)
       .sort((a, b) => a.station.localeCompare(b.station))
       .map((t) => t.teamNumber);
-  const s = m.scores;
+  const s = m.scores?.red && m.scores.blue ? { red: m.scores.red, blue: m.scores.blue } : null;
   const base: Omit<NMatch, "level" | "series" | "seriesLabel" | "winsNeeded" | "finalsLevel"> = {
     key: String(m.id),
     slug: String(m.id),
@@ -129,6 +129,8 @@ function awards(ev: FtcEventDetail): NAward[] {
   return [...groups.values()].sort((a, b) => a.sort - b.sort).map(({ name, recipients }) => ({ name, recipients: cleanRecipients(recipients) }));
 }
 
+const REMOTE_NOTE = "This was a remote event: each team played its matches alone, at home, and was ranked by its total points.";
+
 async function cachedFtcEvent(season: number, code: string): Promise<NEvent | null> {
   "use cache: remote";
   cacheTag(`ftc-event:${season}:${code}`);
@@ -139,29 +141,35 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
   if (!loaded) return null;
   const ev = loaded.event;
 
-  const matches = [...ev.matches].sort((a, b) => a.id - b.id).map((m, i) => toMatch(m, i, ev.rpFields, season));
-  const opr = new Map(ev.teams.flatMap((t) => (t.stats ? [[t.teamNumber, t.stats.opr.totalPointsNp] as const] : [])));
+  // A remote event's matches are one team's runs at home, with no alliances to show.
+  const matches = (ev.remote ? [] : [...ev.matches]).sort((a, b) => a.id - b.id).map((m, i) => toMatch(m, i, ev.rpFields, season));
+  const opr = new Map(ev.teams.flatMap((t) => (t.stats?.opr ? [[t.teamNumber, t.stats.opr.totalPointsNp] as const] : [])));
   const sos = oprReady(matches, opr.size) ? strengthOfSchedule(matches, [...opr.keys()], (t) => opr.get(Number(t)), 2) : new Map<TeamId, number>();
 
-  const rankCols: NRankCol[] = [
-    { key: "rp", label: "RP", digits: 2 },
-    { key: "npopr", label: "npOPR", digits: 1, leader: true },
-    { key: "auto", label: "Auto OPR", digits: 1, leader: true },
-    { key: "teleop", label: "TeleOp OPR", digits: 1, leader: true },
-    { key: "avg", label: "Avg (np)", digits: 1 },
-    ...(sos.size ? [SOS_COL] : []),
-  ];
+  const rankCols: NRankCol[] = ev.remote
+    ? [
+        { key: "rp", label: "Points", digits: 0 },
+        { key: "avg", label: "Avg", digits: 1 },
+      ]
+    : [
+        { key: "rp", label: "RP", digits: 2 },
+        { key: "npopr", label: "npOPR", digits: 1, leader: true },
+        { key: "auto", label: "Auto OPR", digits: 1, leader: true },
+        { key: "teleop", label: "TeleOp OPR", digits: 1, leader: true },
+        { key: "avg", label: "Avg (np)", digits: 1 },
+        ...(sos.size ? [SOS_COL] : []),
+      ];
   const rankings: NRankRow[] = ev.teams
     .filter((t) => t.stats)
     .map(({ teamNumber, stats }) => ({
       rank: stats!.rank,
       team: teamNumber,
-      record: `${stats!.wins}-${stats!.losses}-${stats!.ties}`,
+      record: ev.remote ? null : `${stats!.wins}-${stats!.losses}-${stats!.ties}`,
       values: {
         rp: stats!.rp,
-        npopr: stats!.opr.totalPointsNp,
-        auto: stats!.opr.autoPoints,
-        teleop: stats!.opr.dcPoints,
+        npopr: stats!.opr?.totalPointsNp ?? null,
+        auto: stats!.opr?.autoPoints ?? null,
+        teleop: stats!.opr?.dcPoints ?? null,
         avg: stats!.avg.totalPointsNp,
         sos: sos.get(teamNumber) ?? null,
       },
@@ -225,11 +233,13 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     chart,
     alliances: deriveAlliances(ev),
     awards: awards(ev),
-    notes: [],
+    notes: ev.remote ? [REMOTE_NOTE] : [],
   };
   return { ...result, preview: hasPreview(result, season >= ftcSeasonFor(new Date())) };
 }
 
-export function loadFtcEvent(season: number, code: string): Promise<NEvent | null> {
+export async function loadFtcEvent(season: number, code: string): Promise<NEvent | null> {
+  // FTCScout answers other seasons with an error, which would look like it's down.
+  if (season < FTC_FIRST_SEASON || season > (await currentSeasons()).ftc) return null;
   return cachedFtcEvent(season, code);
 }

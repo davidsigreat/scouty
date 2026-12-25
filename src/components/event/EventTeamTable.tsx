@@ -11,6 +11,7 @@ import { fmt, precise, signed } from "@/lib/format";
 import { cutoffsOf, tierOf } from "@/lib/percentile";
 import { teamNumberOf } from "@/lib/team-id";
 import Link from "@/components/Link";
+import { Place } from "@/components/Place";
 
 type Props = { program: Program; /** Star teams with a Worlds spot that season. */ starSeason?: string; cols: TeamCol[]; rows: TeamRow[]; /** Column sorted by at first. */ initial: string };
 
@@ -49,7 +50,7 @@ function TeamTable({ program, starSeason, cols, rows, initial, q }: Props & { q:
   const cell = (c: TeamCol, r: TeamRow) => {
     const v = r.v[c.key] ?? null;
     if (v === null) return <span className="text-neutral-500">–</span>;
-    if (typeof v === "string") return v;
+    if (typeof v === "string") return c.key === "location" ? <Place>{v}</Place> : v;
     if (c.kind === "seed") return `#${v}`;
     if (c.max) {
       return (

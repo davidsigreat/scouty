@@ -21,7 +21,7 @@ const RECENT = 7 * DAY;
 
 async function loadWeek(season: number, week: Week): Promise<RatedMatch[]> {
   const rp = await ftcRpFields(season);
-  const data = await gql<Parameters<typeof weekMatches>[0]>(weekQuery(season, `${season}${ftcSeasonTypeSuffix(season)}`, rp, week), {}, 45_000);
+  const data = await gql<Parameters<typeof weekMatches>[0]>(weekQuery(season, `${season}${ftcSeasonTypeSuffix(season)}`, rp, week), {}, [45_000]);
   return weekMatches(data, rp, isOfficialFtc);
 }
 

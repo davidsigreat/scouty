@@ -1,3 +1,4 @@
+import { Place } from "@/components/Place";
 import { teamNumberOf } from "@/lib/team-id";
 import Link from "@/components/Link";
 import { MatchTable } from "@/components/MatchTable";
@@ -60,7 +61,7 @@ export function TeamEventCard({ ev, team, status }: { ev: NEvent; team: number; 
             <p className="my-1 text-sm text-neutral-300">
               <EventTypeBadge kind={ev.kind} full />
             </p>
-            {ev.location && <p className="text-sm text-neutral-500">{ev.location}</p>}
+            {ev.location && <p className="text-sm text-neutral-500"><Place>{ev.location}</Place></p>}
           </div>
 
           {teamsToPlay(ev).includes(team) && <TeamNextMatch program={ev.program} team={team} event={eventIdFromHref(ev.basePath)} />}

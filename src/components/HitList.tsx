@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/Link";
+import { SubPlace } from "@/components/Place";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { TeamAvatar } from "@/components/TeamAvatar";
@@ -69,7 +70,7 @@ export function HitList({ list, endNote }: { list: HitListState; endNote?: strin
               <Link href={h.href} className="clip-name font-medium hover:text-sky-300 after:absolute after:inset-0">
                 {h.title}
               </Link>
-              {h.sub && <div className="clip-name text-xs text-neutral-500">{h.sub}</div>}
+              {h.sub && <div className="clip-name text-xs text-neutral-500"><SubPlace>{h.sub}</SubPlace></div>}
             </div>
           </li>
         ))}

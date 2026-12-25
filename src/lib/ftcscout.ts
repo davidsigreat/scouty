@@ -1,8 +1,9 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { fetchJson, request, UpstreamError } from "./http";
+import { backOff, fetchJson, request, RETRY_MS, UpstreamError } from "./http";
+import type { RawTeam } from "./teams/ftc-record";
 import { ftcLife, LIVE_LIFE, seasonLife } from "./ftc-life";
-import { ftcSeasonFor, ftcSeasonTypeSuffix } from "./seasons";
+import { ftcAllianceScoreType, ftcSeasonFor, ftcSeasonTypeSuffix } from "./seasons";
 
 /**
  * FTCScout (https://ftcscout.org) — free, no key. Data originates from the FIRST FTC Events API.
@@ -11,17 +12,34 @@ import { ftcSeasonFor, ftcSeasonTypeSuffix } from "./seasons";
 const REST = "https://api.ftcscout.org/rest/v1";
 const GQL = "https://api.ftcscout.org/graphql";
 
-export async function gql<T>(query: string, variables: Record<string, unknown>, timeoutMs = 15_000): Promise<T> {
-  const res = await request(
-    "FTCScout",
-    GQL,
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) },
-    timeoutMs,
-  );
-  if (!res.ok) throw new UpstreamError("FTCScout", res.status, `HTTP ${res.status}`);
-  const body = (await res.json()) as { data?: T; errors?: { message: string }[] };
-  if (body.errors?.length) throw new UpstreamError("FTCScout", 200, body.errors[0].message);
-  return body.data as T;
+/**
+ * Timeouts for one team or a few events. FTCScout answers those in about half a second (1.4 s at most
+ * in 40 tries), or sometimes never, so this gives up early and asks once more.
+ */
+export const QUICK = [6000, 9000];
+
+/** `timeouts`: how long each try may take. With more than one, it asks again after a timeout. */
+export async function gql<T>(query: string, variables: Record<string, unknown>, timeouts: number[] = [15_000]): Promise<T> {
+  const init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) };
+  const ask = async () => {
+    for (let i = 0; ; i++) {
+      try {
+        return await request("FTCScout", GQL, init, timeouts[i]);
+      } catch (e) {
+        if (!(e instanceof UpstreamError) || e.status !== 0 || i === timeouts.length - 1) throw e;
+      }
+    }
+  };
+  for (let attempt = 0; ; attempt++) {
+    const res = await ask();
+    if (!res.ok) throw new UpstreamError("FTCScout", res.status, `HTTP ${res.status}`);
+    const body = (await res.json()) as { data?: T; errors?: { message: string }[] };
+    if (!body.errors?.length) return body.data as T;
+    const { message } = body.errors[0];
+    // Its database is out of connections, which passes quickly.
+    if (attempt || !message.includes("too many clients")) throw new UpstreamError("FTCScout", 200, message);
+    await backOff("FTCScout", RETRY_MS);
+  }
 }
 
 /* ---------- types ---------- */
@@ -72,7 +90,8 @@ export type FtcMatch = {
   hasBeenPlayed: boolean;
   scheduledStartTime: string | null;
   actualStartTime: string | null;
-  scores: { red: FtcAllianceScore; blue: FtcAllianceScore } | null;
+  /** Empty at remote events, where teams played alone. */
+  scores: { red?: FtcAllianceScore; blue?: FtcAllianceScore } | null;
   teams: { teamNumber: number; alliance: "Red" | "Blue"; station: string; allianceRole: string; surrogate: boolean }[];
 };
 
@@ -85,6 +104,8 @@ export type FtcEventDetail = {
   start: string;
   end: string;
   type: string;
+  /** Each team played alone, at home (2020-21 and 2021-22). */
+  remote: boolean;
   timezone: string;
   started: boolean;
   ongoing: boolean;
@@ -94,6 +115,7 @@ export type FtcEventDetail = {
   teams: {
     teamNumber: number;
     team: { name: string; rookieYear: number | null; location: FtcLocation };
+    /** At a remote event, only the rank, points and average. */
     stats: FtcStats | null;
   }[];
   matches: FtcMatch[];
@@ -135,13 +157,18 @@ export function statsFragment(season: number) {
   }`;
 }
 
+/** Remote events have no alliances, so no wins or OPRs worth showing. */
+function remoteStatsFragment(season: number) {
+  return ftcSeasonTypeSuffix(season) ? `... on TeamEventStats${season}Remote { rank rp avg { totalPointsNp } }` : "";
+}
+
 /** This season's bonus ranking point fields on an alliance score ("movementRp", ...); empty before 2025. */
 export async function ftcRpFields(season: number): Promise<string[]> {
   "use cache: remote";
   cacheLife("days");
   const data = await gql<{ __type: { fields: { name: string }[] } | null }>(
     `query($n: String!) { __type(name: $n) { fields { name } } }`,
-    { n: `MatchScores${season}${ftcSeasonTypeSuffix(season)}Alliance` },
+    { n: ftcAllianceScoreType(season) },
   );
   return (data.__type?.fields ?? []).map((f) => f.name).filter((n) => /Rp$/.test(n));
 }
@@ -153,10 +180,39 @@ function scoresFragment(season: number, extra: string[] = []) {
 
 /* ---------- queries (cached here, except ftcEvent) ---------- */
 
+/** Teams that just loaded, with their matches: the team's record needs those a moment later. */
+const justLoaded = new Map<string, { at: number; team: RawTeam | null }>();
+const JUST_MS = 30_000;
+
+/** What `ftcTeam` just loaded on this server, which saves asking FTCScout for the same team again. Undefined if it didn't. */
+export function justLoadedTeam(number: number, season: number): RawTeam | null | undefined {
+  const found = justLoaded.get(`${number}:${season}`);
+  return found && Date.now() - found.at < JUST_MS ? found.team : undefined;
+}
+
+function remember(number: number, season: number, team: RawTeam | null) {
+  const at = Date.now();
+  for (const [key, old] of justLoaded) {
+    if (at - old.at < JUST_MS) break; // oldest first
+    justLoaded.delete(key);
+  }
+  const key = `${number}:${season}`;
+  justLoaded.delete(key); // so it moves to the end
+  justLoaded.set(key, { at, team });
+}
+
+/** The matches a team's record is counted from. */
+export function teamMatchesFragment(season: number) {
+  return `matches(season: $s) {
+    eventCode alliance surrogate
+    match { id actualStartTime scheduledStartTime tournamentLevel hasBeenPlayed scores { ... on MatchScores${season}${ftcSeasonTypeSuffix(season)} { red { totalPoints } blue { totalPoints } } } }
+  }`;
+}
+
 export async function ftcTeam(number: number, season: number): Promise<FtcTeamDetail | null> {
   "use cache: remote";
   cacheTag(`ftc-team:${number}`);
-  const data = await gql<{ teamByNumber: FtcTeamDetail | null }>(
+  const data = await gql<{ teamByNumber: (FtcTeamDetail & RawTeam) | null }>(
     `query($n: Int!, $s: Int!) {
       teamByNumber(number: $n) {
         number name schoolName rookieYear website avatar activeSeasons
@@ -168,11 +224,15 @@ export async function ftcTeam(number: number, season: number): Promise<FtcTeamDe
           stats { ${statsFragment(season)} }
         }
         awards(season: $s) { type placement eventCode }
+        ${teamMatchesFragment(season)}
       }
     }`,
     { n: number, s: season },
+    QUICK,
   );
-  const team = data.teamByNumber;
+  remember(number, season, data.teamByNumber);
+  // The matches aren't part of what's saved.
+  const team: (FtcTeamDetail & { matches?: undefined }) | null = data.teamByNumber && { ...data.teamByNumber, matches: undefined };
   const now = new Date();
   cacheLife(team ? ftcLife(team.events.map((e) => ({ ...e.event, noResults: !e.stats })), season < ftcSeasonFor(now), now.getTime()) : LIVE_LIFE);
   return team;
@@ -199,9 +259,9 @@ async function batchedEvent(season: number, code: string, rpFields: string[]): P
       result: new Promise((r) => setTimeout(r, 30)).then(() => {
         if (eventBatches.get(key) === created) eventBatches.delete(key);
         const fields = `
-          season code name start end type timezone started ongoing finished liveStreamURL
+          season code name start end type remote timezone started ongoing finished liveStreamURL
           location { venue city state country }
-          teams { teamNumber team { name rookieYear location { city state country } } stats { ${statsFragment(season)} } }
+          teams { teamNumber team { name rookieYear location { city state country } } stats { ${statsFragment(season)} ${remoteStatsFragment(season)} } }
           matches {
             id matchNum description tournamentLevel series hasBeenPlayed scheduledStartTime actualStartTime
             scores { ${scoresFragment(season, rpFields)} }
@@ -213,6 +273,7 @@ async function batchedEvent(season: number, code: string, rpFields: string[]): P
             ${codes.map((_, i) => `e${i}: eventByCode(season: $s, code: $c${i}) { ${fields} }`).join("\n")}
           }`,
           { s: season, ...Object.fromEntries(codes.map((c, i) => [`c${i}`, c])) },
+          QUICK,
         );
       }),
     };
@@ -301,7 +362,7 @@ async function ftcTeamLines(): Promise<string> {
   const { teamsSearch } = await gql<{ teamsSearch: { number: number; name: string; location: FtcLocation }[] }>(
     "{ teamsSearch(limit: 100000) { number name location { city state country } } }",
     {},
-    30_000,
+    [30_000],
   );
   const clean = (s: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
   return teamsSearch.map((t) => [t.number, clean(t.name), clean(t.location.city), clean(t.location.state), clean(t.location.country)].join("\t")).join("\n");

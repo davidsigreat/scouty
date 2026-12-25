@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/Link";
+import { Place } from "@/components/Place";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { TeamAvatar } from "@/components/TeamAvatar";
@@ -272,7 +273,7 @@ export function TeamTable({
                 </td>
                 {!breakdown && (
                   <td className="border-b border-white/5 px-2 py-1.5 text-neutral-400">
-                    {r.place}
+                    <Place>{r.place}</Place>
                     {r.tag && <span className="ml-1.5 text-xs text-neutral-500">{r.tag}</span>}
                   </td>
                 )}

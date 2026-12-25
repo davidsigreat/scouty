@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/Link";
+import { Place } from "@/components/Place";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { ProgramBadge } from "@/components/ProgramBadge";
@@ -242,11 +243,11 @@ function EventList({ rows, today }: { rows: EventRow[]; today: string }) {
               <EventTypeBadge kind={r.kind} />
             </div>
             <div className="min-w-0 flex-1">
-              <Link href={r.href} className="clip-name font-medium hover:text-sky-300 after:absolute after:inset-0">
+              <Link href={r.href} title={r.where} className="clip-name font-medium hover:text-sky-300 after:absolute after:inset-0">
                 {r.name}
               </Link>
               <div className="clip-name text-xs text-neutral-500">
-                {r.where}
+                <Place>{r.where}</Place>
                 {` · ${r.kind.label}${r.remote ? " (remote)" : ""}`}
                 <span className="ml-1.5 font-mono text-neutral-600">{r.code}</span>
               </div>

@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ftcEventKind } from "@/lib/events/kind";
 import { ftcLife, LIVE_LIFE } from "@/lib/ftc-life";
-import { gql } from "@/lib/ftcscout";
+import { gql, justLoadedTeam, teamMatchesFragment } from "@/lib/ftcscout";
 import { ftcSeasonFor, ftcSeasonTypeSuffix } from "@/lib/seasons";
 import type { RecentMatch } from "@/lib/prep/predict";
 import type { WLT } from "./record";
@@ -17,7 +17,7 @@ export const isOfficialFtc = (e: { type: string; name: string }) => !UNOFFICIAL.
 
 type Score = { totalPoints: number };
 type Opr = { totalPointsNp: number; autoPoints: number; dcPoints: number };
-type RawTeam = {
+export type RawTeam = {
   name: string;
   events: { eventCode: string; event: { type: string; name: string; start: string; end: string }; stats: (Partial<WLT> & { opr?: Opr | null }) | null }[];
   matches: {
@@ -60,6 +60,8 @@ const open = new Map<number, Batch>();
 
 /** Records asked for within a moment of each other (a page of teams) share requests. */
 async function batchedTeam(team: number, season: number): Promise<RawTeam | null> {
+  const known = justLoadedTeam(team, season);
+  if (known !== undefined) return known;
   let batch = open.get(season);
   if (!batch || batch.numbers.size >= BATCH) {
     const numbers = new Set<number>();
@@ -73,10 +75,7 @@ async function batchedTeam(team: number, season: number): Promise<RawTeam | null
           (n) => `t${n}: teamByNumber(number: ${n}) {
             name
             events(season: $s) { eventCode event { type name start end } stats { ... on TeamEventStats${type} { wins losses ties opr { totalPointsNp autoPoints dcPoints } } } }
-            matches(season: $s) {
-              eventCode alliance surrogate
-              match { id actualStartTime scheduledStartTime tournamentLevel hasBeenPlayed scores { ... on MatchScores${type} { red { totalPoints } blue { totalPoints } } } }
-            }
+            ${teamMatchesFragment(season)}
           }`,
         );
         return gql<Record<string, RawTeam | null>>(`query($s: Int!) { ${teams.join(" ")} }`, { s: season });

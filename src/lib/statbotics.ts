@@ -58,6 +58,8 @@ function parseEpa(raw: unknown): Epa | null {
   };
 }
 
+/** Statbotics refuses to answer about earlier years. */
+export const SB_FIRST_YEAR = 2002;
 const TIMEOUT_MS = 4000;
 const isPast = (year: number) => year < frcSeasonFor(new Date());
 
@@ -89,6 +91,7 @@ export async function sbEventEpas(eventKey: string): Promise<Record<number, Epa>
 }
 
 export async function sbTeamYear(team: number, year: number): Promise<Epa | null> {
+  if (year < SB_FIRST_YEAR) return null;
   try {
     return await cachedTeamYear(team, year);
   } catch {
@@ -104,6 +107,7 @@ async function cachedScoreSpread(year: number): Promise<number | null> {
 
 /** Standard deviation of a season's alliance scores, which Statbotics' win chances depend on. */
 export async function sbScoreSpread(year: number): Promise<number | null> {
+  if (year < SB_FIRST_YEAR) return null;
   try {
     return await cachedScoreSpread(year);
   } catch {
@@ -132,6 +136,7 @@ async function cachedRecent(team: number, year: number): Promise<RecentMatch[]> 
 
 /** A team's latest matches, newest first. Empty if Statbotics is unavailable. */
 export async function sbRecentMatches(team: number, year: number): Promise<RecentMatch[]> {
+  if (year < SB_FIRST_YEAR) return [];
   try {
     return await cachedRecent(team, year);
   } catch {

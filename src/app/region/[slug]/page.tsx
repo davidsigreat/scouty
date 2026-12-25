@@ -17,7 +17,7 @@ export const generateStaticParams = () => [{ slug: "none" }];
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const region = regionBySlug((await params).slug);
   if (!region) return { title: "Region not found" };
-  return { title: `${region.name} FRC & FTC`, description: `Top FRC and FTC teams, upcoming events and recent winners in ${region.name}.` };
+  return { title: `${region.name} FRC & FTC teams and events`, description: `Top FRC and FTC teams, upcoming events and recent winners in ${region.name}.` };
 }
 
 async function Content({ params }: Props) {

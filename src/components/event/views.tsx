@@ -65,7 +65,7 @@ export function QualsView({ ev }: { ev: NEvent }) {
   const done = list.filter(played).length;
   return (
     <Card title={`Qualification matches${list.length ? ` · ${done}/${list.length} played` : ""}`}>
-      <MatchTable program={ev.program} matches={withHref(ev, list)} bonusLabels={ev.bonusLabels} empty="The qualification schedule hasn't been published yet." />
+      <MatchTable program={ev.program} matches={withHref(ev, list)} bonusLabels={ev.bonusLabels} empty={ev.program === "ftc" && ev.notes[0] ? ev.notes[0] : "The qualification schedule hasn't been published yet."} />
       {ev.preview && (
         <p className="mt-2 text-sm">
           <Link href={ev.basePath} className="text-sky-300 hover:underline">

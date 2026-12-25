@@ -4,7 +4,7 @@ import { seasonLife } from "@/lib/ftc-life";
 import { fetchJson } from "@/lib/http";
 import { ftcTeam } from "@/lib/ftcscout";
 import { frcSeasonFor } from "@/lib/seasons";
-import { sbTeamYear, STATBOTICS_API } from "@/lib/statbotics";
+import { SB_FIRST_YEAR, sbTeamYear, STATBOTICS_API } from "@/lib/statbotics";
 import type { TeamHistory } from "./history-types";
 
 type RawMatch = {
@@ -29,6 +29,7 @@ export async function frcHistory(team: number, year: number): Promise<TeamHistor
   "use cache: remote";
   cacheLife(seasonLife(year < frcSeasonFor(new Date())));
   cacheTag(`frc-team:${team}`);
+  if (year < SB_FIRST_YEAR) return null;
   const [matches, events, now] = await Promise.all([
     fetchJson<RawMatch[]>("Statbotics", `${STATBOTICS_API}/matches?team=${team}&year=${year}&limit=1000`, {}, 15_000),
     fetchJson<RawEvent[]>("Statbotics", `${STATBOTICS_API}/team_events?team=${team}&year=${year}`, {}, 8000),

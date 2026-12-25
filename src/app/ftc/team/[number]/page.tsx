@@ -1,3 +1,5 @@
+import { BigFlags } from "@/components/Place";
+import { splitPlace } from "@/lib/flags/place";
 import { WorldsStar } from "@/components/worlds/WorldsStar";
 import { WorldsBadge } from "@/components/worlds/WorldsBadge";
 import { WinBanners } from "@/components/teams/WinBanners";
@@ -24,17 +26,21 @@ import { teamDescription } from "@/lib/teams/describe";
 import { ftcSeasonSummary } from "@/lib/teams/ftc-record";
 import { teamSummary } from "@/lib/teams/summary";
 import { dateRange, fmt, place, precise, spaced } from "@/lib/format";
+import { seasonIn, teamNumberIn } from "@/lib/address";
+import { Facts } from "@/components/Facts";
+import { teamFacts } from "@/lib/jsonld";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 
 type Props = PageProps<"/ftc/team/[number]">;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { number: raw } = await params;
-  const number = Number(raw);
+  const number = teamNumberIn(raw);
   const asked = (await searchParams).season;
   // The page loads all of this too, so it costs no extra requests.
-  const season = Number(asked) || (await currentSeasons()).ftc;
-  const team = Number.isInteger(number) && number > 0 ? (await attempt(ftcTeam(number, season))).data : null;
+  const { ftc: current } = await currentSeasons();
+  const season = seasonIn(asked, FTC_FIRST_SEASON, current) ?? current;
+  const team = number && (await attempt(ftcTeam(number, season))).data;
   if (!team) return { title: `FTC ${raw}` };
   const title = `FTC ${number} ${team.name}`;
   const summary = (await attempt(teamSummary("ftc", number, season))).data;
@@ -47,12 +53,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 async function TeamContent({ params, searchParams }: Props) {
   const { number: raw } = await params;
-  const number = Number(raw);
-  if (!Number.isInteger(number) || number <= 0) notFound();
+  const number = teamNumberIn(raw);
+  if (!number) notFound();
 
   const sp = await searchParams;
   const { ftc: current } = await currentSeasons();
-  const season = Number(sp.season) || current;
+  const season = seasonIn(sp.season, FTC_FIRST_SEASON, current) ?? current;
 
   const res = await attempt(ftcTeam(number, season));
   if (res.error) return <DataError error={res.error} />;
@@ -69,8 +75,11 @@ async function TeamContent({ params, searchParams }: Props) {
   const logo = sent ?? team.avatar;
   const sendLogo = logo ? null : logoRequestHref(CONTACT_EMAIL, number);
 
+  const where = splitPlace(place(team.location.city, team.location.state, team.location.country));
+
   return (
     <div className="space-y-5">
+      <Facts of={(site) => teamFacts(site, { program: "ftc", number, name: team.name, location: place(team.location.city, team.location.state, team.location.country), website: team.website })} />
       <header className="flex items-start gap-4">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FTCScout's CDN, or one the team sent
@@ -88,11 +97,13 @@ async function TeamContent({ params, searchParams }: Props) {
             <WorldsStar program="ftc" season={season} team={number} />
             {team.name}
           </h1>
-          <p className="text-neutral-400">
-            {place(team.location.city, team.location.state, team.location.country)}
-            {team.schoolName ? ` · ${team.schoolName}` : ""}
-            {team.rookieYear ? ` · Rookie ${team.rookieYear}` : ""}
-          </p>
+          <div className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <BigFlags flags={where.flags} />
+            <div className="min-w-0 flex-1 basis-40">
+              <p className="text-neutral-400">{[where.text, team.rookieYear && `Rookie ${team.rookieYear}`].filter(Boolean).join(" · ")}</p>
+              {team.schoolName && <p className="text-sm text-neutral-500">{team.schoolName}</p>}
+            </div>
+          </div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-sm pointer-coarse:mt-0">
             {team.website && (
               <a href={team.website} target="_blank" rel="noreferrer" className="tap text-sky-300 hover:underline">

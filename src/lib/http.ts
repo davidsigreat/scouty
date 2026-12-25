@@ -1,5 +1,6 @@
 import "server-only";
 
+import { Gate, GateClosed } from "./gate";
 import { SITE_URL } from "./site";
 
 /** FTCScout asks apps to identify themselves, so this links to the deployed site. */
@@ -15,31 +16,38 @@ export class UpstreamError extends Error {
   }
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 /**
- * Minimum time between request starts, per source. FTCScout asks for ~1-2 requests/s and its CDN
- * blocks above 2.5 (https://ftcscout.org/api/terms). Each server instance keeps its own pace.
+ * FTCScout asks for ~1-2 requests/s and its CDN blocks above 2.5 (https://ftcscout.org/api/terms).
+ * It also runs out of database connections when many run at once. Each server instance keeps its own pace.
  */
-const SPACING_MS: Record<string, number> = { FTCScout: 550 };
-const MAX_WAIT_MS = 15_000;
-const nextSlot = new Map<string, number>();
+const GATES: Record<string, Gate | undefined> = {
+  FTCScout: new Gate({ spacingMs: 550, maxActive: 4, maxWaitMs: 15_000, tripAfter: 4, breakMs: 20_000 }),
+};
+
+/** Wait before asking a source again after it had trouble. */
+export const RETRY_MS = 1500;
 
 async function takeTurn(source: string) {
-  const spacing = SPACING_MS[source];
-  if (!spacing) return;
-  const now = Date.now();
-  const at = Math.max(now, nextSlot.get(source) ?? 0);
-  if (at - now > MAX_WAIT_MS) throw new UpstreamError(source, 429, "too many requests right now, try again in a moment");
-  nextSlot.set(source, at + spacing);
-  if (at > now) await sleep(at - now);
+  try {
+    await GATES[source]?.enter();
+  } catch (e) {
+    if (!(e instanceof GateClosed)) throw e;
+    if (e.reason === "down") throw new UpstreamError(source, 503, "not responding right now, try again in a minute");
+    throw new UpstreamError(source, 429, "too many requests right now, try again in a moment");
+  }
 }
 
-/** fetch() with our User-Agent, a timeout, per-source pacing, and retries when the source says "slow down". */
+/** Starts no new requests to this source for a while. Returns once that's over. */
+export async function backOff(source: string, ms: number): Promise<void> {
+  GATES[source]?.hold(ms);
+  await new Promise((r) => setTimeout(r, ms));
+}
+
+/** fetch() with our User-Agent, a timeout, per-source limits, and retries when the source is overloaded. */
 export async function request(source: string, url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     await takeTurn(source);
-    let res: Response;
+    let res: Response | null = null;
     try {
       res = await fetch(url, {
         ...init,
@@ -48,14 +56,17 @@ export async function request(source: string, url: string, init: RequestInit, ti
       });
     } catch (e) {
       throw new UpstreamError(source, 0, `request failed (${(e as Error).message})`);
+    } finally {
+      GATES[source]?.leave(res !== null && res.status < 500 && res.status !== 429);
     }
-    if (res.status !== 429 || attempt === 2) return res;
+    // A gateway error is often over in a moment, but only sources with a gate are safe to ask again.
+    const again = res.status === 429 ? attempt < 2 : GATES[source] && [502, 503, 504].includes(res.status) && attempt < 1;
+    if (!again) return res;
     const asked = Number(res.headers.get("retry-after"));
-    const wait = asked > 0 ? asked * 1000 : 1500 * (attempt + 1);
+    const wait = asked > 0 ? asked * 1000 : RETRY_MS * (attempt + 1);
     if (wait > 5000) return res;
-    // Hold back everyone else using this source too.
-    nextSlot.set(source, Math.max(nextSlot.get(source) ?? 0, Date.now() + wait));
-    await sleep(wait);
+    // Holds back everyone else using this source too.
+    await backOff(source, wait);
   }
 }
 

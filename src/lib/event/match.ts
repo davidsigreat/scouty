@@ -1,8 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
-import { gql } from "@/lib/ftcscout";
-import { ftcSeasonTypeSuffix } from "@/lib/seasons";
+import { gql, QUICK } from "@/lib/ftcscout";
+import { ftcAllianceScoreType, ftcSeasonTypeSuffix } from "@/lib/seasons";
 import { sbMatchPrediction, type MatchPrediction } from "@/lib/statbotics";
 import { teamIdFromKey, type TeamId } from "@/lib/team-id";
 import { tbaMatch } from "@/lib/tba";
@@ -91,14 +91,13 @@ export async function loadFrcMatch(matchKey: string): Promise<MatchDetail | null
 
 type TypeRef = { kind: string; name: string | null; ofType: TypeRef | null };
 
-/** Scalar fields of the season's alliance score type (they differ every season), or null for remote seasons. */
+/** Scalar fields of the season's alliance score type (they differ every season), or null if FTCScout has none. */
 async function ftcScoreFields(season: number): Promise<string[] | null> {
   "use cache: remote";
   cacheLife("days");
-  const typeName = `MatchScores${season}${ftcSeasonTypeSuffix(season)}Alliance`;
   const data = await gql<{ __type: { fields: { name: string; type: TypeRef }[] } | null }>(
     `query($n: String!) { __type(name: $n) { fields { name type { kind name ofType { kind name ofType { kind name } } } } } }`,
-    { n: typeName },
+    { n: ftcAllianceScoreType(season) },
   );
   if (!data.__type) return null;
   const leaf = (t: TypeRef): TypeRef => (t.kind === "NON_NULL" && t.ofType ? leaf(t.ofType) : t);
@@ -116,8 +115,8 @@ type FtcRawMatch = {
   matchNum: number;
   scheduledStartTime: string | null;
   actualStartTime: string | null;
-  teams: { teamNumber: number; alliance: "Red" | "Blue"; station: string }[];
-  scores: { red?: Record<string, unknown>; blue?: Record<string, unknown>; totalPoints?: number } | null;
+  teams: { teamNumber: number; alliance: "Red" | "Blue" | "Solo"; station: string }[];
+  scores: { red?: Record<string, unknown>; blue?: Record<string, unknown> } | null;
 };
 
 async function cachedFtcEventMatchesFull(season: number, code: string): Promise<FtcRawMatch[] | null> {
@@ -125,9 +124,8 @@ async function cachedFtcEventMatchesFull(season: number, code: string): Promise<
   cacheTag(`ftc-event:${season}:${code}`);
   const fields = await ftcScoreFields(season);
   const type = `MatchScores${season}${ftcSeasonTypeSuffix(season)}`;
-  const scores = fields
-    ? `... on ${type} { red { ${fields.join(" ")} } blue { ${fields.join(" ")} } }`
-    : `... on ${type} { totalPoints }`;
+  const parts = fields?.join(" ") ?? "totalPoints";
+  const scores = `... on ${type} { red { ${parts} } blue { ${parts} } }`;
   const data = await gql<{ eventByCode: { start: string; end: string; matches: FtcRawMatch[] } | null }>(
     `query($s: Int!, $c: String!) {
       eventByCode(season: $s, code: $c) {
@@ -140,6 +138,7 @@ async function cachedFtcEventMatchesFull(season: number, code: string): Promise<
       }
     }`,
     { s: season, c: code },
+    QUICK,
   );
   const ev = data.eventByCode;
   const scored = ev?.matches.some((m) => m.scores) ?? false;
@@ -163,7 +162,7 @@ function ftcTitle(m: FtcRawMatch): string {
 export async function loadFtcMatch(season: number, code: string, id: number): Promise<MatchDetail | null> {
   const matches = await cachedFtcEventMatchesFull(season, code);
   const m = matches?.find((x) => x.id === id);
-  if (!m) return null;
+  if (!m || m.teams.some((t) => t.alliance === "Solo")) return null; // at a remote event, a team played alone
   const side = (a: "Red" | "Blue") =>
     m.teams
       .filter((t) => t.alliance === a)

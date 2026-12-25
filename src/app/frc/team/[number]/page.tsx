@@ -1,5 +1,6 @@
 import { WorldsStar } from "@/components/worlds/WorldsStar";
 import { WorldsBadge } from "@/components/worlds/WorldsBadge";
+import { RaceBadge } from "@/components/race/RaceBadge";
 import { WinBanners } from "@/components/teams/WinBanners";
 import { StarButton } from "@/components/teams/StarButton";
 import { HistoryCard } from "@/components/teams/HistoryCard";
@@ -136,6 +137,11 @@ async function TeamContent({ params, searchParams }: Props) {
           <Suspense fallback={null}>
             <WorldsBadge program="frc" season={year} team={number} />
           </Suspense>
+          {year === current && (
+            <Suspense fallback={null}>
+              <RaceBadge season={year} team={number} />
+            </Suspense>
+          )}
         </div>
         <StarButton program="frc" number={number} />
       </header>

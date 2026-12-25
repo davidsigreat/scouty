@@ -4,40 +4,42 @@ import Link from "@/components/Link";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
 import { ProgramBadge } from "@/components/ProgramBadge";
-import { eventQueryString, type EventFilters } from "@/lib/events/filters";
-import type { EventPage, EventRow, MonthInfo } from "@/lib/events/list";
+import { byWeek, eventQueryString, monthLabel, type EventFilters } from "@/lib/events/filters";
+import type { EventPage, EventRow, GroupInfo } from "@/lib/events/list";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
-const monthName = (key: string) =>
-  `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
 
 type Ctx = { f: EventFilters; today: string };
 
 /**
- * The events the filters leave, grouped by month. Months start collapsed except the current one; a
- * month's events are fetched when it opens, 30 at a time, with more loading as you scroll. Searches
+ * The events the filters leave, grouped by month or season week. Groups start collapsed except the current one; a
+ * group's events are fetched when it opens, 30 at a time, with more loading as you scroll. Searches
  * and short lists (`flat`) show every match instead. Remount it (key) when the filters change.
  */
 export function EventsBrowser({
   f,
   today,
   total,
-  months,
-  openMonth,
+  groups,
+  openGroup,
   openPage,
   flat,
 }: Ctx & {
   total: number;
-  months: MonthInfo[];
-  /** Month expanded on load, with its first page already rendered. */
-  openMonth: string | null;
+  groups: GroupInfo[];
+  /** Group expanded on load, with its first page already rendered. */
+  openGroup: string | null;
   openPage: EventPage | null;
   flat: EventPage | null;
 }) {
   const ctx = { f, today };
-  const [open, setOpen] = useState<Set<string>>(() => new Set(openMonth ? [openMonth] : []));
-  const allOpen = months.every((m) => open.has(m.key));
+  const [open, setOpen] = useState<Set<string>>(() => new Set(openGroup ? [openGroup] : []));
+  // An FTC season has some 30 weeks, so during it the ones already over wait behind a button.
+  const before = byWeek(f) && openGroup?.startsWith("w") ? groups.findIndex((g) => g.key === openGroup) : 0;
+  const [earlier, setEarlier] = useState(false);
+  const shown = earlier ? groups : groups.slice(before);
+  const allOpen = shown.every((m) => open.has(m.key));
   const toggle = (key: string) =>
     setOpen((cur) => {
       const next = new Set(cur);
@@ -53,32 +55,59 @@ export function EventsBrowser({
         <span className="text-neutral-500">
           {total.toLocaleString("en-US")} {total === 1 ? "event" : "events"}
         </span>
-        {months.length > 1 && (
-          <button onClick={() => setOpen(allOpen ? new Set() : new Set(months.map((m) => m.key)))} className="text-sky-300 hover:underline">
-            {allOpen ? "Collapse all" : "Expand all"}
-          </button>
-        )}
+        <span className="flex items-center gap-3">
+          {shown.length > 1 && (
+            <button onClick={() => setOpen(allOpen ? new Set() : new Set(shown.map((m) => m.key)))} className="text-sky-300 hover:underline">
+              {allOpen ? "Collapse all" : "Expand all"}
+            </button>
+          )}
+          {f.program && <GroupPicker f={f} />}
+        </span>
       </div>
+      {!flat && before > 0 && !earlier && (
+        <button onClick={() => setEarlier(true)} className="tap rounded-md bg-white/5 px-3 py-1.5 text-sm text-neutral-300 hover:bg-white/10">
+          Show earlier weeks ({before})
+        </button>
+      )}
       {flat ? (
         <FlatList ctx={ctx} initial={flat} />
       ) : (
-        months.map((m) => (
-          <MonthSection key={m.key} ctx={ctx} month={m} open={open.has(m.key)} onToggle={() => toggle(m.key)} initial={m.key === openMonth ? openPage : null} />
+        shown.map((m) => (
+          <GroupSection key={m.key} ctx={ctx} group={m} open={open.has(m.key)} onToggle={() => toggle(m.key)} initial={m.key === openGroup ? openPage : null} />
         ))
       )}
     </div>
   );
 }
 
+/** Season weeks or months. Each choice is a link, so it lives in the address with the filters. */
+function GroupPicker({ f }: { f: EventFilters }) {
+  return (
+    <nav aria-label="Group by" className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5">
+      {(["", "month"] as const).map((by) => (
+        <Link
+          key={by}
+          href={`/events?${eventQueryString({ ...f, by })}`}
+          scroll={false}
+          aria-current={f.by === by ? "true" : undefined}
+          className={`tap rounded-md px-3 py-1 font-medium ${f.by === by ? "bg-white/15 text-neutral-50" : "text-neutral-400 hover:text-neutral-100"}`}
+        >
+          {by ? "Months" : "Weeks"}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** Pages of events from /api/events, loading the next one when `sentinel` scrolls near view. */
-function usePagedEvents(ctx: Ctx, month: string, initial: EventPage | null, enabled: boolean) {
+function usePagedEvents(ctx: Ctx, group: string, initial: EventPage | null, enabled: boolean) {
   const [rows, setRows] = useState<EventRow[]>(initial?.rows ?? []);
   const [next, setNext] = useState<number | null>(initial ? initial.next : 0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
-  const qs = eventQueryString(ctx.f, { month });
+  const qs = eventQueryString(ctx.f, { group });
 
   const load = useCallback(async () => {
     if (busy.current || next === null) return;
@@ -110,21 +139,21 @@ function usePagedEvents(ctx: Ctx, month: string, initial: EventPage | null, enab
   return { rows, next, loading, error, load, sentinel };
 }
 
-function MonthSection({
+function GroupSection({
   ctx,
-  month,
+  group,
   open,
   onToggle,
   initial,
 }: {
   ctx: Ctx;
-  month: MonthInfo;
+  group: GroupInfo;
   open: boolean;
   onToggle: () => void;
   initial: EventPage | null;
 }) {
-  const { sentinel, ...p } = usePagedEvents(ctx, month.key, initial, open);
-  const count = month.count;
+  const { sentinel, ...p } = usePagedEvents(ctx, group.key, initial, open);
+  const count = group.count;
   return (
     <section>
       <h2 className="mb-1">
@@ -136,7 +165,7 @@ function MonthSection({
           <span className={`inline-block transition-transform ${open ? "rotate-90" : ""}`} aria-hidden>
             ▸
           </span>
-          {month.label}
+          {group.label}
           <span className="font-normal normal-case tracking-normal text-neutral-500">
             {count} {count === 1 ? "event" : "events"}
           </span>
@@ -154,10 +183,10 @@ function MonthSection({
 
 function FlatList({ ctx, initial }: { ctx: Ctx; initial: EventPage }) {
   const { sentinel, ...p } = usePagedEvents(ctx, "", initial, true);
-  // Group consecutive results by month.
+  // Group consecutive results.
   const groups: [string, EventRow[]][] = [];
   for (const r of p.rows) {
-    const key = r.start.slice(0, 7);
+    const key = r.group ?? monthLabel(r.start.slice(0, 7));
     if (groups.at(-1)?.[0] === key) groups.at(-1)![1].push(r);
     else groups.push([key, [r]]);
   }
@@ -165,7 +194,7 @@ function FlatList({ ctx, initial }: { ctx: Ctx; initial: EventPage }) {
     <div className="space-y-4">
       {groups.map(([key, rows]) => (
         <section key={key}>
-          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">{monthName(key)}</h2>
+          <h2 className="mb-1 text-xs font-semibold uppercase tracking-wider text-neutral-400">{key}</h2>
           <EventList rows={rows} today={ctx.today} />
         </section>
       ))}

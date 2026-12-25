@@ -1,10 +1,13 @@
 import { Suspense } from "react";
+import Link from "@/components/Link";
 import type { Metadata } from "next";
 import { ProgramPicker } from "@/components/ProgramPicker";
 import { attempt, DataError, Skeleton, Stat } from "@/components/ui";
 import { WorldsFilters } from "@/components/worlds/WorldsFilters";
 import { WorldsList } from "@/components/worlds/WorldsList";
 import { dateRange } from "@/lib/format";
+import { raceHref } from "@/lib/race/href";
+import { RACE_FIRST } from "@/lib/race/rules";
 import { teamRegionBySlug } from "@/lib/regions/list";
 import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
 import { teamsIn, worldsIn, worldsPage, worldsRegions, type Program } from "@/lib/worlds/build";
@@ -45,6 +48,11 @@ async function Content({ searchParams }: PageProps<"/worlds">) {
           <ProgramPicker value={program} hrefs={{ frc: other("frc"), ftc: other("ftc") }} />
         </div>
         <p className="max-w-3xl text-sm text-neutral-400">{about(program, season, Boolean(list?.checked))}</p>
+        {program === "frc" && season >= RACE_FIRST && (
+          <Link href={raceHref(season)} className="inline-block text-sm text-sky-300 hover:underline">
+            Race to Worlds: points and the line →
+          </Link>
+        )}
       </header>
       <WorldsFilters program={program} season={season} seasons={seasons.map((s) => ({ value: s, label: label(s) }))} region={region?.slug ?? ""} regions={res.data ? worldsRegions(res.data) : []} />
       {res.error ? (

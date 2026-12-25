@@ -19,6 +19,7 @@ Following both programs usually means using different sites for each one. Allian
 - **Alliance picks:** ranks the teams still available by what your alliance needs
 - **My Teams:** star teams to keep them on your home page, with their next match
 - **Worlds:** who has earned a spot at the *FIRST* Championship, where, and the FTC spots still open
+- **Race to Worlds:** every FRC team by regional pool or district points, and how far it is from a spot
 - **Regions:** top teams, upcoming events, recent winners and Worlds spots by state, province or country
 
 Predictions are estimates based on EPA: Statbotics' for FRC, and AllianceScope's own for FTC. They cannot see things like defense or a broken robot.
@@ -75,6 +76,7 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 - **Live events** refresh in the browser every 60 seconds.
 - **API responses** are shaped in `src/lib/api/format.ts`. Other apps rely on them, so fields can be added but not renamed or removed without a `v2`. Other routes under `/api` are for the site itself and can change at any time.
 - **Worlds spots** are worked out in `src/lib/worlds/build.ts`. FTC declines aren't published, so before Worlds the FTC list shows who earned a spot, not who accepted it.
+- **The FRC race to Worlds** (`src/lib/race`) needs the number of spots, which *FIRST* posts every December. Add the new season to `rules.ts` once a year.
 - **FTC EPA** is worked out in `src/lib/ftc-epa`, from every official match of the season. The first load takes about a minute and predictions wait for it. After that it updates about hourly. Once a year, after the season ends, run `node scripts/ftc-last-season.mjs <season>` so the next one starts from it.
 - **Finish odds** are in `src/lib/prep/simulate.ts`.
 - **Strength of Schedule** is in `src/lib/event/sos.ts`, and win chances are in `src/lib/prep/predict.ts`.

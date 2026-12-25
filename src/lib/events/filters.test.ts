@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { defaultEventSeason, schoolYearOf, eventQueryString, filterOptions, frcEventSeason, matches, parseEventFilters, regionsOf, type IndexedEvent } from "./filters.ts";
+import { byWeek, defaultEventSeason, schoolYearOf, eventQueryString, filterOptions, frcEventSeason, monthLabel, matches, parseEventFilters, regionsOf, type IndexedEvent } from "./filters.ts";
 import { ftcEventKind, frcEventKind } from "./kind.ts";
 
 const parse = (qs: string) => {
@@ -20,6 +20,13 @@ test("filters survive the address bar", () => {
   assert.equal(eventQueryString(parse(qs)), qs);
   assert.equal(eventQueryString(parse("program=x&season=abc&type=%3Cb%3E&status=soon")), "");
   assert.equal(parse("program=frc&year=2026").season, 2025); // an address from before the lists were combined
+});
+
+test("FRC and FTC lists go by week unless asked not to, and both together by month", () => {
+  assert.deepEqual(["", "program=frc", "program=ftc&by=month"].map((q) => byWeek(parse(q))), [false, true, false]);
+  assert.equal(eventQueryString(parse("program=ftc&by=month")), "program=ftc&by=month");
+  assert.equal(eventQueryString(parse("by=month")), "");
+  assert.equal(monthLabel("2026-03"), "March 2026");
 });
 
 test("an FRC year, offseason included, is one season", () => {

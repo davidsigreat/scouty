@@ -23,7 +23,7 @@ const RECENT = 14;
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /** Runs `job` on every item, a few at a time, to go easy on the source. */
-async function pooled<T, R>(items: T[], size: number, job: (item: T) => Promise<R>): Promise<R[]> {
+export async function pooled<T, R>(items: T[], size: number, job: (item: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   await Promise.all(

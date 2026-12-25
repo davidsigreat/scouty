@@ -22,7 +22,7 @@ async function Content({ searchParams }: PageProps<"/events">) {
   if (!seasons.includes(season)) seasons.push(season);
 
   // FRC and FTC have different types.
-  const href = (program: EventFilters["program"]) => `/events?${eventQueryString({ ...f, program, type: program ? "" : f.type })}`;
+  const href = (program: EventFilters["program"]) => `/events?${eventQueryString({ ...f, program, type: program ? "" : f.type, by: program ? f.by : "" })}`;
   const res = await attempt(eventsView(f));
 
   return (
@@ -48,8 +48,8 @@ async function Content({ searchParams }: PageProps<"/events">) {
             f={f}
             today={res.data.today}
             total={res.data.total}
-            months={res.data.months}
-            openMonth={res.data.openMonth}
+            groups={res.data.groups}
+            openGroup={res.data.openGroup}
             openPage={res.data.openPage}
             flat={res.data.flat}
           />

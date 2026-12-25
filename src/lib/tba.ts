@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { ftcLife, matchesLife, seasonLife } from "./ftc-life";
 import { fetchJson } from "./http";
 import { frcSeasonFor } from "./seasons";
+import type { PointsRow } from "./race/build";
 import type { FrcDistrict, FrcRegional } from "./worlds/build";
 
 /**
@@ -63,6 +64,8 @@ export type TbaEventSimple = {
   end_date: string;
   year: number;
   district?: { key: string } | null;
+  /** Official season week, counted from 0. Only on lists of a year's events. */
+  week?: number | null;
 };
 
 export type TbaEvent = TbaEventSimple & {
@@ -297,12 +300,17 @@ async function cached_tbaEvents(year: number) {
   "use cache: remote";
   cacheLife(seasonLife(isPast(year)));
   cacheTag(`frc-events:${year}`);
-  return (await tba<TbaEventSimple[]>(`/events/${year}/simple`)) ?? [];
+  // TBA's short list has no weeks, so this trims the full one.
+  return ((await tba<TbaEvent[]>(`/events/${year}`)) ?? []).map(
+    ({ key, name, event_code, event_type, city, state_prov, country, start_date, end_date, district, week }): TbaEventSimple => ({
+      key, name, event_code, event_type, city, state_prov, country, start_date, end_date, year, district: district && { key: district.key }, week,
+    }),
+  );
 }
 
 /*
  * ---------- queries: Worlds ----------
- * Not cached here: lib/worlds/load.ts caches what it builds from them.
+ * Not cached here: lib/worlds/load.ts and lib/race/load.ts cache what they build from them.
  */
 
 async function get_tbaRegionalAdvancement(year: number) {
@@ -315,6 +323,19 @@ async function get_tbaDistricts(year: number) {
 
 async function get_tbaDistrictAdvancement(key: string) {
   return tba<FrcDistrict["advancement"]>(`/district/${key}/advancement`);
+}
+
+/** Regional teams by points toward Worlds. Empty before the season. */
+async function get_tbaRegionalRankings(year: number) {
+  return (await tba<PointsRow[]>(`/regional_advancement/${year}/rankings`)) ?? [];
+}
+
+async function get_tbaDistrictRankings(key: string) {
+  return (await tba<PointsRow[]>(`/district/${key}/rankings`)) ?? [];
+}
+
+async function get_tbaEventTeamKeys(key: string) {
+  return (await tba<string[]>(`/event/${key}/teams/keys`)) ?? [];
 }
 
 /** TBA lists teams 500 numbers to a page. More than enough pages for every number in use. */
@@ -360,6 +381,9 @@ export const tbaEvents = withKey(cached_tbaEvents);
 export const tbaRegionalAdvancement = withKey(get_tbaRegionalAdvancement);
 export const tbaDistricts = withKey(get_tbaDistricts);
 export const tbaDistrictAdvancement = withKey(get_tbaDistrictAdvancement);
+export const tbaRegionalRankings = withKey(get_tbaRegionalRankings);
+export const tbaDistrictRankings = withKey(get_tbaDistrictRankings);
+export const tbaEventTeamKeys = withKey(get_tbaEventTeamKeys);
 export const tbaSeasonTeams = withKey(cached_tbaSeasonTeams);
 export const tbaSearchIndex = withKey(cached_tbaSearchIndex);
 

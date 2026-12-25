@@ -16,11 +16,13 @@ export type EventRow = {
   where: string;
   kind: EventKind;
   remote: boolean;
+  /** The season week or other heading it's under, when the list goes by week. */
+  group?: string;
 };
 export type Choice = { value: string; label: string };
 export type Option = Choice & { count: number };
 /** An event with what the filters need to know about it. */
-export type IndexedEvent = EventRow & { regions: Choice[] };
+export type IndexedEvent = EventRow & { regions: Choice[]; /** FRC's official season week, from 1. */ week?: number };
 
 export const STATUSES = [
   { value: "live", label: "Happening now" },
@@ -39,6 +41,8 @@ export type EventFilters = {
   region: string;
   status: "" | (typeof STATUSES)[number]["value"];
   q: string;
+  /** FRC's and FTC's own lists go by season week (""), unless "month". */
+  by: "" | "month";
 };
 
 export function parseEventFilters(get: (k: string) => string | null | undefined): EventFilters {
@@ -53,6 +57,7 @@ export function parseEventFilters(get: (k: string) => string | null | undefined)
     region: clean("region", /^[a-z0-9-]{1,60}$/),
     status: clean("status", /^(live|upcoming|past)$/) as EventFilters["status"],
     q: (get("q") ?? "").trim().slice(0, 100),
+    by: program && (clean("by", /^month$/) as EventFilters["by"]),
   };
 }
 
@@ -61,6 +66,14 @@ export function eventQueryString(f: EventFilters, extra: Record<string, string |
   for (const [k, v] of Object.entries({ ...f, ...extra })) if (v) p.set(k, String(v));
   return p.toString();
 }
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-03" -> "March 2026" */
+export const monthLabel = (key: string) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
+
+/** Whether the list goes by season week. FRC and FTC count weeks differently, so together they go by month. */
+export const byWeek = (f: Pick<EventFilters, "program" | "by">) => f.program !== "" && f.by !== "month";
 
 /** The season an FRC year's events are listed under. Fall offseason events still play that year's game, so 2026 is all 2025–26. */
 export const frcEventSeason = (year: number) => year - 1;

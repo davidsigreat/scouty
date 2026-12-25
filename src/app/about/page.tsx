@@ -121,6 +121,34 @@ export default function Page() {
         <p>Because partners change, a team&apos;s rank depends partly on luck. OPR and EPA try to measure the team itself.</p>
       </Section>
 
+      <Section id="race" title="FRC race to Worlds">
+        <p>
+          The <Link href="/worlds/race" className={link}>race to Worlds</Link> shows how close each FRC team is to a spot at the championship. Teams earn points for
+          their qualification rank, alliance selection, playoffs and awards at their first two events.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <strong className="text-neutral-100">Regional teams:</strong> each regional in the US sends its best 3 teams by points that don&apos;t have a
+            spot yet, and each one elsewhere sends 4. The other spots go to the best teams in the regional pool, a few each week after week 2.
+          </li>
+          <li>
+            <strong className="text-neutral-100">District teams:</strong> each district has a set number of spots. The District Championship&apos;s
+            winners and some of its award winners get in, and the rest go by points. Points at that championship count three times.
+          </li>
+          <li>
+            <strong className="text-neutral-100">The line</strong> is the points of the last team that would get a spot if they were given out right now.
+            It moves as teams play and as teams decline.
+          </li>
+          <li>
+            A regional team that has played once gets projected points for a second event, by <i>FIRST</i>&apos;s own formula. Those are marked with ~.
+          </li>
+        </ul>
+        <p>
+          The line isn&apos;t a promise. Replaying 2026 week by week, about 9 in 10 regional teams above it after week 2 or later were invited. For
+          districts it was about 8 in 10 just before their championships.
+        </p>
+      </Section>
+
       <Section id="opr" title="OPR: Offensive Power Rating">
         <p>
           OPR estimates <strong className="text-neutral-100">how many points a team adds to its alliance&apos;s score</strong> at one event.

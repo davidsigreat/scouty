@@ -3,18 +3,18 @@ import { ftcEvents } from "@/lib/ftcscout";
 import { place } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON } from "@/lib/seasons";
 import { tbaEvents } from "@/lib/tba";
-import { defaultEventSeason, filterOptions, schoolYearOf, matches, regionsOf, type Choice, type EventFilters, type EventRow, type IndexedEvent, type Program } from "./filters";
+import { defaultEventSeason, filterOptions, byWeek, monthLabel, schoolYearOf, matches, regionsOf, type Choice, type EventFilters, type EventRow, type IndexedEvent, type Program } from "./filters";
 import { frcEventKind, ftcEventKind } from "./kind";
+import { byGroup, seasonWeeks, type SeasonGroup } from "./weeks";
 
 export type { EventRow } from "./filters";
-export type MonthInfo = { key: string; label: string; count: number };
+/** A month of the list, or a season week, the offseason and so on. */
+export type GroupInfo = { key: string; label: string; count: number };
 export type EventPage = { rows: EventRow[]; next: number | null; total: number };
 
 export const EVENT_PAGE_SIZE = 30;
 
 const FTC_HIDDEN = new Set(["VolunteerSignup", "Workshop"]);
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const monthLabel = (key: string) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
 
 const byDate = (a: EventRow, b: EventRow) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name);
 
@@ -38,6 +38,7 @@ export async function eventsWhere(program: Program, season: number, keep: (state
           where: place(e.city, e.state_prov, e.country),
           kind: frcEventKind(e.event_type),
           remote: false,
+          week: typeof e.week === "number" ? e.week + 1 : undefined,
           regions: regions(e.state_prov, e.country),
         }))
       : (await ftcEvents(season))
@@ -83,56 +84,71 @@ async function seasonEvents(program: "" | Program, season: number, current: numb
   return { events: done.flatMap((d) => (d.status === "fulfilled" ? d.value : [])).sort(byDate), failed };
 }
 
+/** How the list is split up, and the events that match in that order. `events` is the whole season. */
+function grouped(events: IndexedEvent[], f: EventFilters, today: string) {
+  const list = events.filter((e) => matches(e, f, today));
+  if (!byWeek(f)) {
+    const month = (e: IndexedEvent): SeasonGroup => {
+      const key = e.start.slice(0, 7);
+      return { key, label: monthLabel(key), from: `${key}-01`, to: `${key}-31` };
+    };
+    return { list, of: month };
+  }
+  const weeks = seasonWeeks(f.program as Program, events);
+  const of = (e: IndexedEvent) => weeks.groups.get(weeks.of(e))!;
+  return { list: list.map((e) => ({ ...e, group: of(e).label })).sort((a, b) => byGroup(weeks.of(a), weeks.of(b)) || byDate(a, b)), of };
+}
+
 function pageOf(list: IndexedEvent[], offset: number): EventPage {
   const end = offset + EVENT_PAGE_SIZE;
   return {
     // Leave out what only the filters use.
-    rows: list.slice(offset, end).map(({ program, href, code, name, start, end, where, kind, remote }) => ({ program, href, code, name, start, end, where, kind, remote })),
+    rows: list.slice(offset, end).map(({ program, href, code, name, start, end, where, kind, remote, group }) => ({ program, href, code, name, start, end, where, kind, remote, group })),
     next: end < list.length ? end : null,
     total: list.length,
   };
 }
 
-/** One page of matching events, in one month ("2026-03") or all of them (""). */
-export async function eventsPage(f: EventFilters, month: string, offset: number): Promise<EventPage> {
+/** One page of matching events, in one group (see grouped) or all of them (""). */
+export async function eventsPage(f: EventFilters, group: string, offset: number): Promise<EventPage> {
   const { today, ...current } = await currentSeasons();
   const now = defaultEventSeason(f.program, current);
   const { events, failed } = await seasonEvents(f.program, f.season || now, now);
   // Offsets count both programs' events, so a page with one missing would skip or repeat some.
   if (failed.length) throw new Error(`${failed[0].toUpperCase()} events couldn't load`);
-  return pageOf(events.filter((e) => e.start.startsWith(month) && matches(e, f, today)), offset);
+  const { list, of } = grouped(events, f, today);
+  return pageOf(group ? list.filter((e) => of(e).key === group) : list, offset);
 }
 
 /**
- * What the events page renders up front: the filter choices, the months with matches, and the first
- * page of the month that starts open (the current month, else the next one with events; none for
- * past seasons). Searches and short lists skip the months: `flat` is their first page.
+ * What the events page renders up front: the filter choices, the months or weeks with matches, and the
+ * first page of the one that starts open (the current one, else the next one with events; none for
+ * past seasons). Searches and short lists skip the groups: `flat` is their first page.
  */
 export async function eventsView(f: EventFilters) {
   const { today, ...seasons } = await currentSeasons();
   const current = defaultEventSeason(f.program, seasons);
   const season = f.season || current;
   const { events, failed } = await seasonEvents(f.program, season, current);
-  const list = events.filter((e) => matches(e, f, today));
-  const months = new Map<string, MonthInfo>();
+  const { list, ...grouping } = grouped(events, f, today);
+  const groups = new Map<string, GroupInfo & { from: string; to: string }>();
   for (const e of list) {
-    const key = e.start.slice(0, 7);
-    const m = months.get(key) ?? { key, label: monthLabel(key), count: 0 };
-    m.count++;
-    months.set(key, m);
+    const g = grouping.of(e);
+    const seen = groups.get(g.key);
+    if (seen) seen.count++;
+    else groups.set(g.key, { ...g, count: 1 });
   }
-  const keys = [...months.keys()];
-  const thisMonth = today.slice(0, 7);
-  const openMonth = season < current ? null : f.status === "past" ? (keys.at(-1) ?? null) : (keys.find((k) => k >= thisMonth) ?? null);
+  const all = [...groups.values()];
+  const openGroup = season < current ? null : ((f.status === "past" ? all.at(-1) : (all.find((g) => g.from <= today && today <= g.to) ?? all.find((g) => g.from > today)))?.key ?? null);
   const flat = f.q !== "" || list.length <= EVENT_PAGE_SIZE;
   return {
     today,
     failed,
     total: list.length,
     options: filterOptions(events, f, today),
-    months: flat ? [] : [...months.values()],
-    openMonth,
-    openPage: !flat && openMonth ? pageOf(list.filter((e) => e.start.startsWith(openMonth)), 0) : null,
+    groups: flat ? [] : all.map(({ key, label, count }) => ({ key, label, count })),
+    openGroup,
+    openPage: !flat && openGroup ? pageOf(list.filter((e) => grouping.of(e).key === openGroup), 0) : null,
     flat: flat ? pageOf(list, 0) : null,
   };
 }

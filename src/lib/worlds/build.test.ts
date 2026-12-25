@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { regionBySlug } from "../regions/list.ts";
-import { frcSeason, ftcFromSlots, ftcFromSources, teamsIn, worldsIn, worldsPage, worldsRegions, worldsSpot, worldsTeams, type FtcAdvancement, type FtcAdvSlot } from "./build.ts";
+import { frcSeason, ftcFromSlots, ftcFromSources, teamsIn, worldsIn, worldsPage, worldsRegions, worldsSpot, worldsTeams, type FtcAdvancement, type FtcAdvSlot, type WorldsSeason } from "./build.ts";
 
 const slot = (team: number | null, n: number, more: Partial<FtcAdvSlot> = {}): FtcAdvSlot => ({ team, slot: n, criteria: "Points", declined: false, status: "FIRST", ...more });
 const ftcEvent = (code: string, start: string, state: string | null = "HI") => ({ code, name: `${code} Championship`, start, end: start, where: "", state, country: "USA" });
@@ -113,6 +113,8 @@ test("a region keeps its own teams and open spots", () => {
   assert.deepEqual(hi.groups.map((g) => [g.key, g.spots, g.teams.map((t) => t.n)]), [["HI", null, [1]]]);
   const wa = worldsIn(s, regionBySlug("washington"));
   assert.deepEqual(wa.groups.map((g) => [g.key, g.spots, g.teams.map((t) => t.n)]), [["HI", null, [200]], ["LATE", 3, []]]);
+  // Team 200 is from Washington but won its spot in Hawaii.
+  assert.deepEqual([hi, wa].map((x) => x.groups.map((g) => g.away)), [[undefined], [true, undefined]]);
   assert.equal(worldsIn(s, null), s);
   assert.deepEqual(worldsRegions(s), [
     { value: "hawaii", label: "Hawaii", count: 1 },
@@ -126,7 +128,7 @@ test("the list loads in pages: earned first (latest on top), then open", () => {
     ...{ key, title: key, href: null, start, end: start, where: "", state: null, country: null, spots: 1, progress },
     teams: Array.from({ length: teams }, (_, i) => ({ n: i, name: "", state: null, country: null, how: "", status: "in" as const })),
   });
-  const s = {
+  const s: WorldsSeason = {
     groups: [group("a", "2026-12-01", "done", 30), group("b", "2026-12-08", "done", 30), group("c", "2027-01-01", "open", 0), group("pool", null, "done", 50)],
     worlds: "2027-04-28",
     checked: false,
@@ -141,6 +143,10 @@ test("the list loads in pages: earned first (latest on top), then open", () => {
   assert.deepEqual(keys(4), [[], null]);
   assert.deepEqual(keys(2, "c"), [["pool", "c"], null]);
   assert.deepEqual(keys(0, "nope"), [["b", "a"], 2]);
+  // On a region's list, spots won elsewhere come after its own.
+  s.groups.find((g) => g.key === "b")!.away = true;
+  assert.deepEqual(keys(0, "c"), [["a", "pool", "b", "c"], null]);
+  delete s.groups.find((g) => g.key === "b")!.away;
   // Once Worlds has begun, in the order they were won.
   assert.deepEqual(keys(0, "", "2027-04-28"), [["a", "b"], 2]);
 });

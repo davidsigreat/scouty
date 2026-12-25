@@ -14,6 +14,8 @@ export async function RegionWorlds({ region, program }: { region: Region; progra
   const groups = res.data ? worldsIn(res.data, region).groups : [];
   // Events that are over but not posted are listed too, with a tag.
   const earned = groups.filter((g) => g.progress === "pending" || g.teams.some((t) => t.status !== "declined"));
+  const here = earned.filter((g) => !g.away);
+  const away = earned.filter((g) => g.away);
   const open = groups.filter((g) => !g.teams.length && g.progress !== "pending").reduce((n, g) => n + (g.spots ?? 0), 0);
   return (
     <Card
@@ -33,7 +35,14 @@ export async function RegionWorlds({ region, program }: { region: Region; progra
         <DataError error={res.error} />
       ) : (
         <div className="space-y-3">
-          {earned.length > 0 ? <WorldsGroups program={program} groups={earned} today={today} /> : <Empty>No teams from here have earned a spot yet.</Empty>}
+          {here.length > 0 && <WorldsGroups program={program} groups={here} today={today} />}
+          {away.length > 0 && (
+            <div>
+              <h3 className="mb-2 text-xs font-semibold text-neutral-300">Won outside {region.name}</h3>
+              <WorldsGroups program={program} groups={away} today={today} />
+            </div>
+          )}
+          {!earned.length && <Empty>No teams from here have earned a spot yet.</Empty>}
           {open > 0 && <p className="text-xs text-neutral-400">{open === 1 ? "1 spot" : `${open} spots`} still to be won here.</p>}
         </div>
       )}

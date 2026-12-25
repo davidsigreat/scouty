@@ -8,7 +8,7 @@ import { OpenSpots, WorldsGroups } from "./WorldsGroups";
  * Spots earned, then spots still open. The server renders the first page; the rest come from
  * /api/worlds as the bottom comes near. Remount it (key) when the filters change.
  */
-export function WorldsList({ program, season, region, today, initial, empty }: { program: Program; season: number; region: string; today: string; initial: WorldsPage; empty: string }) {
+export function WorldsList({ program, season, region, regionName, today, initial, empty }: { program: Program; season: number; region: string; regionName: string; today: string; initial: WorldsPage; empty: string }) {
   const [groups, setGroups] = useState(initial.groups);
   const [next, setNext] = useState(initial.next);
   const [loading, setLoading] = useState(false);
@@ -64,11 +64,20 @@ export function WorldsList({ program, season, region, today, initial, empty }: {
     return () => io.disconnect();
   }, [loadMore, next, error]);
 
-  const earned = groups.filter((g) => g.progress !== "open");
+  const earned = groups.filter((g) => g.progress !== "open" && !g.away);
+  const away = groups.filter((g) => g.away);
   const open = groups.filter((g) => g.progress === "open");
   return (
     <>
-      <Section title="Spots earned">{earned.length ? <WorldsGroups program={program} groups={earned} today={today} /> : <p className="text-sm text-neutral-400">{empty}</p>}</Section>
+      {(earned.length > 0 || !away.length) && (
+        <Section title="Spots earned">{earned.length ? <WorldsGroups program={program} groups={earned} today={today} /> : <p className="text-sm text-neutral-400">{empty}</p>}</Section>
+      )}
+      {away.length > 0 && (
+        <Section title={`Won outside ${regionName}`}>
+          <p className="mb-3 text-sm text-neutral-400">Teams from {regionName} that earned their spot at an event somewhere else.</p>
+          <WorldsGroups program={program} groups={away} today={today} />
+        </Section>
+      )}
       {open.length > 0 && (
         <Section title="Still to come">
           <OpenSpots groups={open} today={today} />

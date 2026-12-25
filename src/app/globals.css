@@ -8,6 +8,8 @@
 
 @theme inline {
   --color-background: var(--background);
+  /* Lighter than Tailwind's, so small grey text is easy enough to read on the dark background (at least 4.5:1). */
+  --color-neutral-500: #878787;
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -126,4 +128,21 @@ body {
   td a {
     padding-block: 0.5rem;
   }
+}
+
+/* Room for My Teams on the home page until it loads, see my-teams-space.ts: a heading (2rem), then rows of cards. */
+html[data-my-teams] .my-teams-tip {
+  --rows: var(--my-rows);
+  height: calc(2rem + var(--rows) * var(--my-card) + (var(--rows) - 1) * 1rem);
+}
+html[data-my-teams] .my-teams-tip > * {
+  display: none;
+}
+@media (min-width: 48rem) {
+  html[data-my-teams] .my-teams-tip {
+    --rows: var(--my-rows-md);
+  }
+}
+:root {
+  --my-card: 12.0625rem;
 }

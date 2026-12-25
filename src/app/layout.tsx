@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { ReportLink } from "@/components/ReportLink";
 import { SearchBox } from "@/components/SearchBox";
 import { movedScript } from "@/lib/moved";
+import { myTeamsScript } from "@/lib/my-teams-space";
 import { sharing } from "@/lib/og";
 import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 import { VercelMetrics } from "@/components/VercelMetrics";
@@ -27,9 +28,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    // The script below adds to this tag before React starts, which it would otherwise report as a mismatch.
+    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: movedScript() }} />
+        <script dangerouslySetInnerHTML={{ __html: `${movedScript()};${myTeamsScript()}` }} />
       </head>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-10 [@media(max-height:480px)]:static border-b border-white/10 bg-[#0b0d12]/90 backdrop-blur">

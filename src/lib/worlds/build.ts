@@ -30,6 +30,8 @@ export type WorldsGroup = {
   /** "pending": over, but who advanced isn't posted. "error": the source didn't answer. */
   progress: "open" | "pending" | "error" | "done";
   teams: WorldsTeam[];
+  /** On a region's list: an event somewhere else, where teams from the region won their spot. */
+  away?: true;
 };
 
 export type WorldsSeason = { groups: WorldsGroup[]; /** When Worlds starts. */ worlds: string | null; /** Checked against the teams that were at Worlds. */ checked: boolean };
@@ -230,14 +232,17 @@ export function frcSeason(p: { regional: Record<string, FrcRegional>; districts:
 
 /* ---------- views ---------- */
 
-/** Only the region's teams, and the spots still open at its events. */
+/** Only the region's teams, wherever they won their spot, and the spots still open at its events. */
 export function worldsIn(s: WorldsSeason, r: Region | null): WorldsSeason {
   if (!r) return s;
   const groups = s.groups.flatMap((g) => {
     if (!g.teams.length) return g.country && inRegion(r, g.state, g.country) ? [g] : [];
     const teams = g.teams.filter((t) => inRegion(r, t.state, t.country));
     // Part of an event's teams can't be counted against all of its spots.
-    return teams.length ? [{ ...g, spots: teams.length === g.teams.length ? g.spots : null, teams }] : [];
+    if (!teams.length) return [];
+    // Districts and the regional pool have no country, so they're never "away".
+    const away = g.country !== null && !inRegion(r, g.state, g.country);
+    return [{ ...g, spots: teams.length === g.teams.length ? g.spots : null, teams, ...(away && { away }) }];
   });
   return { ...s, groups };
 }
@@ -277,7 +282,8 @@ export type WorldsPage = { groups: WorldsGroup[]; /** Where the next page starts
 const PAGE_LINES = 45;
 
 /**
- * Part of the list, for loading as you scroll: spots earned, then spots still open.
+ * Part of the list, for loading as you scroll: spots earned (on a region's list, those won elsewhere
+ * last), then spots still open.
  * `through` stretches the page to include one event, for links straight to it.
  */
 export function worldsPage(s: WorldsSeason, today: string, offset = 0, through = ""): WorldsPage {
@@ -285,7 +291,8 @@ export function worldsPage(s: WorldsSeason, today: string, offset = 0, through =
   const rest = s.groups.filter((g) => g.progress !== "open");
   const over = s.worlds !== null && s.worlds.slice(0, 10) <= today;
   // While spots are being won the latest come first, with those from no single event at the end.
-  const all = [...(over ? rest : [...rest.filter((g) => g.start).reverse(), ...rest.filter((g) => !g.start)]), ...open];
+  const earned = over ? rest : [...rest.filter((g) => g.start).reverse(), ...rest.filter((g) => !g.start)];
+  const all = [...earned.filter((g) => !g.away), ...earned.filter((g) => g.away), ...open];
   const target = all.findIndex((g) => g.key === through);
   let end = offset;
   for (let lines = 0; end < all.length && (lines < PAGE_LINES || end <= target); end++) lines += 1 + all[end].teams.length;

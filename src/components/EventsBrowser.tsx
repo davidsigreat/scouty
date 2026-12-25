@@ -249,7 +249,7 @@ function EventList({ rows, today }: { rows: EventRow[]; today: string }) {
               <div className="clip-name text-xs text-neutral-500">
                 <Place>{r.where}</Place>
                 {` · ${r.kind.label}${r.remote ? " (remote)" : ""}`}
-                <span className="ml-1.5 font-mono text-neutral-600">{r.code}</span>
+                <span className="ml-1.5 font-mono text-neutral-500">{r.code}</span>
               </div>
             </div>
             <div className="shrink-0 text-xs text-neutral-400">

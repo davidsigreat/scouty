@@ -13,11 +13,11 @@ import { Star } from "./StarButton";
 /** The visitor's starred teams, FRC and FTC together. */
 export function MyTeams() {
   const starred = useStarred();
-  if (!starred) return null;
-  if (!starred.length) {
+  if (!starred?.length) {
     return (
-      <p className="text-center text-sm text-neutral-500">
-        Tip: open a team&apos;s page and press its star to keep it here, with its record, last match and next event.
+      // Until the stars are known, my-teams-tip turns into empty room for them if there are any.
+      <p className={`${starred ? "" : "my-teams-tip "}text-center text-sm text-neutral-500`}>
+        <span>Tip: open a team&apos;s page and press its star to keep it here, with its record, last match and next event.</span>
       </p>
     );
   }
@@ -68,7 +68,7 @@ function TeamBox({ program, number }: Starred) {
 
   const href = `/${program}/team/${number}`;
   return (
-    <article className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+    <article className="min-h-(--my-card) rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <header className="flex items-start gap-3">
         <TeamAvatar program={program} number={number} size={40} />
         <div className="min-w-0 flex-1">

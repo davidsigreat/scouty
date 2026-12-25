@@ -8,7 +8,7 @@ import { humanize } from "@/lib/humanize";
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { ftcEvent, type FtcEventDetail, type FtcMatch } from "@/lib/ftcscout";
-import { place, spaced } from "@/lib/format";
+import { isOver, place, spaced } from "@/lib/format";
 import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonFor, ftcSeasonLabel } from "@/lib/seasons";
 import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow } from "./types";
@@ -211,6 +211,7 @@ async function cachedFtcEvent(season: number, code: string): Promise<NEvent | nu
     end: ev.end,
     location: place(ev.location.venue, ev.location.city, ev.location.state, ev.location.country),
     live: ev.ongoing,
+    over: isOver(ev.end),
     preview: false,
     streams: ev.liveStreamURL ? [{ label: "stream", url: ev.liveStreamURL }] : [],
     external: [

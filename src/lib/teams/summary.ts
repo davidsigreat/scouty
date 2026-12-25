@@ -68,6 +68,7 @@ export async function teamEvents(program: Program, number: number, season: numbe
       href: `/frc/event/${e.key}`,
       start: e.start_date,
       end: e.end_date,
+      where: place(e.city, e.state_prov, e.country),
       noMatches: frcEventKind(e.event_type).noMatches === true,
     }));
   }
@@ -77,6 +78,7 @@ export async function teamEvents(program: Program, number: number, season: numbe
     href: `/ftc/event/${season}/${eventCode}`,
     start: event.start,
     end: event.end,
+    where: event.location ? place(event.location.city, event.location.state, event.location.country) : "",
     noMatches: ftcEventKind(event.type, event.name).noMatches === true,
     hasResults: stats !== null,
   }));

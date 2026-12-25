@@ -70,7 +70,7 @@ export default function Page() {
           Thank you for making this possible.
         </p>
         <p>
-          Press the star on a team&apos;s page to keep it on your home page under My Teams. During an event, it also shows that team&apos;s next match, when it starts and its chance to win. Times are in your own time zone. Until an event&apos;s scores are in, its Preview
+          Press the star on a team&apos;s page to keep it on your home page under My Teams. During an event, it also shows that team&apos;s next match, when it starts and its chance to win. Times are in your own time zone. Team pages can also add the team&apos;s events to your calendar, and so can the page of any event that isn&apos;t over. Until an event&apos;s scores are in, its Preview
           tab shows how its teams have done so far this season. Before playoffs, its Alliance picks tab ranks the teams still available by what your
           team needs. Match prediction compares any two alliances and estimates who would win. Events that aren&apos;t over have it as a tab, with each match that has no score yet. FTC events that send teams to a higher level have an Advancement tab, with each team&apos;s advancement points and who moved on.
         </p>

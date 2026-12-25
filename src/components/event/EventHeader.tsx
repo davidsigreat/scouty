@@ -1,3 +1,4 @@
+import { AddEventToCalendar } from "@/components/AddToCalendar";
 import { Facts } from "@/components/Facts";
 import { eventFacts } from "@/lib/jsonld";
 import { BigFlags } from "@/components/Place";
@@ -42,6 +43,7 @@ export function EventHeader({ ev }: { ev: NEvent }) {
           </p>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm pointer-coarse:mt-1 pointer-coarse:gap-y-0">
+          {!ev.over && <AddEventToCalendar event={{ path: ev.basePath, name: ev.name, start: ev.start, end: ev.end, where: ev.location }} />}
           {ev.streams.map((s) => (
             <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="tap text-sky-300 hover:underline">
               Watch on {s.label} ↗

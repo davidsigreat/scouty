@@ -96,6 +96,8 @@ export type NEvent = {
   end: string;
   location: string;
   live: boolean;
+  /** Its last day has passed. */
+  over: boolean;
   /** The team list is out and no scores are in yet, so a preview makes sense. Can be true after the event. */
   preview: boolean;
   streams: NLink[];

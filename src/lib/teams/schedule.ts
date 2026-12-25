@@ -1,7 +1,7 @@
 import type { NMatch } from "@/lib/event/types";
 import type { TeamId } from "@/lib/team-id";
 
-export type TeamEvent = { id: string; name: string; href: string; start: string; end: string; noMatches: boolean; /** False when the source has no results for the team there. */ hasResults?: boolean };
+export type TeamEvent = { id: string; name: string; href: string; start: string; end: string; where: string; noMatches: boolean; /** False when the source has no results for the team there. */ hasResults?: boolean };
 
 /** Splits a team's events into happening today, the next one, and finished ones (newest first). */
 export function pickEvents<E extends TeamEvent>(events: E[], today: string): { live: E[]; next: E | undefined; past: E[] } {

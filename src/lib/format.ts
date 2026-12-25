@@ -44,6 +44,9 @@ export function isLive(start: string, end: string, today: string): boolean {
   return start.slice(0, 10) <= today && today <= end.slice(0, 10);
 }
 
+/** Whether its last day has passed. Reads the clock, so it's for loading data, not for pages. */
+export const isOver = (end: string): boolean => end.slice(0, 10) < new Date().toISOString().slice(0, 10);
+
 /** TBA status strings contain <b> tags. */
 export const stripTags = (s: string) => s.replace(/<[^>]+>/g, "");
 

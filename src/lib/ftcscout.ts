@@ -139,7 +139,7 @@ export type FtcTeamDetail = {
   } | null;
   events: {
     eventCode: string;
-    event: { name: string; start: string; end: string; type: string; ongoing: boolean };
+    event: { name: string; start: string; end: string; type: string; ongoing: boolean; /** Missing from copies saved before it was asked for. */ location?: FtcLocation };
     stats: FtcStats | null;
   }[];
   awards: { type: string; placement: number; eventCode: string }[];
@@ -220,7 +220,7 @@ export async function ftcTeam(number: number, season: number): Promise<FtcTeamDe
         quickStats(season: $s) { tot { value rank } auto { value rank } dc { value rank } count }
         events(season: $s) {
           eventCode
-          event { name start end type ongoing }
+          event { name start end type ongoing location { city state country } }
           stats { ${statsFragment(season)} }
         }
         awards(season: $s) { type placement eventCode }

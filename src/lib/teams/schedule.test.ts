@@ -4,7 +4,7 @@ import { allianceAward } from "../event/awards.ts";
 import { rankPreview, topIn } from "../event/preview-rank.ts";
 import { lastMatch, pickEvents, upcomingMatch } from "./schedule.ts";
 
-const ev = (id: string, start: string, end: string, noMatches = false) => ({ id, name: id, href: "", start, end, noMatches });
+const ev = (id: string, start: string, end: string, noMatches = false) => ({ id, name: id, href: "", start, end, where: "", noMatches });
 
 test("picks the live, next and past events", () => {
   const r = pickEvents(

@@ -239,6 +239,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
     end: ev.end_date,
     location: place(ev.location_name, ev.city, ev.state_prov, ev.country),
     live: isLive(ev.start_date, ev.end_date, today),
+    over: ev.end_date < today,
     preview: false,
     streams,
     external: [

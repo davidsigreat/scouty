@@ -1,3 +1,4 @@
+import { FollowTeamCalendar } from "@/components/AddToCalendar";
 import { BigFlags } from "@/components/Place";
 import { splitPlace } from "@/lib/flags/place";
 import { WorldsStar } from "@/components/worlds/WorldsStar";
@@ -115,6 +116,7 @@ async function TeamContent({ params, searchParams }: Props) {
             </div>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-sm pointer-coarse:mt-0">
+            {year >= current && <FollowTeamCalendar page={`/frc/team/${number}`} />}
             {team.website && (
               <a
                 href={team.website}

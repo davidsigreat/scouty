@@ -85,7 +85,6 @@ export function MatchPrediction({
   const type = (color: Color, i: number, value: string) =>
     setText((cur) => ({ ...cur, [color]: cur[color].map((t, k) => (k === i ? value.replace(/\D/g, "").slice(0, 6).replace(/^0+/, "") : t)) }));
 
-  const stat = program === "frc" ? "EPA" : "OPR";
   const rows: [PrepKey, string][] = [
     ["total", "Expected points"],
     ["auto", "Auto"],
@@ -215,7 +214,7 @@ export function MatchPrediction({
                   <th key={i} className="px-2 py-1 text-right font-medium">{t}</th>
                 ))}
                 <th className="px-2 py-1 text-right font-semibold uppercase text-red-300">Red</th>
-                <th className="px-2 py-1 text-center font-medium">{stat}</th>
+                <th className="px-2 py-1 text-center font-medium">EPA</th>
                 <th className="px-2 py-1 text-left font-semibold uppercase text-sky-300">Blue</th>
                 {teams.blue.map((t, i) => (
                   <th key={i} className="px-2 py-1 text-left font-medium">{t}</th>
@@ -249,7 +248,7 @@ export function MatchPrediction({
 
       {unplayed.length > 0 && (
         <p className="text-sm text-neutral-300">
-          No win chance yet, because {unplayed.map((t) => t.team).join(", ")} {unplayed.length === 1 ? "has" : "have"} no {stat} for {season}.
+          No win chance yet, because {unplayed.map((t) => t.team).join(", ")} {unplayed.length === 1 ? "has" : "have"} no EPA for {season}.
         </p>
       )}
       {editable && !waiting && ids.length < size * 2 && (
@@ -258,7 +257,7 @@ export function MatchPrediction({
       <p className="text-xs text-neutral-400">
         {program === "frc"
           ? `From each team's ${season} EPA, using Statbotics' win formula. It can't see a broken robot, a new strategy or defense.`
-          : `From each team's best OPRs at any ${season} event, without penalties. In a test on 2,700 past matches this picked the winner 73% of the time. Real scores usually run higher, because teams improve between events.`}
+          : `From each team's ${season} EPA, without penalties. In a test on 2026–27 matches up to December, this picked the winner 74% of the time. It can't see a broken robot, a new strategy or defense.`}
       </p>
     </div>
   );

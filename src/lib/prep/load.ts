@@ -4,6 +4,7 @@ import { sbRecentMatches, sbScoreSpread } from "@/lib/statbotics";
 import { ftcAllTeams } from "@/lib/ftcscout";
 import { tbaSearchIndex, tbaTeam } from "@/lib/tba";
 import { frcCurrentStats, frcLatestSeason } from "@/lib/teams/frc";
+import { ftcEpa } from "@/lib/ftc-epa/season";
 import { ftcSeasonSummary } from "@/lib/teams/ftc-record";
 import { wltText } from "@/lib/teams/record";
 import { NO_STATS, type PrepTeam } from "./predict";
@@ -21,9 +22,11 @@ export async function prepSeason(program: "frc" | "ftc"): Promise<PrepSeason> {
 /** A team's season so far. Null if there's no such team; throws if the source doesn't respond. */
 export async function prepTeam(program: "frc" | "ftc", team: number): Promise<PrepTeam | null> {
   if (program === "ftc") {
-    const s = await ftcSeasonSummary(team, (await currentSeasons()).ftc);
+    const [s, epa] = await Promise.all([ftcSeasonSummary(team, (await currentSeasons()).ftc), ftcEpa()]);
     if (!s) return null;
-    const v = s.best ? { total: s.best.npopr, auto: s.best.auto, teleop: s.best.teleop, endgame: null } : NO_STATS;
+    if (!epa) throw new Error("FTC EPA isn't ready yet, try again in a minute");
+    const e = epa.teams[team];
+    const v = e ? { total: e[0], auto: e[1], teleop: e[2], endgame: null } : NO_STATS;
     return { team, name: s.name, record: s.record && wltText(s.record), v, recent: s.recent };
   }
   const { year, teams } = await frcCurrentStats();

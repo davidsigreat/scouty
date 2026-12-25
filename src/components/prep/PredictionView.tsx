@@ -1,13 +1,15 @@
 import Link from "@/components/Link";
 import { Suspense } from "react";
 import { LocalTime } from "@/components/LocalTime";
+import { OddsCard } from "@/components/prep/OddsCard";
 import { EventPrediction } from "@/components/prep/EventPrediction";
 import { attempt, Card, DataError, Empty, Skeleton } from "@/components/ui";
 import { hasPrediction } from "@/lib/event/tabs";
 import type { NEvent } from "@/lib/event/types";
+import { loadOdds } from "@/lib/prep/load-odds";
 import { predictEvent } from "@/lib/prep/predict-event";
 
-/** Until an event is over: pick any of its teams to compare, and who's favored in the matches still to play. */
+/** Until an event is over: where teams may finish, any of its teams compared, and who's favored in the matches still to play. */
 export function PredictionView({ ev }: { ev: NEvent }) {
   if (!hasPrediction(ev)) {
     return (
@@ -31,12 +33,26 @@ export function PredictionView({ ev }: { ev: NEvent }) {
 async function Body({ ev }: { ev: NEvent }) {
   const res = await attempt(predictEvent(ev));
   if (res.error) return <DataError error={res.error} />;
-  const { left, season, lastSeason, spread } = res.data;
+  const { left, season, lastSeason, spread, rows, stat } = res.data;
+  // Last season's bonus points were for another game, and OPR says nothing about them.
+  const odds = (await attempt(loadOdds(ev, rows, spread, !lastSeason && stat === "EPA"))).data;
   // Extra robots ("4414B") have no stats of their own, so they can't be compared.
   const options = ev.teams.filter((t) => typeof t.number === "number").map((t) => ({ team: t.number, name: t.name }));
 
   return (
     <div className="space-y-5">
+      {lastSeason && (
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          These are {season} numbers, because the {ev.seasonLabel} season hasn&apos;t started. The game changes every year, so treat them as a rough guide.
+        </p>
+      )}
+      {odds === "unrated" && (
+        <Card title="Where teams may finish">
+          <Empty>Not enough of these teams have played this season to estimate this yet.</Empty>
+        </Card>
+      )}
+      {odds && odds !== "unrated" && <OddsCard odds={odds} stat={stat} />}
+
       <Card
         title="Match prediction"
         action={
@@ -45,11 +61,6 @@ async function Body({ ev }: { ev: NEvent }) {
           </Link>
         }
       >
-        {lastSeason && (
-          <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-            These are {season} numbers, because the {ev.seasonLabel} season hasn&apos;t started. The game changes every year, so treat them as a rough guide.
-          </p>
-        )}
         <EventPrediction program={ev.program} season={season} spread={spread} options={options} />
       </Card>
 

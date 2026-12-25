@@ -70,9 +70,9 @@ async function Body({ ev }: { ev: NEvent }) {
           y: hasEnd ? "ae" : "auto",
           // A team's best auto and teleop OPRs can come from different events, so they don't add up.
           total: "total",
-          separate: !hasEnd,
+          separate: part === "OPR",
           points,
-          note: `${season} ${stat === "EPA" ? "EPA from Statbotics" : "best OPRs from FTCScout"}.`,
+          note: `${season} ${stat !== "EPA" ? "best OPRs from FTCScout" : ev.program === "frc" ? "EPA from Statbotics" : "EPA worked out by AllianceScope from FTCScout's scores"}.`,
         };
 
   return (

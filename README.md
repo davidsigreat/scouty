@@ -15,12 +15,13 @@ Following both programs usually means using different sites for each one. Allian
 - **Compare:** up to five teams on one chart over a season
 - **Events:** results, rankings, awards, playoff brackets, FTC advancement points, Strength of Schedule, and a preview before the first score is in
 - **Match prediction:** an estimated win chance for any two alliances
+- **Finish odds:** where each team may finish at an event, from playing its remaining matches thousands of times
 - **Alliance picks:** ranks the teams still available by what your alliance needs
 - **My Teams:** star teams to keep them on your home page, with their next match
 - **Worlds:** who has earned a spot at the *FIRST* Championship, where, and the FTC spots still open
 - **Regions:** top teams, upcoming events, recent winners and Worlds spots by state, province or country
 
-Predictions are estimates based on EPA for FRC and OPR for FTC. They cannot see things like defense or a broken robot.
+Predictions are estimates based on EPA: Statbotics' for FRC, and AllianceScope's own for FTC. They cannot see things like defense or a broken robot.
 
 ## Feedback
 
@@ -32,7 +33,7 @@ If a number looks wrong, or you have an idea, please [open an issue](https://git
 |---|---|---|
 | FRC results and OPR | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
 | FRC EPA | [Statbotics](https://statbotics.popcornpenguins.com/docs/rest) API v3, through a community mirror | None |
-| FTC results and OPR | [FTCScout](https://ftcscout.org/api) GraphQL and REST | None |
+| FTC results and OPR, and the scores behind FTC EPA | [FTCScout](https://ftcscout.org/api) GraphQL and REST | None |
 | FTC Worlds spots | [FTC Events API](https://ftc-events.firstinspires.org/services/API) from *FIRST* | `FTC_API_USERNAME` and `FTC_API_KEY` (free) |
 
 AllianceScope would not be possible without the people behind these projects. The original event data is from [*FIRST*](https://www.firstinspires.org).
@@ -74,6 +75,8 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 - **Live events** refresh in the browser every 60 seconds.
 - **API responses** are shaped in `src/lib/api/format.ts`. Other apps rely on them, so fields can be added but not renamed or removed without a `v2`. Other routes under `/api` are for the site itself and can change at any time.
 - **Worlds spots** are worked out in `src/lib/worlds/build.ts`. FTC declines aren't published, so before Worlds the FTC list shows who earned a spot, not who accepted it.
+- **FTC EPA** is worked out in `src/lib/ftc-epa`, from every official match of the season. The first load takes about a minute and predictions wait for it. After that it updates about hourly. Once a year, after the season ends, run `node scripts/ftc-last-season.mjs <season>` so the next one starts from it.
+- **Finish odds** are in `src/lib/prep/simulate.ts`.
 - **Strength of Schedule** is in `src/lib/event/sos.ts`, and win chances are in `src/lib/prep/predict.ts`.
 
 [docs/research.md](docs/research.md) has the early research notes from before AllianceScope was built. Some of its plans have changed since then.

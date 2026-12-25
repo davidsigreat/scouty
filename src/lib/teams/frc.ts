@@ -226,8 +226,8 @@ export async function frcTeamsPage(
   return { season, seasons, sort, catalog, page: await cachedPage(season, key, start) };
 }
 
-/** total, auto, teleop, endgame EPA, then wins, losses, ties. An array because there are ~3,800 teams. */
-export type FrcSeasonRow = [number | null, number | null, number | null, number | null, number, number, number];
+/** total, auto, teleop, endgame EPA, then wins, losses, ties, then a rating for each bonus ranking point. An array because there are ~3,800 teams. */
+export type FrcSeasonRow = [number | null, number | null, number | null, number | null, number, number, number, ...number[]];
 
 /** Every team that has played in a season, by team number. */
 async function frcSeasonTable(year: number): Promise<Record<number, FrcSeasonRow>> {
@@ -250,6 +250,7 @@ async function frcSeasonTable(year: number): Promise<Record<number, FrcSeasonRow
         r.record.wins ?? 0,
         r.record.losses ?? 0,
         r.record.ties ?? 0,
+        ...[b.rp_1, b.rp_2, b.rp_3].filter((v) => typeof v === "number"),
       ];
     }
   };

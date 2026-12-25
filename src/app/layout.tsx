@@ -76,7 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </a>{" "}
             ·{" "}
             <a href={STATBOTICS_SITE} className="underline hover:text-neutral-200">
-              EPA from Statbotics
+              FRC EPA from Statbotics
             </a>
           </p>
           <p className="mx-auto mt-2 max-w-3xl">

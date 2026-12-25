@@ -37,6 +37,7 @@ const CONTENTS = [
   ["epa", "EPA"],
   ["which", "OPR or EPA?"],
   ["sos", "SOS"],
+  ["odds", "Finish odds"],
   ["colors", "Colors"],
   ["sources", "Sources"],
 ];
@@ -152,11 +153,12 @@ export default function Page() {
       <Section id="epa" title="EPA: Expected Points Added">
         <p>
           EPA also estimates <strong className="text-neutral-100">how many points a team adds to its alliance&apos;s score</strong>, but it
-          follows the team through the whole season. It was created by <Ext href={STATBOTICS_SITE}>Statbotics</Ext> for FRC, and AllianceScope only shows it for FRC teams.
+          follows the team through the whole season. It was created by <Ext href={STATBOTICS_SITE}>Statbotics</Ext> for FRC, where those numbers come from.
+          AllianceScope works out its own for FTC, in the same spirit, from every official match on FTCScout.
         </p>
         <p>
           Each team starts the season with an estimate based on its past years. Before a match, EPA predicts the score. Afterwards, teams that
-          did better than predicted go up, and teams that did worse go down. Adding up three partners&apos; EPAs gives roughly the score to
+          did better than predicted go up, and teams that did worse go down. Adding up the partners&apos; EPAs gives roughly the score to
           expect from them.
         </p>
         <ul className="list-disc space-y-1 pl-5">
@@ -165,7 +167,11 @@ export default function Page() {
             on the <Link href="/teams?program=frc&view=breakdown" className={link}>FRC team list</Link> goes further, into that year&apos;s scoring.
           </li>
           <li>
-            <strong className="text-neutral-100">Normalized EPA</strong> puts every season on one scale, where about 1500 is average, so you can
+            <strong className="text-neutral-100">FTC EPA</strong> leaves out penalty points and is updated about once an hour. It&apos;s only for the
+            current season. FTCScout doesn&apos;t have it, so you won&apos;t find the same number there.
+          </li>
+          <li>
+            <strong className="text-neutral-100">Normalized EPA</strong> (FRC only) puts every season on one scale, where about 1500 is average, so you can
             compare different years&apos; games.
           </li>
           <li>
@@ -178,13 +184,10 @@ export default function Page() {
       <Section id="which" title="Which one should I look at?">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <strong className="text-neutral-100">How good is this FRC team overall?</strong> EPA, because it uses the whole season.
+            <strong className="text-neutral-100">How good is this team right now?</strong> EPA, because it follows the whole season.
           </li>
           <li>
-            <strong className="text-neutral-100">How did this team do at this event?</strong> OPR.
-          </li>
-          <li>
-            <strong className="text-neutral-100">FTC teams:</strong> npOPR.
+            <strong className="text-neutral-100">How did this team do at this event?</strong> OPR, or npOPR for FTC.
           </li>
         </ul>
         <p>
@@ -215,6 +218,25 @@ export default function Page() {
         </p>
       </Section>
 
+      <Section id="odds" title="Finish odds">
+        <p>
+          Until an event&apos;s qualification matches are done, its Prediction tab shows <strong className="text-neutral-100">where each team may finish</strong>.
+          AllianceScope plays the matches that are left 4,000 times in your browser. Each team&apos;s EPA sets who is likely to win and earn bonus
+          ranking points. Then it counts how often each team ended up at each rank.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Results so far are kept, so the odds get sharper as the event goes on.</li>
+          <li>Without a schedule, each run uses a random one. It gets more exact once the schedule is out.</li>
+          <li>
+            The top 8 captain a playoff alliance in FRC. In FTC it&apos;s the top 4, 6 or 8, depending on the number of teams.
+          </li>
+          <li>
+            <strong className="text-neutral-100">Likely rank</strong> is a range a team should finish in about 8 times out of 10. On past events, it did a little more often than that.
+          </li>
+        </ul>
+        <p>It can&apos;t know about a broken robot, a new strategy or defense, and it doesn&apos;t predict the playoffs.</p>
+      </Section>
+
       <Section id="colors" title="What the colors mean">
         <p>
           Colored numbers show a team&apos;s <strong className="text-neutral-100">percentile</strong>: how it compares with others. At the 90th
@@ -230,7 +252,7 @@ export default function Page() {
       <Section id="sources" title="Where the numbers come from">
         <p>
           FRC results and OPR come from <Ext href="https://www.thebluealliance.com">The Blue Alliance</Ext>, and EPA from{" "}
-          <Ext href={STATBOTICS_SITE}>Statbotics</Ext>. FTC results and OPR come from <Ext href="https://ftcscout.org">FTCScout</Ext>. The
+          <Ext href={STATBOTICS_SITE}>Statbotics</Ext>. FTC results and OPR come from <Ext href="https://ftcscout.org">FTCScout</Ext>, and AllianceScope works out FTC EPA from them. The
           original event data is from <Ext href="https://www.firstinspires.org">FIRST</Ext>, where you can also learn how to join or start a
           team.
         </p>

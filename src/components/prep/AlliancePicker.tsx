@@ -30,13 +30,13 @@ function parse(text: string | null): Board {
 const never = () => () => {};
 
 /** Ranks the teams still available by what your alliance needs. The choices stay in this browser. */
-export function AlliancePicker(props: { program: Program; id: string; teams: PickTeam[]; source: string }) {
+export function AlliancePicker(props: { program: Program; id: string; teams: PickTeam[]; source: string; stat: string }) {
   // The saved choices can only be read in the browser.
   const ready = useSyncExternalStore(never, () => true, () => false);
   return ready ? <Picker {...props} /> : <p className="h-96 text-sm text-neutral-500">Loading…</p>;
 }
 
-function Picker({ program, id, teams, source }: { program: Program; id: string; teams: PickTeam[]; source: string }) {
+function Picker({ program, id, teams, source, stat }: { program: Program; id: string; teams: PickTeam[]; source: string; stat: string }) {
   const key = `scouty:picks:${id}`;
   const [board, setBoard] = useState<Board>(() => {
     try {
@@ -57,10 +57,9 @@ function Picker({ program, id, teams, source }: { program: Program; id: string; 
     } catch {} // storage is blocked: the choices last until the page closes
   };
 
-  const stat = program === "frc" ? "EPA" : "OPR";
   const cols = (
     [
-      ["total", program === "frc" ? "EPA" : "npOPR"],
+      ["total", stat],
       ["auto", "Auto"],
       ["teleop", program === "frc" ? "Teleop" : "TeleOp"],
       ["endgame", "Endgame"],

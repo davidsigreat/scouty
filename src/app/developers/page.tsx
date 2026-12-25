@@ -73,7 +73,7 @@ const ENDPOINTS: { title: string; list: Endpoint[] }[] = [
         example: "/frc/predict?red=254,1678,971&blue=359,4270,2443",
         about: (
           <>
-            Who would win between any two alliances, from their latest season. Required: <C>red</C> and <C>blue</C>, with 3 teams each for FRC or 2 for FTC.{" "}
+            Who would win between any two alliances, from their EPA in the latest season. Required: <C>red</C> and <C>blue</C>, with 3 teams each for FRC or 2 for FTC.{" "}
             <C>redWinChance</C> goes from 0 to 1, and is <C>null</C> if a team has no stats yet.
           </>
         ),

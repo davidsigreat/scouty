@@ -27,10 +27,10 @@ export function allianceSum(teams: Pick<PrepTeam, "v">[], key: PrepKey): number 
 
 /**
  * How quickly a lead in expected points turns into a likely win, relative to a typical score.
- * Measured for FTC on 160 in-person events of 2024-25, using each team's best npOPR from earlier
- * events, then checked on 2,700 matches of 2025-26 and 2026-27: it picked the winner in 73% of both.
+ * Measured for FTC with the site's own EPA (lib/ftc-epa/rate.ts) on 75,000 matches of 2024-25 and
+ * 2025-26, then checked on 2026-27 up to December: it picked the winner in 74%.
  */
-const FTC_STEEPNESS = 2.5;
+const FTC_STEEPNESS = 3;
 
 /** Upsets happen, so never claim certainty. */
 const clamp = (p: number) => Math.min(0.99, Math.max(0.01, p));

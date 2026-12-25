@@ -16,13 +16,14 @@ import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, RecordStat, S
 import { ftcStudentAward } from "@/lib/event/awards";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcEventKind } from "@/lib/events/kind";
+import { ftcEpa } from "@/lib/ftc-epa/season";
 import { ftcTeam } from "@/lib/ftcscout";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { logoRequestHref, SMOOTH_LOGO_CLASS, submittedLogo } from "@/lib/submitted-logos";
 import { teamDescription } from "@/lib/teams/describe";
 import { ftcSeasonRecord } from "@/lib/teams/ftc-record";
 import { teamSummary } from "@/lib/teams/summary";
-import { dateRange, fmt, place, spaced } from "@/lib/format";
+import { dateRange, fmt, place, precise, spaced } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 
 type Props = PageProps<"/ftc/team/[number]">;
@@ -128,7 +129,7 @@ async function TeamContent({ params, searchParams }: Props) {
         ))}
       </nav>
 
-      <Card title={`Season ${ftcSeasonLabel(season)} — Record and best OPR (non-penalty)`} action={<Link href="/about#opr" className="text-xs text-sky-300 hover:underline">What is OPR?</Link>}>
+      <Card title={`Season ${ftcSeasonLabel(season)} — ${season === current ? "Record, EPA and best OPR" : "Record and best OPR"} (non-penalty)`} action={<Link href="/about#which" className="text-xs text-sky-300 hover:underline">EPA or OPR?</Link>}>
         {qs ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Suspense fallback={<RecordStat record={null} loading />}>
@@ -138,6 +139,11 @@ async function TeamContent({ params, searchParams }: Props) {
             <Stat label="Auto" value={<Tinted tier={tierOfRank(qs.auto.rank, qs.count)} v={qs.auto.value}>{fmt(qs.auto.value)}</Tinted>} sub={`#${qs.auto.rank}`} />
             <Stat label="TeleOp" value={<Tinted tier={tierOfRank(qs.dc.rank, qs.count)} v={qs.dc.value}>{fmt(qs.dc.value)}</Tinted>} sub={`#${qs.dc.rank}`} />
             <Stat label="Events" value={team.events.length} />
+            {season === current && (
+              <Suspense fallback={null}>
+                <SeasonEpa team={number} />
+              </Suspense>
+            )}
             <div className="col-span-full pt-1">
               <PercentileKey note="among all teams this season" />
             </div>
@@ -194,6 +200,21 @@ async function TeamContent({ params, searchParams }: Props) {
 
 async function SeasonRecord({ team, season }: { team: number; season: number }) {
   return <RecordStat record={(await attempt(ftcSeasonRecord(team, season))).data ?? null} />;
+}
+
+/** Only the current season has EPA. */
+async function SeasonEpa({ team }: { team: number }) {
+  const epa = await ftcEpa();
+  const row = epa?.teams[team];
+  if (!epa || !row) return null;
+  const [total, auto, teleop, rank] = row;
+  return (
+    <>
+      <Stat label="EPA" value={<Tinted tier={tierOfRank(rank, epa.count)} v={total}>{fmt(total)}</Tinted>} sub={`#${rank} of ${epa.count} worldwide`} />
+      <Stat label="Auto EPA" value={<span title={precise(auto)}>{fmt(auto)}</span>} />
+      <Stat label="TeleOp EPA" value={<span title={precise(teleop)}>{fmt(teleop)}</span>} />
+    </>
+  );
 }
 
 async function FtcTeamEvent({

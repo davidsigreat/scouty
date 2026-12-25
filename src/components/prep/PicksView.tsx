@@ -44,7 +44,7 @@ async function Body({ ev }: { ev: NEvent }) {
           These are {res.data.oldSeason} numbers, because the {ev.seasonLabel} season hasn&apos;t started. The game changes every year, so treat them as a rough guide.
         </p>
       )}
-      <AlliancePicker program={ev.program} id={ev.basePath} teams={res.data.teams} source={res.data.source} />
+      <AlliancePicker program={ev.program} id={ev.basePath} teams={res.data.teams} source={res.data.source} stat={res.data.stat} />
     </Card>
   );
 }

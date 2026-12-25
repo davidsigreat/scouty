@@ -136,7 +136,7 @@ export function statsFragment(season: number) {
 }
 
 /** This season's bonus ranking point fields on an alliance score ("movementRp", ...); empty before 2025. */
-async function ftcRpFields(season: number): Promise<string[]> {
+export async function ftcRpFields(season: number): Promise<string[]> {
   "use cache: remote";
   cacheLife("days");
   const data = await gql<{ __type: { fields: { name: string }[] } | null }>(

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FrcEventInfo, WorldsGroup, WorldsSeason } from "../worlds/build.ts";
-import { buildRace, gapOf, raceTeam, type PointsRow, type RaceInput, findElsewhere, isFound } from "./build.ts";
+import { buildRace, gapOf, raceTeam, type PointsRow, type RaceInput, findElsewhere, isFound, raceIndex, raceTotals, type RaceBoard } from "./build.ts";
 import { RULES } from "./rules.ts";
 
 const event = (key: string, type: number, start: string, more: Partial<FrcEventInfo> = {}): FrcEventInfo => ({ key, name: key, start, end: start, where: "", state: null, country: "USA", type, district: null, ...more });
@@ -79,8 +79,8 @@ test("the 2027 spots add up to what FIRST announced", () => {
 });
 
 test("a search finds teams in the other groups, the exact number first", () => {
-  const team = (n: number, name: string, group: string) => ({ n, name, group, rank: 1, points: 0, played: 0, status: "out" as const, how: "" });
-  const index = { groups: { pool: "Regional teams", fim: "Michigan" }, teams: [team(254, "The Cheesy Poofs", "pool"), team(3300, "Delta", "fim"), team(33, "Killer Bees", "fim")] };
+  const team = (n: number, name: string, group: string) => ({ n, name, group, rank: 1, points: 0, projected: 0, left: null, played: 0, status: "out" as const, how: "" });
+  const index = { groups: { pool: "Regional teams", fim: "Michigan" }, lines: { pool: null, fim: null }, teams: [team(254, "The Cheesy Poofs", "pool"), team(3300, "Delta", "fim"), team(33, "Killer Bees", "fim")] };
   const find = (q: string, group = "pool") => findElsewhere(index, group, q).map((t) => t.n);
   assert.deepEqual(find("33"), [33, 3300]);
   assert.deepEqual(find(" bees "), [33]);
@@ -88,4 +88,18 @@ test("a search finds teams in the other groups, the exact number first", () => {
   assert.deepEqual(find("cheesy", "fim"), [254]);
   assert.deepEqual(find(" "), []);
   assert.ok(isFound({ n: 254, name: "" }, "25") && !isFound({ n: 254, name: "" }, "54"));
+});
+
+test("the list of every team goes by place for each spot, not by points", () => {
+  const board = (key: string, spots: number | null, points: number[], state: RaceBoard["state"] = "on"): RaceBoard => ({
+    key, title: key, spots, taken: 1, direct: key === "pool" ? 3 : 0, open: spots === null ? null : spots - 1, line: null, state, start: key === "pool" ? "2026-03-04" : "2026-02-27", end: null,
+    teams: points.map((p, i) => ({ n: (key === "pool" ? 100 : 200) + i, name: "", from: "", rank: i + 1, points: p, projected: 0, played: 1, left: null, status: "out", how: "" })),
+  });
+  const boards = [board("pool", 4, [90, 80, 70, 60]), board("fim", 2, [400, 300])];
+  assert.deepEqual(raceIndex(boards).teams.map((t) => t.n), [100, 101, 200, 102, 103, 201]);
+  // Without every group's spots, by share of the group.
+  assert.deepEqual(raceIndex([board("pool", null, [90, 80, 70, 60]), board("fim", 2, [400, 300])]).teams.map((t) => t.n), [100, 101, 200, 102, 103, 201]);
+  assert.deepEqual(raceTotals(boards), { spots: 6, taken: 2, direct: 3, open: 4, state: "on", start: "2026-02-27" });
+  assert.equal(raceTotals([board("pool", null, [1]), boards[1]]).spots, null);
+  assert.equal(raceTotals([board("pool", 4, [], "before"), boards[1]]).state, "on");
 });

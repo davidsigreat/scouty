@@ -140,6 +140,10 @@ export default function Page() {
             It moves as teams play and as teams decline.
           </li>
           <li>
+            <strong className="text-neutral-100">All FRC teams:</strong> district teams can earn far more points than regional teams, so this list goes by each
+            team&apos;s place in its group divided by the spots that group has. Place 42 with 83 spots ranks about the same as place 125 with 249.
+          </li>
+          <li>
             A regional team that has played once gets projected points for a second event, by <i>FIRST</i>&apos;s own formula. Those are marked with ~.
           </li>
         </ul>

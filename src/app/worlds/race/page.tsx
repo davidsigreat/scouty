@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
+import { AllTeams } from "@/components/race/AllTeams";
 import { RaceFilters } from "@/components/race/RaceFilters";
 import { RaceTable } from "@/components/race/RaceTable";
 import { attempt, Card, DataError, Empty, Skeleton, Stat } from "@/components/ui";
 import { dateRange } from "@/lib/format";
-import type { RaceBoard } from "@/lib/race/build";
-import { raceHref } from "@/lib/race/href";
+import { raceIndex, raceTotals, type RaceBoard } from "@/lib/race/build";
+import { ALL, raceHref } from "@/lib/race/href";
 import { loadRace, raceSeasons } from "@/lib/race/load";
 import { worldsHref } from "@/lib/worlds/href";
 
@@ -21,7 +22,10 @@ async function Content({ searchParams }: PageProps<"/worlds/race">) {
   const season = seasons.includes(Number(sp.season)) ? Number(sp.season) : seasons[0];
   const res = await attempt(loadRace(season));
   const boards = res.data ?? [];
-  const board = boards.find((b) => b.key === sp.group) ?? boards[0];
+  const board = boards.find((b) => b.key === sp.group) ?? null;
+  // Without a group, every team.
+  const all = raceTotals(boards);
+  const top = board ?? all;
   const find = typeof sp.team === "string" && /^\d{1,5}$/.test(sp.team) ? sp.team : "";
 
   return (
@@ -42,18 +46,24 @@ async function Content({ searchParams }: PageProps<"/worlds/race">) {
       </header>
       {res.error ? (
         <DataError error={res.error} />
-      ) : !board ? null : (
+      ) : !boards.length ? null : (
         <>
-          <RaceFilters season={season} seasons={seasons} group={board.key} groups={boards.map(({ key, title }) => ({ key, title }))} />
+          <RaceFilters season={season} seasons={seasons} group={board?.key ?? ALL} groups={[{ key: ALL, title: "All FRC teams" }, ...boards.map(({ key, title }) => ({ key, title }))]} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {board.spots !== null && <Stat label="Worlds spots" value={board.spots} />}
-            <Stat label="Taken" value={board.taken} />
-            {board.direct > 0 && <Stat label="Still to win at regionals" value={board.direct} />}
-            {board.state !== "over" && board.open !== null && <Stat label="Left by points" value={board.open} />}
-            {board.line !== null && <Stat label="The line right now" value={`${board.line} points`} />}
+            {top.spots !== null && <Stat label="Worlds spots" value={top.spots} />}
+            <Stat label="Taken" value={top.taken} />
+            {top.direct > 0 && <Stat label="Still to win at regionals" value={top.direct} />}
+            {top.state !== "over" && top.open !== null && <Stat label="Left by points" value={top.open} />}
+            {board && board.line !== null && <Stat label="The line right now" value={`${board.line} points`} />}
           </div>
-          <Card title={board.title}>
-            <Body key={`${season}:${board.key}:${find}`} board={board} season={season} seasons={seasons} find={find} />
+          <Card title={board?.title ?? "All FRC teams"}>
+            {top.state === "before" ? (
+              <NotYet start={top.start} season={season} seasons={seasons} group={board?.key ?? ALL} />
+            ) : board ? (
+              <Body key={`${season}:${board.key}:${find}`} board={board} season={season} find={find} />
+            ) : (
+              <Everyone key={`${season}:${find}`} boards={boards} over={all.state === "over"} season={season} find={find} />
+            )}
           </Card>
         </>
       )}
@@ -61,22 +71,40 @@ async function Content({ searchParams }: PageProps<"/worlds/race">) {
   );
 }
 
-function Body({ board, season, seasons, find }: { board: RaceBoard; season: number; seasons: number[]; find: string }) {
-  if (board.state === "before") {
-    return (
-      <Empty>
-        {board.start ? `The race starts with the first event on ${dateRange(board.start, board.start)}.` : "No events are listed yet."}
-        {seasons.includes(season - 1) && (
-          <>
-            {" "}
-            <Link href={raceHref(season - 1, board.key)} className="text-sky-300 hover:underline">
-              See how {season - 1} ended
-            </Link>
-          </>
-        )}
-      </Empty>
-    );
-  }
+function NotYet({ start, season, seasons, group }: { start: string | null; season: number; seasons: number[]; group: string }) {
+  return (
+    <Empty>
+      {start ? `The race starts with the first event on ${dateRange(start, start)}.` : "No events are listed yet."}
+      {seasons.includes(season - 1) && (
+        <>
+          {" "}
+          <Link href={raceHref(season - 1, group)} className="text-sky-300 hover:underline">
+            See how {season - 1} ended
+          </Link>
+        </>
+      )}
+    </Empty>
+  );
+}
+
+/** Rows of the full list that come with the page. */
+const FIRST_ROWS = 100;
+
+function Everyone({ boards, over, season, find }: { boards: RaceBoard[]; over: boolean; season: number; find: string }) {
+  const index = raceIndex(boards);
+  return (
+    <>
+      <p className="mb-3 max-w-3xl text-sm text-neutral-300">
+        {over && "The season is over, so these are the final points. "}
+        District teams can earn far more points than regional teams, so points alone don&apos;t compare. Teams are in order of their place in their own group, next to how many
+        spots that group has.
+      </p>
+      <AllTeams first={{ ...index, teams: index.teams.slice(0, FIRST_ROWS) }} total={index.teams.length} season={season} initialFind={find} />
+    </>
+  );
+}
+
+function Body({ board, season, find }: { board: RaceBoard; season: number; find: string }) {
   return (
     <>
       <p className="mb-3 max-w-3xl text-sm text-neutral-300">{note(board)}</p>

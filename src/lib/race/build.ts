@@ -144,7 +144,7 @@ export function buildRace(p: RaceInput): RaceBoard[] {
 }
 
 /** Points above (+) or below (-) the line. Null without one, or for a team that isn't racing for a spot anymore. */
-export const gapOf = (b: Pick<RaceBoard, "line">, t: RaceTeam): number | null => (b.line === null || t.status === "in" || t.status === "declined" ? null : t.points - b.line);
+export const gapOf = (b: Pick<RaceBoard, "line">, t: Pick<RaceTeam, "status" | "points">): number | null => (b.line === null || t.status === "in" || t.status === "declined" ? null : t.points - b.line);
 
 export function raceTeam(boards: RaceBoard[], n: number): { board: RaceBoard; team: RaceTeam } | null {
   for (const board of boards) {
@@ -154,14 +154,45 @@ export function raceTeam(boards: RaceBoard[], n: number): { board: RaceBoard; te
   return null;
 }
 
-/** What finding a team across the groups needs. */
-export type FoundTeam = Pick<RaceTeam, "n" | "name" | "rank" | "points" | "played" | "status" | "how"> & { group: string };
-export type RaceIndex = { groups: Record<string, string>; teams: FoundTeam[] };
+/** A team in a list of every group's. */
+export type FoundTeam = Omit<RaceTeam, "from"> & { group: string };
+export type RaceIndex = {
+  /** Each group's name, and its line while it has one. */
+  groups: Record<string, string>;
+  lines: Record<string, number | null>;
+  teams: FoundTeam[];
+};
 
-export const raceIndex = (boards: RaceBoard[]): RaceIndex => ({
-  groups: Object.fromEntries(boards.map((b) => [b.key, b.title])),
-  teams: boards.flatMap((b) => b.teams.map(({ n, name, rank, points, played, status, how }) => ({ n, name, rank, points, played, status, how, group: b.key }))),
-});
+/**
+ * Every group's teams in one list. Points can't be compared between groups (a District Championship's
+ * count three times), so they go by place in their group for each spot it has: 42nd for 83 spots
+ * comes with 125th for 249.
+ */
+export function raceIndex(boards: RaceBoard[]): RaceIndex {
+  const known = boards.every((b) => b.spots);
+  const teams = boards.flatMap((b) => {
+    const per = (known ? b.spots : b.teams.length) || 1;
+    return b.teams.map(({ n, name, rank, points, projected, played, left, status, how }) => ({ at: rank / per, t: { n, name, rank, points, projected, played, left, status, how, group: b.key } }));
+  });
+  return {
+    groups: Object.fromEntries(boards.map((b) => [b.key, b.title])),
+    lines: Object.fromEntries(boards.map((b) => [b.key, b.line])),
+    teams: teams.sort((a, b) => a.at - b.at || a.t.n - b.t.n).map(({ t }) => t),
+  };
+}
+
+/** The groups' numbers put together. */
+export function raceTotals(boards: RaceBoard[]): Pick<RaceBoard, "spots" | "taken" | "direct" | "open" | "state" | "start"> {
+  const sum = (of: (b: RaceBoard) => number | null) => boards.reduce<number | null>((n, b) => (n === null || of(b) === null ? null : n + of(b)!), 0);
+  return {
+    spots: sum((b) => b.spots),
+    taken: sum((b) => b.taken) ?? 0,
+    direct: sum((b) => b.direct) ?? 0,
+    open: sum((b) => b.open),
+    state: boards.every((b) => b.state === "over") ? "over" : boards.every((b) => b.state === "before") ? "before" : "on",
+    start: boards.flatMap((b) => b.start ?? []).sort()[0] ?? null,
+  };
+}
 
 /** Whether a team fits a search, by the start of its number or any part of its name. */
 export function isFound(t: { n: number; name: string }, find: string): boolean {
@@ -173,5 +204,5 @@ export function isFound(t: { n: number; name: string }, find: string): boolean {
 export function findElsewhere(index: RaceIndex, group: string, find: string): FoundTeam[] {
   const exact = find.trim();
   if (!exact) return [];
-  return index.teams.filter((t) => t.group !== group && isFound(t, find)).sort((a, b) => Number(String(b.n) === exact) - Number(String(a.n) === exact) || a.n - b.n);
+  return index.teams.filter((t) => t.group !== group && isFound(t, find)).sort((a, b) => Number(String(b.n) === exact) - Number(String(a.n) === exact));
 }

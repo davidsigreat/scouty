@@ -1,5 +1,5 @@
 import Link from "@/components/Link";
-import { ShareRecap } from "@/components/teams/ShareRecap";
+import { ShareImage } from "@/components/ShareImage";
 import { attempt, Card, DataError, Empty, ProgramBadge } from "@/components/ui";
 import { teamRecap } from "@/lib/teams/recap";
 
@@ -42,7 +42,7 @@ export async function RecapPage({ program, number, season, seasonLabel }: { prog
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- drawn by our own /og route at this size */}
           <img src={image} alt={alt} width={1200} height={630} className="h-auto w-full max-w-3xl rounded-xl border border-white/10 bg-white/5" />
-          <ShareRecap image={image} file={`${program}-${number}-${season}-recap.png`} />
+          <ShareImage image={image} file={`${program}-${number}-${season}-recap.png`} hint="The link shows this image when you post it in Discord or on Chief Delphi." />
         </>
       )}
     </div>

@@ -1,12 +1,18 @@
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { matchMetadata } from "@/components/event/match-metadata";
 import { MatchView } from "@/components/event/MatchView";
 import { attempt, DataError, Skeleton } from "@/components/ui";
 import { loadFtcMatch } from "@/lib/event/match";
 import { resolveEvent } from "../../resolve";
 
 type Props = PageProps<"/ftc/event/[season]/[code]/matches/[match]">;
+
+export async function generateMetadata({ params }: Props) {
+  const { season, code, match } = await params;
+  return matchMetadata(resolveEvent({ season, code }), match);
+}
 
 async function Body({ params }: Props) {
   await io(); // too many match pages to save (see saveOnlyIfWorthIt)

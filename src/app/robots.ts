@@ -9,11 +9,15 @@ import { SITE_URL } from "@/lib/site";
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: ["/", "/og/", "/_next/", "/api/avatar/"],
-      disallow: ["/api/", "/search", "/*/matches/", "/*?"],
-    },
+    rules: [
+      {
+        userAgent: "*",
+        allow: ["/", "/og/", "/_next/", "/api/avatar/"],
+        disallow: ["/api/", "/search", "/*/matches/", "/*?"],
+      },
+      // These only open links that people post, to show a preview.
+      { userAgent: ["Twitterbot", "facebookexternalhit", "LinkedInBot"], allow: "/", disallow: "/api/" },
+    ],
     sitemap: SITE_URL ? `${SITE_URL}/sitemap.xml` : undefined,
   };
 }

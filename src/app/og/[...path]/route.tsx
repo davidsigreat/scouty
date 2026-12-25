@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { allianceAward } from "@/lib/event/awards";
 import { loadFrcEvent } from "@/lib/event/frc";
 import { loadFtcEvent } from "@/lib/event/ftc";
-import type { NEvent } from "@/lib/event/types";
+import { isScored, matchTitle } from "@/lib/event/match-card";
+import { nameWithYear } from "@/lib/event/seo";
+import type { NEvent, NMatch } from "@/lib/event/types";
 import { dateRange, fmt } from "@/lib/format";
 import { isSettled } from "@/lib/ftc-life";
 import { drawable } from "@/lib/og-text";
@@ -22,6 +24,7 @@ import type { TeamSummary } from "@/lib/teams/summary-types";
  *   /og/event/frc/2026hiho, /og/event/ftc/2025/USHICMP
  *   /og/compare/ftc?season=2025&teams=1,2,3
  *   /og/recap/ftc/22536?season=2026
+ *   /og/match/frc/2026hiho/qm6?score=292-132, /og/match/ftc/2026/USHICMP/18
  */
 type Program = "frc" | "ftc";
 
@@ -193,6 +196,62 @@ function RecapImage({ program, number, r }: { program: Program; number: number; 
   );
 }
 
+const SIDES = {
+  red: { name: "Red", text: "#fca5a5", background: "#2a1216", border: "#7f1d1d" },
+  blue: { name: "Blue", text: "#7dd3fc", background: "#0f1f33", border: "#1e4a7a" },
+};
+
+function MatchSide({ ev, m, color }: { ev: NEvent; m: NMatch; color: "red" | "blue" }) {
+  const c = SIDES[color];
+  const [own, other] = color === "red" ? [m.redScore, m.blueScore] : [m.blueScore, m.redScore];
+  const won = own !== null && other !== null && own > other;
+  const names = new Map(ev.teams.map((t) => [t.number, t.name]));
+  return (
+    <div style={{ display: "flex", flexDirection: "column", width: 524, background: c.background, border: `4px solid ${won ? "#fcd34d" : c.border}`, borderRadius: 24, padding: "20px 28px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: own === null ? 48 : 112 }}>
+        <div style={{ display: "flex", flexDirection: "column", fontSize: 32, color: c.text }}>
+          {c.name}
+          {won && <div style={{ display: "flex", fontSize: 28, color: "#fcd34d" }}>Winner</div>}
+        </div>
+        {own !== null && <div style={{ display: "flex", fontSize: 104, lineHeight: 1 }}>{own}</div>}
+      </div>
+      {m[color].map((team) => (
+        <div key={team} style={{ display: "flex", alignItems: "center", marginTop: m[color].length > 3 ? 2 : 12, fontSize: 36 }}>
+          <div style={{ display: "flex", width: 130 }}>{team}</div>
+          <div style={{ display: "flex", fontSize: 28, color: "#d4d4d4" }}>{clip(names.get(team) ?? "", 22)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MatchImage({ program, id, found }: { program: Program; id: string; found: { ev: NEvent; m: NMatch } | null }) {
+  const P = program.toUpperCase();
+  if (!found) {
+    return (
+      <Frame program={program} tag={P}>
+        <div style={{ display: "flex", fontSize: 80 }}>{P} match</div>
+        <div style={{ display: "flex", fontSize: 40, color: GRAY }}>{id}</div>
+      </Frame>
+    );
+  }
+  const { ev, m } = found;
+  return (
+    <Frame program={program} tag={`${P} ${ev.seasonLabel}`}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 48 }}>
+        <div style={{ display: "flex" }}>{matchTitle(m)}</div>
+        {/* A tied playoff match still has a winner, picked by tiebreakers that this data leaves out. */}
+        {m.level === "qual" && isScored(m) && m.redScore === m.blueScore && <div style={{ display: "flex", fontSize: 36, color: "#fcd34d" }}>Tie</div>}
+      </div>
+      <div style={{ display: "flex", fontSize: 30, color: GRAY, marginBottom: 22 }}>{clip(nameWithYear(ev), 66) || id}</div>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <MatchSide ev={ev} m={m} color="red" />
+        <MatchSide ev={ev} m={m} color="blue" />
+      </div>
+    </Frame>
+  );
+}
+
 function SiteImage() {
   return (
     <Frame tag="FRC + FTC">
@@ -242,6 +301,19 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/og/[...path]">) 
     complete = ev !== null;
     settled = ev !== null && isSettled(ev.end, Date.now()) && !ev.notes.length && ev.teams.length > 0 && ev.awards.length > 0;
     image = <EventImage program={program} id={id} ev={ev} />;
+  } else if (kind === "match") {
+    const event = rest.slice(0, -1).join("/");
+    const slug = rest.at(-1) ?? "";
+    const ok = program === "frc" ? /^\d{4}[a-z0-9]{1,20}$/.test(event) && /^[a-z]{1,2}\d+(m\d+)?$/.test(slug) : /^\d{4}\/[A-Z0-9]{1,30}$/.test(event) && /^\d{1,9}$/.test(slug);
+    if (!ok) return bad();
+    const ev = await inTime(program === "frc" ? loadFrcEvent(event) : loadFtcEvent(Number(rest[0]), rest[1]));
+    const m = ev?.matches.find((x) => x.slug === slug);
+    if (ev && (!m || !m.red.length || !m.blue.length)) return bad();
+    // A page can be a moment ahead of the scores saved here. Its picture is then drawn again soon.
+    const asked = sp.get("score");
+    complete = Boolean(m) && (!asked || asked === `${m?.redScore}-${m?.blueScore}`);
+    settled = complete && Boolean(asked) && Boolean(ev?.teams.length);
+    image = <MatchImage program={program} id={`${event} ${slug}`} found={ev && m ? { ev, m } : null} />;
   } else if (kind === "compare") {
     const numbers = parseTeams(sp.get("teams"));
     if (!numbers.length) return bad();

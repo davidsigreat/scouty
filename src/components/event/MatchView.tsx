@@ -1,12 +1,14 @@
 import Link from "@/components/Link";
 import { LiveUpdates } from "@/components/LiveUpdates";
 import { LocalTime } from "@/components/LocalTime";
+import { ShareImage } from "@/components/ShareImage";
 import { Suspense } from "react";
 import { MatchPrediction } from "@/components/prep/MatchPrediction";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { attempt, Card, Empty, Skeleton, TeamLink } from "@/components/ui";
 import { eventIdFromHref } from "@/lib/api/format";
 import type { Cell, MatchDetail } from "@/lib/event/match";
+import { isScored, matchImage } from "@/lib/event/match-card";
 import { starSeason } from "@/lib/event/stars";
 import type { NEvent } from "@/lib/event/types";
 import { versionOf } from "@/lib/event/version";
@@ -82,6 +84,7 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
   const idx = ev.matches.findIndex((x) => x.slug === slug);
   const prev = idx > 0 ? ev.matches[idx - 1] : null;
   const next = idx >= 0 && idx < ev.matches.length - 1 ? ev.matches[idx + 1] : null;
+  const listed = idx >= 0 ? ev.matches[idx] : null;
   const time = ev.matches[idx]?.time ?? m.time;
   const kind = ev.matches[idx]?.timeKind;
   const surrogates = ev.matches[idx]?.surrogates ?? [];
@@ -135,6 +138,14 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
         <p className="text-xs text-neutral-400">This match doesn&apos;t count toward a surrogate team&apos;s ranking.</p>
       )}
       {m.winner === "tie" && <p className="text-center text-sm text-neutral-400">Tie</p>}
+
+      {listed && (
+        <ShareImage
+          image={matchImage(ev, listed)}
+          file={`${eventIdFromHref(ev.basePath)}-${slug}.png`}
+          hint={`The link shows a picture of ${isScored(listed) ? "the score" : "this match"} when you post it in Discord or on Chief Delphi.`}
+        />
+      )}
 
       {m.prediction && (
         <Card title="Statbotics prediction">

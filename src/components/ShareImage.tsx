@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-/** Saves the recap image or copies the page's link, which shows the image when posted. */
-export function ShareRecap({ image, file }: { image: string; file: string }) {
+/** Saves a page's share image or copies the page's link, which shows the image when posted. */
+export function ShareImage({ image, file, hint }: { image: string; file: string; hint: string }) {
   const [note, setNote] = useState("");
   const copy = async () => {
     try {
@@ -23,7 +23,7 @@ export function ShareRecap({ image, file }: { image: string; file: string }) {
         Copy link
       </button>
       <span role="status" className="text-sm text-neutral-400">
-        {note || "The link shows this image when you post it in Discord or on Chief Delphi."}
+        {note || hint}
       </span>
     </div>
   );

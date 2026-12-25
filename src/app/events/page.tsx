@@ -16,7 +16,7 @@ async function Content({ searchParams }: PageProps<"/events">) {
   const now = await currentSeasons();
   const current = defaultEventSeason(f.program, now);
   const season = f.season || current;
-  const label = (s: number) => ftcSeasonLabel(s) + (f.program === "frc" ? ` (FRC ${s + 1})` : "");
+  const label = (s: number) => (f.program === "frc" ? `${s + 1} (${ftcSeasonLabel(s)})` : ftcSeasonLabel(s));
   // From the FTC season, which in the fall is FRC's next one: its events are announced by then.
   const seasons = Array.from({ length: 12 }, (_, i) => now.ftc - i).filter((s) => f.program !== "ftc" || s >= FTC_FIRST_SEASON);
   if (!seasons.includes(season)) seasons.push(season);

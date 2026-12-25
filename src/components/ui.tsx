@@ -38,10 +38,10 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
 }
 
 /** A season's wins, losses and ties. Full width on phones, where the stats sit two to a row. */
-export function RecordStat({ record, loading = false }: { record: WLT | null; loading?: boolean }) {
+export function RecordStat({ record, loading = false, note }: { record: WLT | null; loading?: boolean; /** Shown in place of the share of wins. */ note?: string }) {
   return (
     <div className="col-span-full sm:col-span-1">
-      <Stat label="Record (W-L-T)" value={record ? wltText(record) : loading ? "…" : "–"} sub={record ? winShare(record) : undefined} />
+      <Stat label="Record (W-L-T)" value={record ? wltText(record) : loading ? "…" : "–"} sub={note ?? (record ? winShare(record) : undefined)} />
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function RecordStat({ record, loading = false }: { record: WLT | null; lo
 export function Table({ children }: { children: ReactNode }) {
   return (
     <div className="-mx-4 overflow-x-auto sm:mx-0">
-      <table className="w-full min-w-max border-collapse text-sm">{children}</table>
+      <table className="w-full min-w-max border-separate border-spacing-0 text-sm">{children}</table>
     </div>
   );
 }
@@ -66,11 +66,11 @@ export function Th({ children, right, pin }: { children?: ReactNode; right?: boo
   );
 }
 
-/** `pin`: stay in view while the table scrolls sideways. Long names are cut short on phones, to leave room. */
+/** `pin`: stay in view while the table scrolls sideways. Names take up to two lines on phones, to leave room. */
 export function Td({ children, right, pin, className = "" }: { children?: ReactNode; right?: boolean; pin?: boolean; className?: string }) {
   return (
-    <td className={`border-b border-white/5 px-2 py-1.5 ${right ? "text-right tabular-nums" : ""} ${pin ? "pin-left max-w-40 truncate sm:max-w-none" : ""} ${className}`}>
-      {children}
+    <td className={`border-b border-white/5 px-2 py-1.5 ${right ? "text-right tabular-nums" : ""} ${pin ? "pin-left" : ""} ${className}`}>
+      {pin ? <div className="pin-name">{children}</div> : children}
     </td>
   );
 }

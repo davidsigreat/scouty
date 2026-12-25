@@ -49,7 +49,7 @@ async function Content({ searchParams }: PageProps<"/worlds">) {
         </div>
         <p className="max-w-3xl text-sm text-neutral-400">{about(program, season, Boolean(list?.checked))}</p>
         {program === "frc" && season >= RACE_FIRST && (
-          <Link href={raceHref(season)} className="inline-block text-sm text-sky-300 hover:underline">
+          <Link href={raceHref(season)} className="tap inline-block text-sm text-sky-300 hover:underline">
             Race to Worlds: points and the line →
           </Link>
         )}

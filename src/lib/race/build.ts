@@ -153,3 +153,25 @@ export function raceTeam(boards: RaceBoard[], n: number): { board: RaceBoard; te
   }
   return null;
 }
+
+/** What finding a team across the groups needs. */
+export type FoundTeam = Pick<RaceTeam, "n" | "name" | "rank" | "points" | "played" | "status" | "how"> & { group: string };
+export type RaceIndex = { groups: Record<string, string>; teams: FoundTeam[] };
+
+export const raceIndex = (boards: RaceBoard[]): RaceIndex => ({
+  groups: Object.fromEntries(boards.map((b) => [b.key, b.title])),
+  teams: boards.flatMap((b) => b.teams.map(({ n, name, rank, points, played, status, how }) => ({ n, name, rank, points, played, status, how, group: b.key }))),
+});
+
+/** Whether a team fits a search, by the start of its number or any part of its name. */
+export function isFound(t: { n: number; name: string }, find: string): boolean {
+  const q = find.trim().toLowerCase();
+  return !q || String(t.n).startsWith(q) || t.name.toLowerCase().includes(q);
+}
+
+/** Teams outside `group` that fit a search, the one with exactly that number first. */
+export function findElsewhere(index: RaceIndex, group: string, find: string): FoundTeam[] {
+  const exact = find.trim();
+  if (!exact) return [];
+  return index.teams.filter((t) => t.group !== group && isFound(t, find)).sort((a, b) => Number(String(b.n) === exact) - Number(String(a.n) === exact) || a.n - b.n);
+}

@@ -208,11 +208,12 @@ export function TeamTable({
       {breakdown && program === "ftc" && <p className="mb-3 text-xs text-neutral-400">Every column is OPR: an estimate of how much the team adds per match at that event.</p>}
       <WorldsStarKey program={program} season={season} teams={rows.map((r) => r.n)} className="mb-3" />
       <div className="-mx-4 overflow-x-auto sm:mx-0">
-        <table className="w-full min-w-max border-collapse text-sm">
+        <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <thead>
             {breakdown && (
               <tr className="text-xs text-neutral-300">
-                <th colSpan={2} />
+                <th />
+                <th className="pin-left" />
                 {catalog.breakdown.map((s) => (
                   <th key={s.label} colSpan={s.keys.length} className="border-l border-white/15 px-2 pt-1 text-center font-semibold">
                     {s.label}
@@ -251,10 +252,10 @@ export function TeamTable({
               <tr key={r.n} className="hover:bg-white/[0.03]">
                 <td className="border-b border-white/5 px-2 py-1.5 text-right tabular-nums text-neutral-400">{idx + 1}</td>
                 <td className="pin-left border-b border-white/5 px-2 py-1.5">
-                  <div className="flex max-w-40 items-center gap-2.5 sm:max-w-none">
+                  <div className="flex max-w-40 items-center gap-2.5 sm:max-w-56 lg:max-w-none">
                     <TeamAvatar program={program} number={r.n} size={28} />
                     <div className="min-w-0">
-                      <div className="truncate">
+                      <div className="line-clamp-2 break-words lg:line-clamp-none lg:whitespace-nowrap">
                         <WorldsStar program={program} season={season} team={r.n} />
                         <Link href={`/${program}/team/${r.n}?${program === "frc" ? "year" : "season"}=${season}`} className="text-sky-300 hover:underline">
                           {r.n}

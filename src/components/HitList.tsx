@@ -66,10 +66,10 @@ export function HitList({ list, endNote }: { list: HitListState; endNote?: strin
             {h.kind && <EventTypeBadge kind={h.kind} />}
             {h.team && <TeamAvatar program={h.program} number={h.team} size={28} />}
             <div className="min-w-0 flex-1">
-              <Link href={h.href} className="block truncate font-medium hover:text-sky-300 after:absolute after:inset-0">
+              <Link href={h.href} className="clip-name font-medium hover:text-sky-300 after:absolute after:inset-0">
                 {h.title}
               </Link>
-              {h.sub && <div className="truncate text-xs text-neutral-500">{h.sub}</div>}
+              {h.sub && <div className="clip-name text-xs text-neutral-500">{h.sub}</div>}
             </div>
           </li>
         ))}

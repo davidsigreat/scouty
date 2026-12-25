@@ -120,7 +120,7 @@ export function MatchView({ ev, m, slug }: { ev: NEvent; m: MatchDetail; slug: s
             </Link>
           )}
           {m.external.map((l) => (
-            <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
+            <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="tap text-neutral-400 hover:underline">
               {l.label} ↗
             </a>
           ))}

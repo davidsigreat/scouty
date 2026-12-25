@@ -20,7 +20,7 @@ export function EventHeader({ ev }: { ev: NEvent }) {
       <div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
           <ProgramBadge program={ev.program} />
-          <Link href={ev.seasonHref} className="hover:underline">
+          <Link href={ev.seasonHref} className="tap-text hover:underline">
             {ev.seasonLabel}
           </Link>
           <EventTypeBadge kind={ev.kind} full />
@@ -32,14 +32,14 @@ export function EventHeader({ ev }: { ev: NEvent }) {
           {dateRange(ev.start, ev.end)}
           {ev.location && ` · ${ev.location}`}
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm pointer-coarse:mt-1 pointer-coarse:gap-y-0">
           {ev.streams.map((s) => (
-            <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="text-sky-300 hover:underline">
+            <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="tap text-sky-300 hover:underline">
               Watch on {s.label} ↗
             </a>
           ))}
           {ev.external.map((l) => (
-            <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
+            <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="tap text-neutral-400 hover:underline">
               {l.label} ↗
             </a>
           ))}

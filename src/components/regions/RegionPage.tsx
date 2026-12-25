@@ -60,7 +60,7 @@ async function Events({ region, program }: { region: Region; program: Program })
         </span>
       }
       action={
-        <Link href={`/events?program=${program}&region=${region.slug}`} className="whitespace-nowrap text-xs text-sky-300 hover:underline">
+        <Link href={`/events?program=${program}&region=${region.slug}`} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
           All events →
         </Link>
       }
@@ -88,10 +88,10 @@ function EventGroup({ title, rows, live, program, empty }: { title: string; rows
           <li key={r.href} className="relative flex items-center gap-3 py-2 hover:bg-white/[0.03]">
             <EventTypeBadge kind={r.kind} />
             <div className="min-w-0 flex-1">
-              <Link href={r.href} className="block truncate font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
+              <Link href={r.href} className="clip-name font-medium text-neutral-100 hover:text-sky-300 after:absolute after:inset-0">
                 {r.name}
               </Link>
-              <div className="truncate text-xs text-neutral-500">
+              <div className="clip-name text-xs text-neutral-500">
                 {program ? (
                   <Suspense fallback="…">
                     <Winners row={r} program={program} />

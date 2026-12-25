@@ -72,7 +72,7 @@ function TeamTable({ program, starSeason, cols, rows, initial, q }: Props & { q:
       )}
       {starSeason && <WorldsStarKey program={program} season={starSeason} teams={rows.map((r) => r.team)} className="mb-3" />}
       <div className="-mx-4 overflow-x-auto sm:mx-0">
-        <table className="w-full min-w-max border-collapse text-sm">
+        <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
               {cols.map((c) => {
@@ -103,13 +103,15 @@ function TeamTable({ program, starSeason, cols, rows, initial, q }: Props & { q:
               <tr key={r.team} className={r.on ? "bg-emerald-400/10 hover:bg-emerald-400/15" : "hover:bg-white/[0.03]"}>
                 {cols.map((c) =>
                   c.kind === "team" ? (
-                    <td key={c.key} className="pin-left max-w-40 truncate border-b border-white/5 px-2 py-1.5 sm:max-w-none" style={r.on ? { background: "#152727" } : undefined}>
-                      <TeamAvatar program={program} number={r.team} className="mr-1.5" />
-                      {starSeason && <WorldsStar program={program} season={starSeason} team={r.team} />}
-                      <Link href={`/${program}/team/${teamNumberOf(r.team)}`} className="text-sky-300 hover:underline">
-                        {r.team}
-                      </Link>{" "}
-                      <span className="text-neutral-400">{r.name}</span>
+                    <td key={c.key} className="pin-left border-b border-white/5 px-2 py-1.5" style={r.on ? { background: "#152727" } : undefined}>
+                      <div className="pin-name">
+                        <TeamAvatar program={program} number={r.team} className="mr-1.5" />
+                        {starSeason && <WorldsStar program={program} season={starSeason} team={r.team} />}
+                        <Link href={`/${program}/team/${teamNumberOf(r.team)}`} className="text-sky-300 hover:underline">
+                          {r.team}
+                        </Link>{" "}
+                        <span className="text-neutral-400">{r.name}</span>
+                      </div>
                     </td>
                   ) : (
                     <td

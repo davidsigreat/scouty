@@ -20,13 +20,13 @@ function TeamResult({ title, hit, error }: { title: string; hit: Hit | null; err
       {error ? (
         <DataError error={error} />
       ) : hit ? (
-        <div className="flex items-center gap-3">
+        <div className="relative flex items-center gap-3">
           <TeamAvatar program={hit.program} number={hit.team!} size={28} />
           <div className="min-w-0 flex-1">
-            <Link href={hit.href} className="block truncate font-medium hover:text-sky-300">
+            <Link href={hit.href} className="clip-name font-medium hover:text-sky-300 after:absolute after:inset-0">
               {hit.title}
             </Link>
-            <div className="truncate text-xs text-neutral-500">{hit.sub}</div>
+            <div className="clip-name text-xs text-neutral-500">{hit.sub}</div>
           </div>
         </div>
       ) : (

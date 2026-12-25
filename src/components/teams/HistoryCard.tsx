@@ -22,7 +22,7 @@ export function HistoryCard({ program, team, season, seasonLabel }: { program: "
               setOpen(!open);
               setOpened(true);
             }}
-            className="flex w-full items-center gap-2 whitespace-nowrap py-4 text-left uppercase tracking-normal sm:tracking-wider hover:text-neutral-200"
+            className="flex w-full items-center gap-2 py-4 min-[360px]:whitespace-nowrap text-left uppercase tracking-normal sm:tracking-wider hover:text-neutral-200"
           >
             <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 transition-transform ${open ? "rotate-90" : ""}`}>
               <path d="M4 2l4 4-4 4" />

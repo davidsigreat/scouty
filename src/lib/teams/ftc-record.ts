@@ -33,18 +33,18 @@ type RawTeam = {
  * Those leave out playoffs and surrogate matches, so both are counted from their scores. (FRC's
  * records, from Statbotics, count surrogate matches too.)
  */
-function countRecord(t: RawTeam): WLT | null {
-  const official = new Set(t.events.filter((e) => isOfficialFtc(e.event)).map((e) => e.eventCode));
+function countRecord(t: RawTeam, counts: (e: RawTeam["events"][number]["event"]) => boolean): WLT | null {
+  const counted = new Set(t.events.filter((e) => counts(e.event)).map((e) => e.eventCode));
   const r: WLT = { wins: 0, losses: 0, ties: 0 };
   for (const e of t.events) {
-    if (!official.has(e.eventCode)) continue;
+    if (!counted.has(e.eventCode)) continue;
     r.wins += e.stats?.wins ?? 0;
     r.losses += e.stats?.losses ?? 0;
     r.ties += e.stats?.ties ?? 0;
   }
   for (const { eventCode, alliance, surrogate, match: m } of t.matches) {
     const { red, blue } = m.scores ?? {};
-    if (!official.has(eventCode) || (m.tournamentLevel === "Quals" && !surrogate) || !m.hasBeenPlayed || !red || !blue) continue;
+    if (!counted.has(eventCode) || (m.tournamentLevel === "Quals" && !surrogate) || !m.hasBeenPlayed || !red || !blue) continue;
     const diff = (red.totalPoints - blue.totalPoints) * (alliance === "Red" ? 1 : -1);
     if (diff > 0) r.wins++;
     else if (diff < 0) r.losses++;
@@ -93,6 +93,8 @@ export type FtcSeasonSummary = {
   name: string;
   /** Over the season's official in-person events, playoffs included. Null if it hasn't played. */
   record: WLT | null;
+  /** Over its scrimmages, which don't count toward `record`. Null if it hasn't played any. */
+  scrimmages: WLT | null;
   /** Best of each OPR at any event, like FTCScout's season stats. Null without any. */
   best: { npopr: number; auto: number; teleop: number } | null;
   /** Latest matches, newest first. */
@@ -126,7 +128,7 @@ export async function ftcSeasonSummary(team: number, season: number): Promise<Ft
   const raw = await batchedTeam(team, season);
   const now = new Date();
   cacheLife(raw ? ftcLife(raw.events.map((e) => ({ ...e.event, noResults: !e.stats })), season < ftcSeasonFor(now), now.getTime()) : LIVE_LIFE);
-  return raw && { name: raw.name, record: countRecord(raw), best: bestOpr(raw), recent: recentMatches(raw) };
+  return raw && { name: raw.name, record: countRecord(raw, isOfficialFtc), scrimmages: countRecord(raw, isScrimmage), best: bestOpr(raw), recent: recentMatches(raw) };
 }
 
 export async function ftcSeasonRecord(team: number, season: number): Promise<WLT | null> {

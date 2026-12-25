@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FrcEventInfo, WorldsGroup, WorldsSeason } from "../worlds/build.ts";
-import { buildRace, gapOf, raceTeam, type PointsRow, type RaceInput } from "./build.ts";
+import { buildRace, gapOf, raceTeam, type PointsRow, type RaceInput, findElsewhere, isFound } from "./build.ts";
 import { RULES } from "./rules.ts";
 
 const event = (key: string, type: number, start: string, more: Partial<FrcEventInfo> = {}): FrcEventInfo => ({ key, name: key, start, end: start, where: "", state: null, country: "USA", type, district: null, ...more });
@@ -76,4 +76,16 @@ test("the 2027 spots add up to what FIRST announced", () => {
   assert.equal(Object.values(districts).reduce((a, b) => a + b, 0), 349);
   assert.equal(regional + 349 + prequalified.length, 600);
   assert.equal(Object.values(RULES[2026].districts).reduce((a, b) => a + b, 0), 342);
+});
+
+test("a search finds teams in the other groups, the exact number first", () => {
+  const team = (n: number, name: string, group: string) => ({ n, name, group, rank: 1, points: 0, played: 0, status: "out" as const, how: "" });
+  const index = { groups: { pool: "Regional teams", fim: "Michigan" }, teams: [team(254, "The Cheesy Poofs", "pool"), team(3300, "Delta", "fim"), team(33, "Killer Bees", "fim")] };
+  const find = (q: string, group = "pool") => findElsewhere(index, group, q).map((t) => t.n);
+  assert.deepEqual(find("33"), [33, 3300]);
+  assert.deepEqual(find(" bees "), [33]);
+  assert.deepEqual(find("254"), []); // it's in the group on screen
+  assert.deepEqual(find("cheesy", "fim"), [254]);
+  assert.deepEqual(find(" "), []);
+  assert.ok(isFound({ n: 254, name: "" }, "25") && !isFound({ n: 254, name: "" }, "54"));
 });

@@ -106,13 +106,13 @@ async function TeamContent({ params, searchParams }: Props) {
           {team.school_name && (
             <p className="text-sm text-neutral-500">{team.school_name}</p>
           )}
-          <div className="mt-1 flex gap-3 text-sm">
+          <div className="mt-1 flex flex-wrap gap-x-3 text-sm pointer-coarse:mt-0">
             {team.website && (
               <a
                 href={team.website}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sky-300 hover:underline"
+                className="tap text-sky-300 hover:underline"
               >
                 Website ↗
               </a>
@@ -121,7 +121,7 @@ async function TeamContent({ params, searchParams }: Props) {
               href={`https://www.thebluealliance.com/team/${number}/${year}`}
               target="_blank"
               rel="noreferrer"
-              className="text-neutral-400 hover:underline"
+              className="tap text-neutral-400 hover:underline"
             >
               TBA ↗
             </a>
@@ -129,7 +129,7 @@ async function TeamContent({ params, searchParams }: Props) {
               href={`${STATBOTICS_SITE}/team/${number}`}
               target="_blank"
               rel="noreferrer"
-              className="text-neutral-400 hover:underline"
+              className="tap text-neutral-400 hover:underline"
             >
               Statbotics ↗
             </a>

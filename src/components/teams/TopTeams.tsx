@@ -19,7 +19,7 @@ export async function TopTeams({ region, program, top = 10 }: { region: Region |
       }
       action={
         (!region || region[program]) && (
-          <Link href={teamListHref(region, program)} className="whitespace-nowrap text-xs text-sky-300 hover:underline">
+          <Link href={teamListHref(region, program)} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
             {res.data?.total ? `All ${res.data.total.toLocaleString("en-US")} teams →` : "All teams →"}
           </Link>
         )
@@ -36,7 +36,7 @@ export async function TopTeams({ region, program, top = 10 }: { region: Region |
               <li key={t.n} title={precise(t.value)} className="relative flex items-center gap-2 py-1.5 hover:bg-white/[0.03] pointer-coarse:py-2.5">
                 <span className="w-5 shrink-0 text-right tabular-nums text-neutral-500">{i + 1}</span>
                 <TeamAvatar program={program} number={t.n} />
-                <span className="min-w-0 flex-1 truncate">
+                <span className="clip-name min-w-0 flex-1">
                   <TeamLink program={program} number={t.n} season={res.data?.season} className="text-sky-300 after:absolute after:inset-0" /> <span className="text-neutral-300">{t.name}</span>
                   {t.city && <span className="text-neutral-500"> · {t.city}</span>}
                 </span>

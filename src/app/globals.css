@@ -19,7 +19,8 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-/* A table column that stays in view while the rest scrolls sideways. */
+/* A table column that stays in view while the rest scrolls sideways. Its table needs `border-separate`:
+   shared borders belong to the table, so they'd show through this column as they scroll under it. */
 @utility pin-left {
   position: sticky;
   left: 0;
@@ -34,6 +35,25 @@ body {
     align-items: center;
     min-height: 2.5rem;
   }
+}
+
+/* A small text link: takes a finger's worth of space on touch screens without pushing its neighbors away. */
+@utility tap-text {
+  @media (pointer: coarse) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    margin-block: -0.75rem;
+  }
+}
+
+/* A name in a list: up to two lines on phones, cut to one elsewhere. */
+@utility clip-name {
+  @apply block truncate max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words;
+}
+/* The same inside a pinned table cell, whose width it keeps in check on phones and tablets. */
+@utility pin-name {
+  @apply line-clamp-2 break-words max-sm:w-36 sm:max-w-56 lg:line-clamp-none lg:max-w-none lg:whitespace-nowrap;
 }
 
 /* The parts of a match row (MatchTable.tsx). On phones the alliances stack, each with its score beside it. */

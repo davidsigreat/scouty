@@ -21,7 +21,7 @@ import { ftcTeam } from "@/lib/ftcscout";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { logoRequestHref, SMOOTH_LOGO_CLASS, submittedLogo } from "@/lib/submitted-logos";
 import { teamDescription } from "@/lib/teams/describe";
-import { ftcSeasonRecord } from "@/lib/teams/ftc-record";
+import { ftcSeasonSummary } from "@/lib/teams/ftc-record";
 import { teamSummary } from "@/lib/teams/summary";
 import { dateRange, fmt, place, precise, spaced } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
@@ -93,17 +93,17 @@ async function TeamContent({ params, searchParams }: Props) {
             {team.schoolName ? ` · ${team.schoolName}` : ""}
             {team.rookieYear ? ` · Rookie ${team.rookieYear}` : ""}
           </p>
-          <div className="mt-1 flex gap-3 text-sm">
+          <div className="mt-1 flex flex-wrap gap-x-3 text-sm pointer-coarse:mt-0">
             {team.website && (
-              <a href={team.website} target="_blank" rel="noreferrer" className="text-sky-300 hover:underline">
+              <a href={team.website} target="_blank" rel="noreferrer" className="tap text-sky-300 hover:underline">
                 Website ↗
               </a>
             )}
-            <a href={`https://ftcscout.org/teams/${team.number}`} target="_blank" rel="noreferrer" className="text-neutral-400 hover:underline">
+            <a href={`https://ftcscout.org/teams/${team.number}`} target="_blank" rel="noreferrer" className="tap text-neutral-400 hover:underline">
               FTCScout ↗
             </a>
             {sendLogo && (
-              <a href={sendLogo} className="text-neutral-400 hover:underline" title="Email us your team's logo to show it here">
+              <a href={sendLogo} className="tap text-neutral-400 hover:underline" title="Email us your team's logo to show it here">
                 Send your logo
               </a>
             )}
@@ -199,7 +199,10 @@ async function TeamContent({ params, searchParams }: Props) {
 }
 
 async function SeasonRecord({ team, season }: { team: number; season: number }) {
-  return <RecordStat record={(await attempt(ftcSeasonRecord(team, season))).data ?? null} />;
+  const { data } = await attempt(ftcSeasonSummary(team, season));
+  // Scrimmages don't count, but a team that has only played those would look like its record is missing.
+  if (data && !data.record && data.scrimmages) return <RecordStat record={data.scrimmages} note="Scrimmages only, unofficial" />;
+  return <RecordStat record={data?.record ?? null} />;
 }
 
 /** Only the current season has EPA. */

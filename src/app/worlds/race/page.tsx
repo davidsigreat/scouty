@@ -80,7 +80,7 @@ function Body({ board, season, seasons, find }: { board: RaceBoard; season: numb
   return (
     <>
       <p className="mb-3 max-w-3xl text-sm text-neutral-300">{note(board)}</p>
-      <RaceTable board={board} initialFind={find} />
+      <RaceTable board={board} season={season} initialFind={find} />
     </>
   );
 }

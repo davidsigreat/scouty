@@ -242,10 +242,10 @@ function EventList({ rows, today }: { rows: EventRow[]; today: string }) {
               <EventTypeBadge kind={r.kind} />
             </div>
             <div className="min-w-0 flex-1">
-              <Link href={r.href} className="block truncate font-medium hover:text-sky-300 after:absolute after:inset-0">
+              <Link href={r.href} className="clip-name font-medium hover:text-sky-300 after:absolute after:inset-0">
                 {r.name}
               </Link>
-              <div className="truncate text-xs text-neutral-500">
+              <div className="clip-name text-xs text-neutral-500">
                 {r.where}
                 {` · ${r.kind.label}${r.remote ? " (remote)" : ""}`}
                 <span className="ml-1.5 font-mono text-neutral-600">{r.code}</span>

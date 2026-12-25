@@ -24,7 +24,7 @@ export async function RegionWorlds({ region, program }: { region: Region; progra
         </span>
       }
       action={
-        <Link href={worldsHref(program, season, region.slug)} className="whitespace-nowrap text-xs text-sky-300 hover:underline">
+        <Link href={worldsHref(program, season, region.slug)} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
           Worlds list →
         </Link>
       }

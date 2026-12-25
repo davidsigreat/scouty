@@ -162,6 +162,16 @@ async function cached_tbaTeamEvents(num: number, year: number) {
   return (await tba<TbaEventSimple[]>(`/team/frc${num}/events/${year}/simple`)) ?? [];
 }
 
+/** Every event a team has been at or signed up for, in any year. Not cached here: only the head to head uses it, and the CDN keeps that. */
+async function get_tbaAllTeamEvents(num: number) {
+  return (await tba<TbaEventSimple[]>(`/team/frc${num}/events/simple`)) ?? [];
+}
+
+/** A team's matches in a year. Not cached here, like tbaAllTeamEvents. */
+async function get_tbaTeamMatches(num: number, year: number) {
+  return (await tba<TbaMatch[]>(`/team/frc${num}/matches/${year}/simple`)) ?? [];
+}
+
 async function cached_tbaTeamEventStatuses(num: number, year: number) {
   "use cache: remote";
   cacheTag(`frc-team:${num}`);
@@ -367,6 +377,8 @@ export const tbaTeam = withKey(cached_tbaTeam);
 export const tbaTeamYears = withKey(cached_tbaTeamYears);
 export const tbaTeamEvents = withKey(cached_tbaTeamEvents);
 export const tbaTeamEventStatuses = withKey(cached_tbaTeamEventStatuses);
+export const tbaAllTeamEvents = withKey(get_tbaAllTeamEvents);
+export const tbaTeamMatches = withKey(get_tbaTeamMatches);
 export const tbaEvent = withKey(get_tbaEvent);
 export const tbaEventTeams = withKey(get_tbaEventTeams);
 export const tbaEventMatches = withKey(get_tbaEventMatches);

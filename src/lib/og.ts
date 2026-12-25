@@ -19,7 +19,7 @@ export function compareMetadata(program: "frc" | "ftc", teams: string | string[]
   const q = seasonQuery(season);
   return {
     title,
-    description: `See how ${P} teams' ${program === "frc" ? "EPA" : "OPR"} changed through the season, side by side.`,
+    description: `See how ${P} teams' ${program === "frc" ? "EPA" : "OPR"} changed through the season, side by side, and every match two teams have played with or against each other.`,
     ...(list.length ? sharing(`/og/compare/${program}${q || "?"}${q ? "&" : ""}teams=${list.join(",")}`, title) : {}),
   };
 }

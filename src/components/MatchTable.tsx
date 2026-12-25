@@ -34,7 +34,7 @@ const TONE = {
 
 /**
  * Match results shared by FRC and FTC: each alliance is a colored block that lights up when it
- * won, scores sit in matching chips on the right. `highlight` underlines one team. Phones are too
+ * won, scores sit in matching chips on the right. `highlight` underlines one team, and `also` a second. Phones are too
  * narrow for that, so there the alliances stack, each with its score beside it.
  *
  * It runs in the browser so the page carries only the rows' data, not a second copy of the markup.
@@ -44,12 +44,14 @@ export function MatchTable({
   program,
   matches,
   highlight,
+  also,
   bonusLabels = [],
   empty = "No matches scheduled yet.",
 }: {
   program: Program;
   matches: MatchRow[];
   highlight?: number;
+  also?: number;
   /** Names of the season's bonus RPs, shown as dots on each score. */
   bonusLabels?: string[];
   empty?: string;
@@ -69,7 +71,7 @@ export function MatchTable({
         </tr>,
       );
     }
-    rows.push(<Row key={m.key} program={program} m={m} highlight={highlight} bonusLabels={bonusLabels} />);
+    rows.push(<Row key={m.key} program={program} m={m} highlight={highlight} also={also} bonusLabels={bonusLabels} />);
   }
 
   return (
@@ -82,7 +84,7 @@ export function MatchTable({
   );
 }
 
-function Row({ program, m, highlight, bonusLabels }: { program: Program; m: MatchRow; highlight?: number; bonusLabels: string[] }) {
+function Row({ program, m, highlight, also, bonusLabels }: { program: Program; m: MatchRow; highlight?: number; also?: number; bonusLabels: string[] }) {
   const played = m.redScore !== null && m.blueScore !== null;
   const redWon = played && m.redScore! > m.blueScore!;
   const blueWon = played && m.blueScore! > m.redScore!;
@@ -96,7 +98,7 @@ function Row({ program, m, highlight, bonusLabels }: { program: Program; m: Matc
           <span key={n}>
             <Link
               href={`/${program}/team/${teamNumberOf(n)}`}
-              className={`hover:underline ${n === highlight ? "font-bold underline underline-offset-2" : won ? "font-semibold" : ""}`}
+              className={`hover:underline ${n === highlight || n === also ? "font-bold underline underline-offset-2" : won ? "font-semibold" : ""}`}
             >
               {n}
             </Link>

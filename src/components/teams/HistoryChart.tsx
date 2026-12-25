@@ -20,6 +20,7 @@ export function HistoryChart({
   seasonLabel,
   teams: initial,
   syncUrl = false,
+  onTeams,
 }: {
   program: "frc" | "ftc";
   season: number;
@@ -27,6 +28,8 @@ export function HistoryChart({
   teams: number[];
   /** Keep the teams in the address (?teams=), for the Compare page. */
   syncUrl?: boolean;
+  /** Told the teams whenever one is added or removed. */
+  onTeams?: (teams: number[]) => void;
 }) {
   const stats = HISTORY_STATS[program];
   // Each team keeps its color slot, so removing one doesn't recolor the others.
@@ -55,9 +58,10 @@ export function HistoryChart({
   const change = (next: (number | null)[]) => {
     setSlots(next);
     setHover(null);
+    const list = next.filter((t) => t !== null);
+    onTeams?.(list);
     if (!syncUrl) return;
     const params = new URLSearchParams(window.location.search);
-    const list = next.filter((t) => t !== null);
     if (list.length) params.set("teams", list.join(","));
     else params.delete("teams");
     window.history.replaceState(null, "", `?${params}`);

@@ -28,7 +28,7 @@ import type { NAlliance, NAward, NChart, NEvent, NMatch, NRankCol, NRankRow, NTe
 
 const LEVEL_NAME: Record<string, string> = { ef: "Eighthfinal", qf: "Quarterfinal", sf: "Semifinal" };
 
-function toMatch(m: TbaEventMatches["matches"][number], order: number, year: number): NMatch {
+export function toMatch(m: TbaEventMatches["matches"][number], order: number, year: number): NMatch {
   const score = (s: number) => (s >= 0 ? s : null);
   const time = m.actual_time ?? m.predicted_time ?? m.time;
   const base: Pick<NMatch, "key" | "slug" | "time" | "timeKind" | "order" | "red" | "blue" | "surrogates" | "redScore" | "blueScore"> = {

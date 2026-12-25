@@ -8,7 +8,7 @@ import { regionTeams } from "@/lib/regions/load";
 import { currentSeasons, frcSeasonFor, ftcSeasonFor } from "@/lib/seasons";
 import { SITE_URL } from "@/lib/site";
 
-const PAGES = ["", "/events", "/teams", "/regions", "/worlds", "/worlds/race", "/about", "/developers", "/frc/match-prediction", "/ftc/match-prediction", "/frc/compare", "/ftc/compare", "/privacy"];
+const PAGES = ["", "/events", "/teams", "/regions", "/worlds", "/worlds/race", "/records", "/about", "/developers", "/frc/match-prediction", "/ftc/match-prediction", "/frc/compare", "/ftc/compare", "/privacy"];
 
 /**
  * Teams that are listed too: the strongest `top` in each program, from a region or from everywhere (null). Crawlers open

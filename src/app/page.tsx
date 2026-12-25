@@ -149,6 +149,7 @@ export default function Home() {
             ["/ftc/match-prediction", "FTC match prediction"],
             ["/frc/compare", "Compare FRC teams"],
             ["/ftc/compare", "Compare FTC teams"],
+            ["/records", "Match records"],
           ].map(([href, label]) => (
             <Link key={href} href={href} className="tap rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-neutral-200 hover:bg-white/10">
               {label}

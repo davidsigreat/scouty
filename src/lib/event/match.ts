@@ -51,7 +51,7 @@ const winnerOf = (red: number | null, blue: number | null): MatchDetail["winner"
 
 /* ---------- FRC (TBA + Statbotics prediction) ---------- */
 
-function frcTitle(m: { comp_level: string; set_number: number; match_number: number }, year: number): string {
+export function frcTitle(m: { comp_level: string; set_number: number; match_number: number }, year: number): string {
   if (m.comp_level === "qm") return `Qualification ${m.match_number}`;
   if (m.comp_level === "f") return `Final ${m.match_number}`;
   if (m.comp_level === "sf" && year >= 2023) return `Playoff match ${m.set_number}${m.match_number > 1 ? ` (replay ${m.match_number - 1})` : ""}`;
@@ -146,7 +146,7 @@ async function cachedFtcEventMatchesFull(season: number, code: string): Promise<
   return data.eventByCode?.matches ?? null;
 }
 
-function ftcTitle(m: FtcRawMatch): string {
+export function ftcTitle(m: Pick<FtcRawMatch, "tournamentLevel" | "series" | "matchNum">): string {
   switch (m.tournamentLevel) {
     case "Quals":
       return `Qualification ${m.matchNum}`;

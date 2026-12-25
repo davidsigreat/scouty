@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { matchesLife, seasonLife } from "./ftc-life";
 import { fetchJson } from "./http";
 import type { RecentMatch } from "./prep/predict";
+import type { Odds } from "./records/build";
 import { frcSeasonFor } from "./seasons";
 import type { WLT } from "./teams/record";
 
@@ -171,4 +172,20 @@ export async function sbMatchPrediction(matchKey: string): Promise<MatchPredicti
   } catch {
     return null;
   }
+}
+
+/**
+ * The season's matches that `favorite` was surest to win, surest first, 1,000 to a page (the most it gives). Throws if Statbotics
+ * doesn't respond. Not cached here: the answer is several MB, and the match records keep a few rows of it.
+ */
+export async function sbSurest(year: number, favorite: "red" | "blue", page: number): Promise<Odds[]> {
+  const raw =
+    (await fetchJson<Raw[]>("Statbotics", `${STATBOTICS_API}/matches?year=${year}&metric=epa_win_prob&ascending=${favorite === "blue"}&limit=1000&offset=${page * 1000}`, {}, 25_000)) ?? [];
+  return raw.flatMap((m): Odds[] => {
+    const teams = (color: string) => get(m, "alliances", color, "team_keys");
+    const [red, blue] = [teams("red"), teams("blue")];
+    const [redScore, blueScore, redChance] = [num(get(m, "result", "red_score")), num(get(m, "result", "blue_score")), num(get(m, "pred", "red_win_prob"))];
+    if (typeof m.key !== "string" || !Array.isArray(red) || !Array.isArray(blue) || redScore === null || blueScore === null || redChance === null) return [];
+    return [{ key: m.key, red, blue, redScore, blueScore, redChance }];
+  });
 }

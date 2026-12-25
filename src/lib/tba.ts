@@ -371,6 +371,13 @@ async function cached_tbaSearchIndex() {
   );
 }
 
+type TbaInsight = { name: string; data: { rankings?: { value: number; contexts?: { match_key?: string; alliance?: string[] }[] }[] } };
+
+/** TBA's own statistics for a season, such as its highest scores. Not cached here: the match records cache what they take from it. */
+async function get_tbaInsights(year: number) {
+  return (await tba<TbaInsight[]>(`/insights/${year}`)) ?? [];
+}
+
 /* ---------- public API ---------- */
 
 export const tbaTeam = withKey(cached_tbaTeam);
@@ -397,6 +404,7 @@ export const tbaRegionalRankings = withKey(get_tbaRegionalRankings);
 export const tbaDistrictRankings = withKey(get_tbaDistrictRankings);
 export const tbaEventTeamKeys = withKey(get_tbaEventTeamKeys);
 export const tbaSeasonTeams = withKey(cached_tbaSeasonTeams);
+export const tbaInsights = withKey(get_tbaInsights);
 export const tbaSearchIndex = withKey(cached_tbaSearchIndex);
 
 /* ---------- helpers ---------- */

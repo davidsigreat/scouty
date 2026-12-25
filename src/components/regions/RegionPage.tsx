@@ -66,7 +66,7 @@ async function Events({ region, program }: { region: Region; program: Program })
       }
       action={
         <Link href={`/events?program=${program}&region=${region.slug}`} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
-          All events →
+          All events →<span className="sr-only"> for {program.toUpperCase()}</span>
         </Link>
       }
     >

@@ -101,7 +101,7 @@ function ProgramColumn({
       }
       action={
         <Link href={`/events?program=${program}`} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
-          All events →
+          All events →<span className="sr-only"> for {program.toUpperCase()}</span>
         </Link>
       }
     >

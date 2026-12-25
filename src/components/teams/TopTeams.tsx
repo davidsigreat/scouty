@@ -21,6 +21,7 @@ export async function TopTeams({ region, program, top = 10 }: { region: Region |
         (!region || region[program]) && (
           <Link href={teamListHref(region, program)} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
             {res.data?.total ? `All ${res.data.total.toLocaleString("en-US")} teams →` : "All teams →"}
+            <span className="sr-only"> for {program.toUpperCase()}</span>
           </Link>
         )
       }

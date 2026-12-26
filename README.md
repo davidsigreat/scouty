@@ -26,7 +26,7 @@ Predictions are estimates based on EPA: Statbotics' for FRC, and AllianceScope's
 
 ## Feedback
 
-If a number looks wrong, or you have an idea, please [open an issue](https://github.com/davidsigreat/scouty/issues) and include a link to the page. Scores come from the sources below, so a result that is also wrong there has to be corrected at the source. To ask for something to be removed, use the contact on the [privacy page](https://alliancescope.app/privacy).
+If a number looks wrong, or you have an idea, please [open an issue](https://github.com/davidsigreat/alliancescope/issues) and include a link to the page. Scores come from the sources below, so a result that is also wrong there has to be corrected at the source. To ask for something to be removed, use the contact on the [privacy page](https://alliancescope.app/privacy).
 
 ## Where the data comes from
 
@@ -54,8 +54,8 @@ The [developer page](https://alliancescope.app/developers) lists every address.
 AllianceScope is built with Next.js, React, TypeScript and Tailwind CSS. You need Node.js 22.18 or later.
 
 ```bash
-git clone https://github.com/davidsigreat/scouty.git
-cd scouty
+git clone https://github.com/davidsigreat/alliancescope.git
+cd alliancescope
 npm install
 cp .env.example .env.local   # then paste your own TBA read key into it
 npm run dev                  # http://localhost:3000

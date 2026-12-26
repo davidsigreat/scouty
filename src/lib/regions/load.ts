@@ -21,7 +21,14 @@ export async function regionTeams(r: Region | null, program: "frc" | "ftc", top:
   if (program === "frc") {
     const { season, page } = await frcTeamsPage(query(filter), 0);
     if (page.error) throw new Error(page.error);
-    return { season: String(season), stat: "EPA", total: page.total, rows: page.rows.slice(0, top).map((t) => ({ n: t.n, name: t.name, city: "", value: t.v.epa, record: t.record })) };
+    const teams = [...page.rows];
+    for (let next = page.next; next !== null && teams.length < top; ) {
+      const { page: more } = await frcTeamsPage(query(filter), next);
+      if (more.error) throw new Error(more.error);
+      teams.push(...more.rows);
+      next = more.next;
+    }
+    return { season: String(season), stat: "EPA", total: page.total, rows: teams.slice(0, top).map((t) => ({ n: t.n, name: t.name, city: "", value: t.v.epa, record: t.record })) };
   }
   // FTCScout lists by where the event was, so visiting teams are dropped here.
   const local = (t: ListRow) => !r?.state || t.place.endsWith(`, ${r.state}, ${r.countries[0]}`) || t.place === `${r.state}, ${r.countries[0]}`;

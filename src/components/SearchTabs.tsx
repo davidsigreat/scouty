@@ -37,8 +37,12 @@ export function SearchTabs({
     params.set("show", next);
     window.history.replaceState(null, "", `?${params}`);
   };
-  // "+" while there may be more to load.
-  const count = (a: HitListState, b: HitListState) => `${a.hits.length + b.hits.length}${a.next !== null || b.next !== null ? "+" : ""}`;
+  // "+" while there may be more to load, and no number until something is found.
+  const count = (a: HitListState, b: HitListState) => {
+    const found = a.hits.length + b.hits.length;
+    const more = a.next !== null || b.next !== null;
+    return found || !more ? `${found}${more ? "+" : ""}` : "…";
+  };
   const counts = { teams: count(frcTeams, ftcTeams), events: count(frcEvents, ftcEvents) };
 
   const column = (title: string, id: SearchList, list: HitListState, endNote?: string) => (

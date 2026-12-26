@@ -11,6 +11,7 @@ import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, Skeleton, typ
 import { ftcEvents } from "@/lib/ftc-first";
 import { tbaEvents } from "@/lib/tba";
 import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
+import { frcEventSeason } from "@/lib/events/filters";
 import { frcEventKind, ftcEventKind, type EventKind } from "@/lib/events/kind";
 import { dateRange, place } from "@/lib/format";
 
@@ -39,7 +40,8 @@ async function homeData() {
       kind: ftcEventKind(e.type, e.name),
     }));
 
-  const frcRes = await attempt(tbaEvents(frc));
+  // Next year's FRC events are announced in the fall, while the season is still this year's.
+  const frcRes = await attempt(Promise.all([tbaEvents(frc), tbaEvents(frc + 1)]).then((years) => years.flat()));
   const frcRows: Row[] = (frcRes.data ?? []).map((e) => ({
     href: `/frc/event/${e.key}`,
     name: e.name,
@@ -49,13 +51,17 @@ async function homeData() {
     kind: frcEventKind(e.event_type),
   }));
 
+  const frcSplit = split(frcRows);
+  const first = frcSplit.live[0] ?? frcSplit.upcoming[0];
+
   // The lists it reads are cached, and what's live only changes with the date. After an error, retry soon.
   if (ftcRes.error || frcRes.error) cacheLife("minutes");
   else cacheLife("hours");
   return {
-    seasons: { frc, ftc },
+    // The FRC year of the events shown.
+    seasons: { frc: first ? Number(first.start.slice(0, 4)) : frc, ftc },
     ftc: { ...split(ftcRows), error: ftcRes.error },
-    frc: { ...split(frcRows), error: frcRes.error },
+    frc: { ...frcSplit, error: frcRes.error },
   };
 }
 
@@ -86,10 +92,13 @@ function EventList({ rows, live }: { rows: Row[]; live?: boolean }) {
 function ProgramColumn({
   program,
   title,
+  season,
   data,
 }: {
   program: "frc" | "ftc";
   title: string;
+  /** The season its full list opens on, as the events page counts them. */
+  season: number;
   data: { live: Row[]; upcoming: Row[]; error: DataErr | null };
 }) {
   return (
@@ -100,7 +109,7 @@ function ProgramColumn({
         </span>
       }
       action={
-        <Link href={`/events?program=${program}`} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
+        <Link href={`/events?program=${program}&season=${season}`} className="tap-text whitespace-nowrap text-xs text-sky-300 hover:underline">
           All events →<span className="sr-only"> for {program.toUpperCase()}</span>
         </Link>
       }
@@ -127,8 +136,8 @@ async function Events() {
   const d = await homeData();
   return (
     <div className="grid gap-4 *:min-w-0 md:grid-cols-2">
-      <ProgramColumn program="frc" title={`FRC ${d.seasons.frc}`} data={d.frc} />
-      <ProgramColumn program="ftc" title={`FTC ${ftcSeasonLabel(d.seasons.ftc)}`} data={d.ftc} />
+      <ProgramColumn program="frc" title={`FRC ${d.seasons.frc}`} season={frcEventSeason(d.seasons.frc)} data={d.frc} />
+      <ProgramColumn program="ftc" title={`FTC ${ftcSeasonLabel(d.seasons.ftc)}`} season={d.seasons.ftc} data={d.ftc} />
     </div>
   );
 }

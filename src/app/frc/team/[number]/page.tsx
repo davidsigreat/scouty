@@ -99,7 +99,7 @@ async function TeamContent({ params, searchParams }: Props) {
     <div className="space-y-5">
       <Facts of={(site) => teamFacts(site, { program: "frc", number, name: team.nickname, location: place(team.city, team.state_prov, team.country), website: team.website })} />
       <header className="flex items-start gap-4">
-        <TeamAvatar key={year} program="frc" number={number} year={year} size={56} alt={`FRC ${number} ${team.nickname} logo`} />
+        <TeamAvatar key={year} program="frc" number={number} year={year < current ? year : undefined} size={56} alt={`FRC ${number} ${team.nickname} logo`} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm text-neutral-400">
             <ProgramBadge program="frc" /> Team {team.team_number}
@@ -181,7 +181,7 @@ async function TeamContent({ params, searchParams }: Props) {
           </Card>
         }
       >
-        <EpaCard number={number} year={year} />
+        <EpaCard number={number} year={year} upcoming={year >= current} before={years.find((y) => y < year)} />
       </Suspense>
 
       <Suspense fallback={null}>
@@ -276,12 +276,24 @@ async function FrcTeamEvent({
 }
 
 /** Loaded separately so a slow or down Statbotics never delays the rest of the page. */
-async function EpaCard({ number, year }: { number: number; year: number }) {
+async function EpaCard({ number, year, upcoming, before }: { number: number; year: number; /** The season is still on or ahead. */ upcoming: boolean; /** The team's season before this one. */ before?: number }) {
   const [epa, cutoffs] = await Promise.all([sbTeamYear(number, year), frcCutoffs(year).catch(() => null)]);
+  // Before a team plays, its EPA is only a starting guess.
+  const unplayed = epa?.record && epa.record.wins + epa.record.losses + epa.record.ties === 0;
   const tint = (key: string, v: number | null) => <Tinted tier={tierOf(v, cutoffs?.[key])} v={v}>{fmt(v)}</Tinted>;
   return (
     <Card title={`${year} — Record and EPA (Statbotics)`} action={<Link href="/about#epa" className="text-xs text-sky-300 hover:underline">What is EPA?</Link>}>
-      {epa && epa.total !== null ? (
+      {unplayed ? (
+        <p className="text-sm text-neutral-400">
+          No official matches in {year}
+          {upcoming && " yet"}.{" "}
+          {upcoming && before && (
+            <Link href={`/frc/team/${number}?year=${before}`} className="text-sky-300 hover:underline">
+              See {before}
+            </Link>
+          )}
+        </p>
+      ) : epa && epa.total !== null ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           <RecordStat record={epa.record} />
           <Stat

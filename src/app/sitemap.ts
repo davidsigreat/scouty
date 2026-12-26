@@ -15,7 +15,7 @@ const PAGES = ["", "/events", "/teams", "/regions", "/worlds", "/worlds/race", "
  * every page listed here and each costs hosting usage, so add teams a few at a time.
  */
 const TEAMS_FROM = [
-  { region: null, top: 50 },
+  { region: null, top: 100 },
   { region: "hawaii", top: 200 },
 ];
 
@@ -43,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Leave out what didn't load, and try again soon.
   if (lists.some((l) => l.error)) cacheLife("minutes");
 
-  // A Hawaii team can also be in the top 50.
+  // A Hawaii team can also be in the top 100.
   const paths = new Set([...PAGES, ...REGIONS.map((r) => `/region/${r.slug}`), ...lists.flatMap((l) => l.data ?? [])]);
   return [...paths].map((path) => ({ url: `${SITE_URL ?? "http://localhost:3000"}${path}` }));
 }

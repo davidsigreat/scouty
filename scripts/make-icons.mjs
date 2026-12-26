@@ -1,4 +1,4 @@
-// Rebuilds src/app/favicon.ico and src/app/apple-icon.png. Run: node scripts/make-icons.mjs
+// Rebuilds src/app/favicon.ico, src/app/apple-icon.png and public/icon-*.png. Run: node scripts/make-icons.mjs
 import { writeFileSync } from "node:fs";
 import sharp from "sharp"; // installed with Next.js
 
@@ -40,3 +40,5 @@ images.forEach(([size, data], i) => {
 writeFileSync("src/app/favicon.ico", Buffer.concat([header, ...images.map(([, data]) => data)]));
 // Phones round the corners themselves, so this one is a full square.
 writeFileSync("src/app/apple-icon.png", await png(tile(0), 180));
+// For the app manifest, when someone installs the site on their phone or computer.
+for (const size of [192, 512]) writeFileSync(`public/icon-${size}.png`, await png(tile(0), size));

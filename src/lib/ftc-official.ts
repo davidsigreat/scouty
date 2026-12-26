@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { eventLife } from "./ftc-life";
-import { requestText, UpstreamError } from "./http";
+import { firstClient } from "./first-api";
 import { POINTS_FIRST, type Advancement, type RawPoints } from "./event/advancement";
 import type { FtcAdvSlot } from "./worlds/build";
 
@@ -20,37 +20,12 @@ export class MissingFtcKeyError extends Error {
 
 export const hasFtcKey = () => Boolean(process.env.FTC_API_USERNAME && process.env.FTC_API_KEY);
 
-/** Answers that FIRST can say haven't changed since, which spares downloading them again. Oldest first. */
-const known = new Map<string, { at: string; text: string }>();
-const KNOWN_MAX = 60;
+const ask = firstClient("FIRST", BASE, () => `${process.env.FTC_API_USERNAME}:${process.env.FTC_API_KEY}`);
 
 /** Asks FIRST for JSON. Null if there's no such team or event. */
 export async function official<T>(path: string): Promise<T | null> {
   if (!hasFtcKey()) throw new MissingFtcKeyError();
-  const token = Buffer.from(`${process.env.FTC_API_USERNAME}:${process.env.FTC_API_KEY}`).toString("base64");
-  const old = known.get(path);
-  const headers = { Accept: "application/json", Authorization: `Basic ${token}`, ...(old && { "If-Modified-Since": old.at }) };
-  const { res, text: body } = await requestText("FIRST", `${BASE}${path}`, { headers }, 10_000);
-  if (old && res.status === 304) return JSON.parse(old.text) as T;
-  const text = body.trim();
-  if (res.status === 404) return null;
-  // Also how it answers for a team that isn't in the season.
-  if (res.status === 400 && /not found/i.test(text)) return null;
-  if (!res.ok) throw new UpstreamError("FIRST", res.status, `HTTP ${res.status}`);
-  if (!text) return null;
-  let data: T;
-  try {
-    data = JSON.parse(text) as T;
-  } catch {
-    throw new UpstreamError("FIRST", res.status, "response was not JSON"); // sometimes a web page
-  }
-  known.delete(path);
-  const at = res.headers.get("last-modified");
-  if (at) {
-    known.set(path, { at, text });
-    if (known.size > KNOWN_MAX) known.delete(known.keys().next().value!);
-  }
-  return data;
+  return ask<T>(path);
 }
 
 /** The earliest season FIRST lists who advanced to Worlds for. */

@@ -5,7 +5,8 @@ import { ftcTeam } from "@/lib/ftc-first";
 import { place } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 import { sbTeamYear } from "@/lib/statbotics";
-import { tbaTeam, tbaTeamEvents } from "@/lib/tba";
+import { frcTeam } from "@/lib/frc-first";
+import { tbaTeamEvents } from "@/lib/tba";
 import { ftcTeamBest, ftcTeamRecord } from "./ftc-record";
 import { lastMatch, pickEvents, type TeamEvent } from "./schedule";
 import { loadAnyEvent, nextMatch } from "./next-match";
@@ -15,7 +16,7 @@ type Program = "frc" | "ftc";
 
 async function oneSeason(program: Program, number: number, season: number): Promise<TeamSummary | null> {
   if (program === "frc") {
-    const [team, epa] = await Promise.all([tbaTeam(number), sbTeamYear(number, season)]);
+    const [team, epa] = await Promise.all([frcTeam(number), sbTeamYear(number, season)]);
     if (!team) return null;
     const played = epa?.record && epa.record.wins + epa.record.losses + epa.record.ties > 0;
     return {

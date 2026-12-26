@@ -1,7 +1,6 @@
 import "server-only";
-import { frcParts, type ScoreParts } from "@/lib/event/score-parts";
 import { cacheLife, cacheTag } from "next/cache";
-import { ftcLife, matchesLife, MEMORY_LIFE, seasonLife } from "./ftc-life";
+import { ftcLife, MEMORY_LIFE, seasonLife } from "./ftc-life";
 import { fetchJson } from "./http";
 import { frcSeasonFor } from "./seasons";
 import type { PointsRow } from "./race/build";
@@ -72,6 +71,8 @@ export type TbaEvent = TbaEventSimple & {
   short_name: string | null;
   event_type_string: string;
   week: number | null;
+  /** FIRST's code for the event, which can differ from TBA's. */
+  first_event_code?: string | null;
   location_name: string | null;
   website: string | null;
   timezone: string | null;
@@ -141,10 +142,8 @@ const isPast = (year: number) => year < frcSeasonFor(new Date());
 
 /* ---------- queries: cached ---------- */
 
-async function cached_tbaTeam(num: number) {
-  "use cache: remote";
-  cacheLife("days");
-  cacheTag(`frc-team:${num}`);
+/** Not cached here: frcTeam caches what it builds from this. */
+async function get_tbaTeam(num: number) {
   return tba<TbaTeam>(`/team/frc${num}`);
 }
 
@@ -228,9 +227,13 @@ function dropVideos<T extends { videos?: unknown }>(m: T): Omit<T, "videos"> {
 
 export type TbaEventMatches = { matches: (TbaMatch & { bonus: { red: boolean[]; blue: boolean[] } | null })[]; bonusLabels: string[] };
 
-async function get_tbaEventMatches(key: string): Promise<TbaEventMatches> {
-  // The full match list includes score breakdowns; keep only the bonus RP flags from them.
-  const raw = (await tba<TbaMatchFull[]>(`/event/${key}/matches`)) ?? [];
+/** An event's matches with score breakdowns and videos. */
+async function get_tbaEventMatchesFull(key: string): Promise<TbaMatchFull[]> {
+  return (await tba<TbaMatchFull[]>(`/event/${key}/matches`)) ?? [];
+}
+
+/** Of the score breakdowns, keeps only the bonus RP flags. */
+export function withBonus(key: string, raw: TbaMatchFull[]): TbaEventMatches {
   const year = Number(key.slice(0, 4));
   const fields = bonusFields(year, raw.find((m) => m.score_breakdown)?.score_breakdown?.red);
   const flags = (b: Record<string, unknown> | undefined) => fields.map(([f]) => b?.[f] === true);
@@ -241,43 +244,6 @@ async function get_tbaEventMatches(key: string): Promise<TbaEventMatches> {
       bonus: fields.length && score_breakdown ? { red: flags(score_breakdown.red), blue: flags(score_breakdown.blue) } : null,
     })),
   };
-}
-
-/** What the event's match list leaves out: score splits and videos, by match ("qm12"). */
-export type TbaMatchExtras = Record<string, { red: ScoreParts | null; blue: ScoreParts | null; videos: { youtubeId: string | null; url: string }[] }>;
-
-/** An event's matches with full score breakdowns and videos, as one entry that all its match pages share. */
-async function cached_tbaEventMatchesFull(key: string): Promise<TbaMatchFull[]> {
-  "use cache: remote";
-  cacheTag(`frc-event:${key}`);
-  const raw = (await tba<TbaMatchFull[]>(`/event/${key}/matches`)) ?? [];
-  cacheLife(matchesLife(raw.map((m) => m.actual_time ?? m.time), raw.some((m) => m.alliances.red.score >= 0), isPast(Number(key.slice(0, 4))), Date.now()));
-  return raw;
-}
-
-async function get_tbaEventMatchExtras(key: string): Promise<TbaMatchExtras> {
-  const year = Number(key.slice(0, 4));
-  const raw = await cached_tbaEventMatchesFull(key);
-  return Object.fromEntries(
-    raw.map((m) => [
-      m.key.slice(m.key.indexOf("_") + 1),
-      {
-        red: frcParts(year, m.score_breakdown?.red, m.alliances.red.score),
-        blue: frcParts(year, m.score_breakdown?.blue, m.alliances.blue.score),
-        videos: (m.videos ?? []).flatMap((v): TbaMatchExtras[string]["videos"] =>
-          v.type === "youtube"
-            ? [{ youtubeId: v.key.split("?")[0], url: `https://www.youtube.com/watch?v=${v.key.replace("?", "&")}` }]
-            : v.type === "tba"
-              ? [{ youtubeId: null, url: `https://www.thebluealliance.com/match/${m.key}` }]
-              : [],
-        ),
-      },
-    ]),
-  );
-}
-
-async function get_tbaMatch(key: string): Promise<TbaMatchFull | null> {
-  return (await cached_tbaEventMatchesFull(key.split("_")[0])).find((m) => m.key === key) ?? null;
 }
 
 /** The team's FIRST avatar for a season as a data URL (40×40 PNG), falling back to the year before. Not cached here: only /api/avatar uses it, and the CDN keeps its responses. */
@@ -394,7 +360,7 @@ async function memory_tbaSearchIndex() {
   return cached_tbaSearchIndex();
 }
 
-export const tbaTeam = withKey(cached_tbaTeam);
+export const tbaTeamUncached = withKey(get_tbaTeam);
 export const tbaTeamYears = withKey(cached_tbaTeamYears);
 export const tbaTeamEvents = withKey(cached_tbaTeamEvents);
 export const tbaTeamEventStatuses = withKey(cached_tbaTeamEventStatuses);
@@ -402,9 +368,7 @@ export const tbaAllTeamEvents = withKey(get_tbaAllTeamEvents);
 export const tbaTeamMatches = withKey(get_tbaTeamMatches);
 export const tbaEvent = withKey(get_tbaEvent);
 export const tbaEventTeams = withKey(get_tbaEventTeams);
-export const tbaEventMatches = withKey(get_tbaEventMatches);
-export const tbaEventMatchExtras = withKey(get_tbaEventMatchExtras);
-export const tbaMatch = withKey(get_tbaMatch);
+export const tbaEventMatchesFull = withKey(get_tbaEventMatchesFull);
 export const tbaTeamAvatar = withKey(get_tbaTeamAvatar);
 export const tbaEventRankings = withKey(get_tbaEventRankings);
 export const tbaEventOprs = withKey(get_tbaEventOprs);

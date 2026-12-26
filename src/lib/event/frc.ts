@@ -1,19 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
-import {
-  hasTbaKey,
-  MissingTbaKeyError,
-  sortMatches,
-  tbaEvent,
-  tbaEventAlliances,
-  tbaEventAwards,
-  tbaEventMatches,
-  tbaEventOprs,
-  tbaEventRankings,
-  tbaEventTeams,
-  type TbaEventMatches,
-} from "@/lib/tba";
+import { frcEventDetail, frcEventHead, type FrcEventHead } from "@/lib/frc-first";
+import { sortMatches, type TbaEventMatches } from "@/lib/tba";
 import { SB_FIRST_YEAR, sbEventEpas } from "@/lib/statbotics";
 import { STATBOTICS_SITE } from "@/lib/statbotics-site";
 import { isLive, place } from "@/lib/format";
@@ -97,15 +86,16 @@ function withExtraRobots(teams: NTeam[], seen: TeamId[]): NTeam[] {
   return [...teams, ...extra].sort((a, b) => compareTeams(a.number, b.number));
 }
 
-async function cachedFrcEvent(key: string): Promise<NEvent | null> {
-  "use cache: remote";
-  cacheTag(`frc-event:${key}`);
+/** A new score or award changes the head, so in between this only picks up new OPR, EPA and expected times. */
+const REFRESH = 15 * 60;
 
-  const ev = await tbaEvent(key);
-  if (!ev) {
-    cacheLife("hours");
-    return null;
-  }
+/** Saved by the event's `head`, so it's only worked out again when something changed. */
+async function cachedFrcEvent(head: FrcEventHead): Promise<NEvent> {
+  "use cache: remote";
+  const ev = head.event;
+  const key = ev.key;
+  cacheTag(`frc-event:${key}`);
+  const parts = frcEventDetail(head);
 
   // Secondary sources may fail independently; the event page still renders what it has.
   let complete = true;
@@ -115,18 +105,19 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
       return fallback;
     });
   const [teams, matchData, rankings, oprs, alliances, awards, epas, { today }] = await Promise.all([
-    soft(tbaEventTeams(key), []),
-    soft(tbaEventMatches(key), { matches: [], bonusLabels: [] }),
-    soft(tbaEventRankings(key), null),
-    soft(tbaEventOprs(key), null),
-    soft(tbaEventAlliances(key), []),
-    soft(tbaEventAwards(key), []),
+    soft(parts.teams(), []),
+    soft(parts.matches(), { matches: [], bonusLabels: [] }),
+    soft(parts.rankings(), null),
+    soft(parts.oprs(), null),
+    soft(parts.alliances(), []),
+    soft(parts.awards(), []),
     soft(sbEventEpas(key), {}),
     currentSeasons(),
   ]);
   // With a part missing, try again in a minute rather than keep it that way for weeks.
   const scored = matchData.matches.some((m) => m.alliances.red.score >= 0);
-  cacheLife(complete ? eventLife({ start: ev.start_date, end: ev.end_date }, scored, Date.now()) : LIVE_LIFE);
+  const life = eventLife({ start: ev.start_date, end: ev.end_date }, scored, Date.now());
+  cacheLife(complete ? { ...life, revalidate: Math.max(life.revalidate, REFRESH) } : LIVE_LIFE);
 
   const notes: string[] = [];
   const hasEpa = Object.keys(epas).length > 0;
@@ -261,7 +252,8 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
   return { ...result, preview: hasPreview(result, ev.year >= Number(today.slice(0, 4))) };
 }
 
-/** Remembered while a page is being made. The key check happens outside the saved copy so the "add a TBA key" notice survives production builds. */
-export const loadFrcEvent = cache(
-  (key: string): Promise<NEvent | null> => (hasTbaKey() ? cachedFrcEvent(key) : Promise.reject(new MissingTbaKeyError())),
-);
+/** Remembered while a page is being made, since its title, header and content all need the event. */
+export const loadFrcEvent = cache(async (key: string): Promise<NEvent | null> => {
+  const head = await frcEventHead(key);
+  return head && cachedFrcEvent(head);
+});

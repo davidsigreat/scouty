@@ -5,7 +5,8 @@ import { loadFtcEvent } from "@/lib/event/ftc";
 import type { FtcEventSummary } from "@/lib/ftc-convert";
 import { ftcTeam, ftcTeamEventList } from "@/lib/ftc-first";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
-import { sortMatches, tbaAllTeamEvents, tbaTeam, tbaTeamMatches } from "@/lib/tba";
+import { frcTeam } from "@/lib/frc-first";
+import { sortMatches, tbaAllTeamEvents, tbaTeamMatches } from "@/lib/tba";
 import type { SharedEvent, SharedHistory } from "./shared-types";
 
 type Loaded = SharedHistory & { /** One of the teams is at an event around now, so scores may be changing. */ busy: boolean };
@@ -22,7 +23,7 @@ const AT_ONCE = 6;
 
 /** Null if one of the teams doesn't exist. */
 export async function frcShared(a: number, b: number): Promise<Loaded | null> {
-  const [teamA, teamB, ofA, ofB, { today }] = await Promise.all([tbaTeam(a), tbaTeam(b), tbaAllTeamEvents(a), tbaAllTeamEvents(b), currentSeasons()]);
+  const [teamA, teamB, ofA, ofB, { today }] = await Promise.all([frcTeam(a), frcTeam(b), tbaAllTeamEvents(a), tbaAllTeamEvents(b), currentSeasons()]);
   if (!teamA || !teamB) return null;
   const theirs = new Set(ofB.map((e) => e.key));
   const shared = new Map(ofA.filter((e) => theirs.has(e.key) && e.start_date <= today).map((e) => [e.key, e]));

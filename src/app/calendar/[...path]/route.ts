@@ -6,7 +6,7 @@ import { loadFrcEvent } from "@/lib/event/frc";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcTeam } from "@/lib/ftc-first";
 import { currentSeasons, FRC_FIRST_SEASON, FTC_FIRST_SEASON } from "@/lib/seasons";
-import { tbaTeam } from "@/lib/tba";
+import { frcTeam } from "@/lib/frc-first";
 import { teamEvents } from "@/lib/teams/summary";
 
 type File = { events: CalendarEvent[]; /** A calendar people subscribe to. */ name?: string };
@@ -25,7 +25,7 @@ async function eventFile(program: "frc" | "ftc", rest: string[]): Promise<File |
 async function teamFile(program: "frc" | "ftc", number: number): Promise<File | null> {
   const seasons = await currentSeasons();
   const current = seasons[program];
-  const team = program === "frc" ? (await tbaTeam(number))?.nickname : (await ftcTeam(number, current))?.name;
+  const team = program === "frc" ? (await frcTeam(number))?.nickname : (await ftcTeam(number, current))?.name;
   if (team === undefined) return null;
   const lists = await Promise.all((program === "frc" ? [current, current + 1] : [current]).map((s) => teamEvents(program, number, s)));
   const P = `${program.toUpperCase()} ${number}`;

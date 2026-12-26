@@ -2,7 +2,7 @@ import "server-only";
 import { ftcTeamLogo } from "@/lib/ftc-first";
 import { currentSeasons } from "@/lib/seasons";
 import { submittedLogo } from "@/lib/submitted-logos";
-import { tbaTeamAvatar } from "@/lib/tba";
+import { frcTeamAvatar } from "@/lib/frc-first";
 
 const LONG = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000";
 
@@ -12,7 +12,7 @@ export async function teamLogo(program: "frc" | "ftc", number: number, year?: nu
   if (sent) return new Response(null, { status: 302, headers: { Location: sent, "Cache-Control": LONG } });
   if (program === "frc") {
     const { frc } = await currentSeasons();
-    const dataUrl = await tbaTeamAvatar(number, year && year <= frc ? year : frc);
+    const dataUrl = await frcTeamAvatar(number, year && year <= frc ? year : frc);
     if (!dataUrl) return null;
     const bytes = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
     return new Response(bytes, { headers: { "Content-Type": "image/png", "Cache-Control": LONG } });

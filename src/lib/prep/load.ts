@@ -3,7 +3,8 @@ import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
 import { sbRecentMatches, sbScoreSpread } from "@/lib/statbotics";
 import { ftcTeam } from "@/lib/ftc-first";
 import { ftcAllTeams, ftcTeamBasic } from "@/lib/ftcscout";
-import { tbaSearchIndex, tbaTeam } from "@/lib/tba";
+import { frcTeam } from "@/lib/frc-first";
+import { tbaSearchIndex } from "@/lib/tba";
 import { frcCurrentStats, frcLatestSeason } from "@/lib/teams/frc";
 import { ftcEpa } from "@/lib/ftc-epa/season";
 import { ftcSeasonSummary } from "@/lib/teams/ftc-record";
@@ -34,7 +35,7 @@ export async function prepTeam(program: "frc" | "ftc", team: number): Promise<Pr
   }
   const { year, teams } = await frcCurrentStats();
   const row = teams[team];
-  const [info, recent] = await Promise.all([tbaTeam(team).catch(() => undefined), row ? sbRecentMatches(team, year) : []]);
+  const [info, recent] = await Promise.all([frcTeam(team).catch(() => undefined), row ? sbRecentMatches(team, year) : []]);
   if (info === null && !row) return null;
   return {
     team,

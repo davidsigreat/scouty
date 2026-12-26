@@ -32,7 +32,8 @@ If a number looks wrong, or you have an idea, please [open an issue](https://git
 
 | Program | Source | Key needed |
 |---|---|---|
-| FRC results and OPR | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
+| FRC events, results, rankings, awards, teams and logos (events from 2023 on) | [FRC Events API](https://frc-events.firstinspires.org/services/API) from *FIRST* | `FRC_API_USERNAME` and `FRC_API_KEY` (free) |
+| FRC OPR, match videos and expected times, event lists, Worlds and district points, and older seasons | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
 | FRC EPA | [Statbotics](https://statbotics.popcornpenguins.com/docs/rest) API v3, through a community mirror | None |
 | FTC teams, events, results, awards, logos and Worlds spots | [FTC Events API](https://ftc-events.firstinspires.org/services/API) from *FIRST* | `FTC_API_USERNAME` and `FTC_API_KEY` (free) |
 | FTC OPR and world ranks, season records, match records, and the scores behind FTC EPA | [FTCScout](https://ftcscout.org/api) GraphQL | None |
@@ -72,7 +73,8 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 | `src/lib` | Data loading, stats, predictions and their tests |
 
 - **No database.** Responses from the data sources are saved in a shared cache (`"use cache: remote"`). How long depends on the event's dates: about a minute while scores may be changing, and weeks once an event is long over. See `src/lib/ftc-life.ts`.
-- **FTC events** are only downloaded and saved again when *FIRST*'s schedule, scores or awards change. A small copy with a `stamp` of those is checked every minute while an event is on. See `src/lib/ftc-first.ts`.
+- **Events** are only downloaded and saved again when *FIRST*'s schedule, scores or awards change. A small copy with a `stamp` of those is checked every minute while an event is on. See `src/lib/frc-first.ts` and `src/lib/ftc-first.ts`.
+- **FRC data from *FIRST*** is turned into The Blue Alliance's shapes in `src/lib/frc-convert.ts`, which keeps match addresses the same. The Blue Alliance also stands in when *FIRST* doesn't answer or its key isn't set.
 - **Event pages** are made from that saved data on each visit. Saving the pages themselves cost much more than it saved, because crawlers open each old page about once.
 - **Large lists** that many pages read are also kept in memory for 10 minutes (`MEMORY_LIFE`), since reading a saved copy costs by its size.
 - **Live events** refresh in the browser every 60 seconds.
@@ -87,7 +89,7 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 
 ### Deploying
 
-Import the repo in Vercel with the default Next.js settings, then set `TBA_API_KEY`, `FTC_API_USERNAME`, `FTC_API_KEY` and `CONTACT_EMAIL` (shown publicly on `/privacy`) as environment variables.
+Import the repo in Vercel with the default Next.js settings, then set `TBA_API_KEY`, `FRC_API_USERNAME`, `FRC_API_KEY`, `FTC_API_USERNAME`, `FTC_API_KEY` and `CONTACT_EMAIL` (shown publicly on `/privacy`) as environment variables.
 
 ### Rules to keep
 

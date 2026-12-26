@@ -31,8 +31,8 @@ import {
   Stat,
 } from "@/components/ui";
 import { loadFrcEvent } from "@/lib/event/frc";
+import { frcTeam } from "@/lib/frc-first";
 import {
-  tbaTeam,
   tbaTeamEvents,
   tbaTeamEventStatuses,
   tbaTeamYears,
@@ -50,7 +50,7 @@ type Props = PageProps<"/frc/team/[number]">;
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { number: raw } = await params;
   const number = teamNumberIn(raw);
-  const team = number && (await attempt(tbaTeam(number))).data;
+  const team = number && (await attempt(frcTeam(number))).data;
   if (!team) return { title: `FRC ${raw}` };
   const title = `FRC ${number} ${team.nickname}`;
   const asked = (await searchParams).year;
@@ -74,7 +74,7 @@ async function TeamContent({ params, searchParams }: Props) {
   const sp = await searchParams;
   const { frc: current, today } = await currentSeasons();
 
-  const teamRes = await attempt(tbaTeam(number));
+  const teamRes = await attempt(frcTeam(number));
   if (teamRes.error) return <DataError error={teamRes.error} />;
   const team = teamRes.data;
   if (!team) notFound();

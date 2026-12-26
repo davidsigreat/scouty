@@ -5,7 +5,7 @@ import { matchId, matchOfId, type FtcLevel } from "@/lib/ftc-convert";
 import { ftcEventHead, ftcMatchScores, type FtcEventHead } from "@/lib/ftc-first";
 import { sbMatchPrediction, type MatchPrediction } from "@/lib/statbotics";
 import { teamIdFromKey, type TeamId } from "@/lib/team-id";
-import { tbaMatch } from "@/lib/tba";
+import { frcMatch } from "@/lib/frc-first";
 import { humanize } from "@/lib/humanize";
 import { loadFtcEvent } from "./ftc";
 import type { NLink } from "./types";
@@ -50,7 +50,7 @@ function flatten(red: Record<string, unknown>, blue: Record<string, unknown>, pr
 const winnerOf = (red: number | null, blue: number | null): MatchDetail["winner"] =>
   red === null || blue === null ? null : red > blue ? "red" : blue > red ? "blue" : "tie";
 
-/* ---------- FRC (TBA + Statbotics prediction) ---------- */
+/* ---------- FRC (FIRST and TBA, with a Statbotics prediction) ---------- */
 
 export function frcTitle(m: { comp_level: string; set_number: number; match_number: number }, year: number): string {
   if (m.comp_level === "qm") return `Qualification ${m.match_number}`;
@@ -61,7 +61,7 @@ export function frcTitle(m: { comp_level: string; set_number: number; match_numb
 }
 
 export async function loadFrcMatch(matchKey: string): Promise<MatchDetail | null> {
-  const [m, prediction] = await Promise.all([tbaMatch(matchKey), sbMatchPrediction(matchKey)]);
+  const [m, prediction] = await Promise.all([frcMatch(matchKey), sbMatchPrediction(matchKey)]);
   if (!m) return null;
   const year = Number(m.event_key.slice(0, 4));
   const score = (s: number) => (s >= 0 ? s : null);

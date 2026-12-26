@@ -23,6 +23,8 @@ export class UpstreamError extends Error {
 const GATES: Record<string, Gate | undefined> = {
   FTCScout: new Gate({ spacingMs: 550, maxActive: 4, maxWaitMs: 15_000, tripAfter: 4, breakMs: 20_000 }),
   // FIRST gives no number, but blocks keys that ask for too much. An event takes about 8 requests of 0.15 s.
+  // Its FRC and FTC APIs are separate, each with its own key.
+  "FIRST FRC": new Gate({ spacingMs: 60, maxActive: 8, maxWaitMs: 20_000, tripAfter: 6, breakMs: 15_000 }),
   FIRST: new Gate({ spacingMs: 60, maxActive: 8, maxWaitMs: 20_000, tripAfter: 6, breakMs: 15_000 }),
 };
 

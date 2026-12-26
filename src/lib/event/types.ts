@@ -3,7 +3,7 @@ import type { EventKind } from "@/lib/events/kind";
 import type { ScoreParts } from "./score-parts";
 
 /**
- * A program-neutral view of an event. FRC (TBA) and FTC (FIRST) loaders both produce this,
+ * A program-neutral view of an event. FRC (FIRST and TBA) and FTC (FIRST) loaders both produce this,
  * so every event tab (results, bracket, rankings, awards, teams, insights) is written once.
  */
 export type Program = "frc" | "ftc";

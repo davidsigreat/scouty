@@ -2,12 +2,12 @@ import "server-only";
 import { loadFrcEvent } from "@/lib/event/frc";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import type { Program } from "@/lib/events/filters";
-import { tbaEventMatchExtras, type TbaMatchExtras } from "@/lib/tba";
+import { frcEventMatchExtras, type FrcMatchExtras } from "@/lib/frc-first";
 import { parseEventId } from "./format";
 import { notFound, seasonRange } from "./v1";
 
 /** FRC score splits and videos by match. FTC's splits come with the event, and FIRST lists no match videos. */
-export const loadMatchExtras = async (program: Program, id: string): Promise<TbaMatchExtras> => (program === "frc" ? tbaEventMatchExtras(id) : {});
+export const loadMatchExtras = async (program: Program, id: string): Promise<FrcMatchExtras> => (program === "frc" ? frcEventMatchExtras(id) : {});
 
 export async function loadEvent(program: Program, rawId: string) {
   const parsed = parseEventId(program, rawId);

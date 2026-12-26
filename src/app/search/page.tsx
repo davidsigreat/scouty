@@ -7,7 +7,7 @@ import { SearchTabs } from "@/components/SearchTabs";
 import { TeamAvatar } from "@/components/TeamAvatar";
 import { attempt, Card, DataError, Empty, Skeleton, type DataErr } from "@/components/ui";
 import { ftcTeamBasic } from "@/lib/ftcscout";
-import { tbaTeam } from "@/lib/tba";
+import { frcTeam } from "@/lib/frc-first";
 import { place } from "@/lib/format";
 import { searchPage } from "@/lib/search";
 import type { Hit } from "@/lib/search/types";
@@ -45,7 +45,7 @@ async function SearchResults({ searchParams }: PageProps<"/search">) {
   // A bare number: look the team up in both programs.
   if (/^\d{1,6}$/.test(q)) {
     const n = Number(q);
-    const [frc, ftc] = await Promise.all([attempt(tbaTeam(n)), attempt(ftcTeamBasic(n))]);
+    const [frc, ftc] = await Promise.all([attempt(frcTeam(n)), attempt(ftcTeamBasic(n))]);
     return (
       <div className="grid items-start gap-4 *:min-w-0 md:grid-cols-2">
         <TeamResult

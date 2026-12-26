@@ -284,8 +284,9 @@ export default function Page() {
       <Section id="sources" title="Where the numbers come from">
         <p>
           FRC results and OPR come from <Ext href="https://www.thebluealliance.com">The Blue Alliance</Ext>, and EPA from{" "}
-          <Ext href={STATBOTICS_SITE}>Statbotics</Ext>. FTC results and OPR come from <Ext href="https://ftcscout.org">FTCScout</Ext>, and AllianceScope works out FTC EPA from them. The
-          original event data is from <Ext href="https://www.firstinspires.org">FIRST</Ext>, where you can also learn how to join or start a
+          <Ext href={STATBOTICS_SITE}>Statbotics</Ext>. FTC results come from{" "}
+          <Ext href="https://ftc-events.firstinspires.org">FIRST</Ext>, and OPR and world ranks from <Ext href="https://ftcscout.org">FTCScout</Ext>.
+          AllianceScope works out FTC EPA from its scores. All of the original event data is from <Ext href="https://www.firstinspires.org">FIRST</Ext>, where you can also learn how to join or start a
           team. Flag pictures are from <Ext href="https://flagcdn.com">Flagcdn</Ext>.
         </p>
         <p>

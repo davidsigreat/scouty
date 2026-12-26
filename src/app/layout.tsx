@@ -74,7 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </a>{" "}
             ·{" "}
             <a href="https://ftcscout.org" className="underline hover:text-neutral-200">
-              FTC data from FTCScout
+              FTC OPR and ranks from FTCScout
             </a>{" "}
             ·{" "}
             <a href={STATBOTICS_SITE} className="underline hover:text-neutral-200">

@@ -1,5 +1,5 @@
 import "server-only";
-import { ftcEvents } from "@/lib/ftcscout";
+import { ftcEvents } from "@/lib/ftc-first";
 import { place } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON } from "@/lib/seasons";
 import { tbaEvents } from "@/lib/tba";

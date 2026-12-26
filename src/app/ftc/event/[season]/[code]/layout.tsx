@@ -2,10 +2,10 @@ import { eventLayout, eventMetadata } from "@/components/event/route";
 import { fallbackTitle, resolveEvent } from "./resolve";
 
 /**
- * Lets Next.js save an event's pages after their first visit (see saveOnlyIfWorthIt). It needs one
- * example, so this is an event that doesn't exist: the build then doesn't depend on the data sources.
+ * No generateStaticParams here: with it, Next.js saves a copy of each page on its first visit. Most
+ * pages of old events are only ever opened once, by a crawler, and saving one costs far more than
+ * making it again from the saved event data.
  */
-export const generateStaticParams = () => [{ season: "none", code: "none" }];
 
 export const generateMetadata = eventMetadata(resolveEvent, fallbackTitle);
 

@@ -1,8 +1,10 @@
 import "server-only";
 import { matchRow } from "@/lib/event/match-row";
 import { toMatch } from "@/lib/event/frc";
-import { gql } from "@/lib/ftcscout";
-import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel, ftcSeasonTypeSuffix } from "@/lib/seasons";
+import { loadFtcEvent } from "@/lib/event/ftc";
+import type { FtcEventSummary } from "@/lib/ftc-convert";
+import { ftcTeam, ftcTeamEventList } from "@/lib/ftc-first";
+import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 import { sortMatches, tbaAllTeamEvents, tbaTeam, tbaTeamMatches } from "@/lib/tba";
 import type { SharedEvent, SharedHistory } from "./shared-types";
 
@@ -48,93 +50,37 @@ export async function frcShared(a: number, b: number): Promise<Loaded | null> {
   };
 }
 
-type RawSeason = {
-  eventCode: string;
-  match: {
-    id: number;
-    description: string;
-    actualStartTime: string | null;
-    scheduledStartTime: string | null;
-    teams: { teamNumber: number; alliance: string; surrogate: boolean }[];
-  };
-}[];
-type RawEvents = { eventCode: string; event: { name: string; start: string; end: string } }[];
+/** Seasons looked through at a time. */
+const SEASONS_AT_ONCE = 4;
 
-type RawScores = { teamByNumber: { matches: { eventCode: string; match: { id: number; scores: { red?: { totalPoints: number }; blue?: { totalPoints: number } } | null } }[] } | null };
-
-/** A team's scores in one season, by event and match. */
-async function ftcScores(team: number, season: number) {
-  const data = await gql<RawScores>(
-    `query($n: Int!, $s: Int!) {
-      teamByNumber(number: $n) {
-        matches(season: $s) { eventCode match { id scores { ... on MatchScores${season}${ftcSeasonTypeSuffix(season)} { red { totalPoints } blue { totalPoints } } } } }
-      }
-    }`,
-    { n: team, s: season },
-  );
-  return new Map((data.teamByNumber?.matches ?? []).map((m) => [`${m.eventCode}-${m.match.id}`, m.match.scores]));
-}
-
-/**
- * One request finds the matches in every season. Scores then take one request per season the teams
- * shared: asked for several seasons at once, FTCScout only fills in the first one's scores.
- */
+/** Events in every season that both teams were at, then the matches they shared there. */
 export async function ftcShared(a: number, b: number): Promise<Loaded | null> {
   const { ftc, today } = await currentSeasons();
-  const seasons = Array.from({ length: ftc - FTC_FIRST_SEASON + 1 }, (_, i) => FTC_FIRST_SEASON + i);
-  const parts = seasons.map(
-    (s) => `e${s}: events(season: ${s}) { eventCode event { name start end } }
-      m${s}: matches(season: ${s}) {
-        eventCode
-        match {
-          id description actualStartTime scheduledStartTime
-          teams { teamNumber alliance surrogate }
-        }
-      }`,
-  );
-  const data = await gql<{ a: ({ name: string } & Record<string, unknown>) | null; b: { name: string } | null }>(
-    `query($a: Int!, $b: Int!) { a: teamByNumber(number: $a) { name ${parts.join(" ")} } b: teamByNumber(number: $b) { name } }`,
-    { a, b },
-  );
-  if (!data.a || !data.b) return null;
-
-  const { a: teamA, b: teamB } = data;
-  const lists = seasons.map((season) => ({
-    season,
-    matches: ((teamA[`m${season}`] ?? []) as RawSeason).filter((x) => x.match.teams.some((t) => t.teamNumber === b)).sort((x, y) => x.match.id - y.match.id),
-  }));
-  const scores = new Map(await Promise.all(lists.filter((l) => l.matches.length).map(async (l) => [l.season, await ftcScores(a, l.season)] as const)));
+  const [teamA, teamB] = await Promise.all([ftcTeam(a, ftc), ftcTeam(b, ftc)]);
+  if (!teamA || !teamB) return null;
+  const seasons = Array.from({ length: ftc - FTC_FIRST_SEASON + 1 }, (_, i) => ftc - i);
+  const shared: FtcEventSummary[] = [];
+  for (let i = 0; i < seasons.length; i += SEASONS_AT_ONCE) {
+    const found = await Promise.all(
+      seasons.slice(i, i + SEASONS_AT_ONCE).map(async (season) => {
+        const ofA = season === ftc ? teamA.events : await ftcTeamEventList(a, season);
+        if (!ofA.length) return [];
+        const theirs = new Set((season === ftc ? teamB.events : await ftcTeamEventList(b, season)).map((e) => e.code));
+        return ofA.filter((e) => theirs.has(e.code) && !e.remote && e.start <= today);
+      }),
+    );
+    shared.push(...found.flat());
+  }
 
   const events: SharedEvent[] = [];
-  let busy = false;
-  for (const { season, matches } of lists) {
-    const known = new Map(((teamA[`e${season}`] ?? []) as RawEvents).map((e) => [e.eventCode, e.event]));
-    busy ||= season === ftc && [...known.values()].some((e) => around(e, today));
-    const found = new Map<string, SharedEvent>();
-    for (const { eventCode, match: m } of matches) {
-      const e = known.get(eventCode);
-      const side = (alliance: string) => m.teams.filter((t) => t.alliance === alliance).map((t) => t.teamNumber);
-      const [red, blue] = [side("Red"), side("Blue")];
-      const href = `/ftc/event/${season}/${eventCode}`;
-      const at = found.get(eventCode) ?? { name: e?.name ?? eventCode, season, seasonLabel: ftcSeasonLabel(season), href, start: e?.start ?? "", matches: [] };
-      const score = scores.get(season)?.get(`${eventCode}-${m.id}`);
-      const [redScore, blueScore] = [score?.red?.totalPoints ?? null, score?.blue?.totalPoints ?? null];
-      const surrogates = m.teams.filter((t) => t.surrogate).map((t) => t.teamNumber);
-      const time = m.actualStartTime ?? m.scheduledStartTime;
-      at.matches.push({
-        key: `${season}${eventCode}-${m.id}`, // match ids start over at each event
-        label: m.description,
-        href: `${href}/matches/${m.id}`,
-        red,
-        blue,
-        redScore,
-        blueScore,
-        ...(surrogates.length && { surrogates }),
-        ...(redScore === null && time && { time }),
-      });
-      found.set(eventCode, at);
+  for (let i = 0; i < shared.length; i += AT_ONCE) {
+    const loaded = await Promise.all(shared.slice(i, i + AT_ONCE).map(async (e) => ({ e, ev: await loadFtcEvent(e.season, e.code) })));
+    for (const { e, ev } of loaded) {
+      const matches = (ev?.matches ?? []).filter((m) => [a, b].every((t) => m.red.includes(t) || m.blue.includes(t)));
+      if (!ev || !matches.length) continue;
+      const rows = matches.map((m) => ({ ...matchRow(m, `${ev.basePath}/matches/${m.slug}`), key: `${e.season}${e.code}-${m.slug}` })); // match ids start over at each event
+      events.push({ name: ev.name, season: e.season, seasonLabel: ftcSeasonLabel(e.season), href: ev.basePath, start: e.start, matches: rows });
     }
-    events.push(...found.values());
   }
-  return { names: { [a]: teamA.name, [b]: teamB.name }, events: events.sort(newestFirst), busy };
+  return { names: { [a]: teamA.name, [b]: teamB.name }, events: events.sort(newestFirst), busy: shared.some((e) => around(e, today)) };
 }

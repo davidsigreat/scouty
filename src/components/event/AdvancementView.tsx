@@ -7,7 +7,7 @@ import { ADV_LABEL, hasAdvancement, isAdvancing, orderRows, POINT_COLS, pointRow
 import { starSeason } from "@/lib/event/stars";
 import type { NEvent } from "@/lib/event/types";
 import { ftcEventAdvancement } from "@/lib/ftc-official";
-import { ftcEvents } from "@/lib/ftcscout";
+import { ftcEvents } from "@/lib/ftc-first";
 import { worldsTeams } from "@/lib/worlds/build";
 import { loadWorlds } from "@/lib/worlds/load";
 import { EventTeamTable } from "./EventTeamTable";

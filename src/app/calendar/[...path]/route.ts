@@ -4,7 +4,7 @@ import { parseEventId } from "@/lib/api/format";
 import { icsFile, type CalendarEvent } from "@/lib/calendar";
 import { loadFrcEvent } from "@/lib/event/frc";
 import { loadFtcEvent } from "@/lib/event/ftc";
-import { ftcTeam } from "@/lib/ftcscout";
+import { ftcTeam } from "@/lib/ftc-first";
 import { currentSeasons, FRC_FIRST_SEASON, FTC_FIRST_SEASON } from "@/lib/seasons";
 import { tbaTeam } from "@/lib/tba";
 import { teamEvents } from "@/lib/teams/summary";

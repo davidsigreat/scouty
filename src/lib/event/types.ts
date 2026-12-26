@@ -3,7 +3,7 @@ import type { EventKind } from "@/lib/events/kind";
 import type { ScoreParts } from "./score-parts";
 
 /**
- * A program-neutral view of an event. FRC (TBA) and FTC (FTCScout) loaders both produce this,
+ * A program-neutral view of an event. FRC (TBA) and FTC (FIRST) loaders both produce this,
  * so every event tab (results, bracket, rankings, awards, teams, insights) is written once.
  */
 export type Program = "frc" | "ftc";
@@ -17,7 +17,7 @@ export type NTeam = {
 
 export type NMatch = {
   key: string;
-  /** URL segment of the match page: TBA match suffix ("qm12") or FTCScout match id. */
+  /** URL segment of the match page: TBA match suffix ("qm12") or our FTC match id (see matchId). */
   slug: string;
   label: string;
   level: "qual" | "playoff";

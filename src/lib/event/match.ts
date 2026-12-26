@@ -1,12 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { eventLife, LIVE_LIFE } from "@/lib/ftc-life";
-import { gql, QUICK } from "@/lib/ftcscout";
-import { ftcAllianceScoreType, ftcSeasonTypeSuffix } from "@/lib/seasons";
+import { eventLife } from "@/lib/ftc-life";
+import { matchId, matchOfId, type FtcLevel } from "@/lib/ftc-convert";
+import { ftcEventHead, ftcMatchScores, type FtcEventHead } from "@/lib/ftc-first";
 import { sbMatchPrediction, type MatchPrediction } from "@/lib/statbotics";
 import { teamIdFromKey, type TeamId } from "@/lib/team-id";
 import { tbaMatch } from "@/lib/tba";
 import { humanize } from "@/lib/humanize";
+import { loadFtcEvent } from "./ftc";
 import type { NLink } from "./types";
 
 /** One match, program-neutral. */
@@ -87,99 +88,56 @@ export async function loadFrcMatch(matchKey: string): Promise<MatchDetail | null
   };
 }
 
-/* ---------- FTC (FTCScout) ---------- */
+/* ---------- FTC (FIRST) ---------- */
 
-type TypeRef = { kind: string; name: string | null; ofType: TypeRef | null };
+/** Fields that say nothing about the score. */
+const NOT_A_SCORE = new Set(["alliance", "team"]);
+type Sides = { red: Record<string, unknown>; blue: Record<string, unknown> };
 
-/** Scalar fields of the season's alliance score type (they differ every season), or null if FTCScout has none. */
-async function ftcScoreFields(season: number): Promise<string[] | null> {
+/** Every match's score breakdown. Saved by the event's `head`, like the event itself. */
+async function cachedFtcScores(head: FtcEventHead): Promise<Record<number, Sides>> {
   "use cache: remote";
-  cacheLife("days");
-  const data = await gql<{ __type: { fields: { name: string; type: TypeRef }[] } | null }>(
-    `query($n: String!) { __type(name: $n) { fields { name type { kind name ofType { kind name ofType { kind name } } } } } }`,
-    { n: ftcAllianceScoreType(season) },
-  );
-  if (!data.__type) return null;
-  const leaf = (t: TypeRef): TypeRef => (t.kind === "NON_NULL" && t.ofType ? leaf(t.ofType) : t);
-  const skip = new Set(["season", "eventCode", "matchId", "alliance"]);
-  return data.__type.fields
-    .filter((f) => !skip.has(f.name) && ["SCALAR", "ENUM"].includes(leaf(f.type).kind))
-    .map((f) => f.name);
+  cacheTag(`ftc-event:${head.season}:${head.code}`);
+  const life = eventLife(head, head.scored, Date.now());
+  // A new result changes the head, so there's no need to look again before that.
+  cacheLife({ ...life, revalidate: Math.max(life.revalidate, 60 * 60) });
+  return Object.fromEntries(await ftcMatchScores(head));
 }
 
-type FtcRawMatch = {
-  id: number;
-  description: string;
-  tournamentLevel: string;
-  series: number;
-  matchNum: number;
-  scheduledStartTime: string | null;
-  actualStartTime: string | null;
-  teams: { teamNumber: number; alliance: "Red" | "Blue" | "Solo"; station: string }[];
-  scores: { red?: Record<string, unknown>; blue?: Record<string, unknown> } | null;
-};
-
-async function cachedFtcEventMatchesFull(season: number, code: string): Promise<FtcRawMatch[] | null> {
-  "use cache: remote";
-  cacheTag(`ftc-event:${season}:${code}`);
-  const fields = await ftcScoreFields(season);
-  const type = `MatchScores${season}${ftcSeasonTypeSuffix(season)}`;
-  const parts = fields?.join(" ") ?? "totalPoints";
-  const scores = `... on ${type} { red { ${parts} } blue { ${parts} } }`;
-  const data = await gql<{ eventByCode: { start: string; end: string; matches: FtcRawMatch[] } | null }>(
-    `query($s: Int!, $c: String!) {
-      eventByCode(season: $s, code: $c) {
-        start end
-        matches {
-          id description tournamentLevel series matchNum scheduledStartTime actualStartTime
-          teams { teamNumber alliance station }
-          scores { ${scores} }
-        }
-      }
-    }`,
-    { s: season, c: code },
-    QUICK,
-  );
-  const ev = data.eventByCode;
-  const scored = ev?.matches.some((m) => m.scores) ?? false;
-  cacheLife(ev ? eventLife(ev, scored, Date.now()) : LIVE_LIFE);
-  return data.eventByCode?.matches ?? null;
-}
-
-export function ftcTitle(m: Pick<FtcRawMatch, "tournamentLevel" | "series" | "matchNum">): string {
-  switch (m.tournamentLevel) {
+export function ftcTitle(m: { level: FtcLevel; series: number; matchNum: number }): string {
+  switch (m.level) {
     case "Quals":
       return `Qualification ${m.matchNum}`;
     case "DoubleElim":
       return `Playoff match ${m.series}${m.matchNum > 1 ? ` (replay ${m.matchNum - 1})` : ""}`;
     case "Finals":
       return `Final ${m.matchNum}`;
-    default:
+    case "Semis":
       return `Semifinal ${m.series}, game ${m.matchNum}`;
   }
 }
 
 export async function loadFtcMatch(season: number, code: string, id: number): Promise<MatchDetail | null> {
-  const matches = await cachedFtcEventMatchesFull(season, code);
-  const m = matches?.find((x) => x.id === id);
-  if (!m || m.teams.some((t) => t.alliance === "Solo")) return null; // at a remote event, a team played alone
-  const side = (a: "Red" | "Blue") =>
-    m.teams
-      .filter((t) => t.alliance === a)
-      .sort((x, y) => x.station.localeCompare(y.station))
-      .map((t) => t.teamNumber);
-  const total = (s?: Record<string, unknown>) => (typeof s?.totalPoints === "number" ? s.totalPoints : null);
-  const red = { teams: side("Red"), score: total(m.scores?.red) };
-  const blue = { teams: side("Blue"), score: total(m.scores?.blue) };
+  const [ev, head] = await Promise.all([loadFtcEvent(season, code), ftcEventHead(season, code)]);
+  const m = ev?.matches.find((x) => x.slug === String(id));
+  if (!m || !head) return null;
+  const at = matchOfId(id);
+  const all = m.redScore === null ? {} : await cachedFtcScores(head);
+  // At an event with only a final, FIRST lists its scores as the first match of a bracket.
+  const scores = all[id] ?? (at.level === "Finals" ? all[matchId("DoubleElim", 1, at.matchNum)] : undefined);
+  const trim = (s: Record<string, unknown>) => Object.fromEntries(Object.entries(s).filter(([k]) => !NOT_A_SCORE.has(k)));
   return {
-    title: `${ftcTitle(m)} · ${m.description}`,
-    time: m.actualStartTime ?? m.scheduledStartTime,
-    red,
-    blue,
-    winner: winnerOf(red.score, blue.score),
-    breakdown: m.scores?.red && m.scores?.blue ? flatten(m.scores.red, m.scores.blue) : [],
+    title: `${ftcTitle(at)} · ${m.label}`,
+    time: m.time,
+    red: { teams: m.red, score: m.redScore },
+    blue: { teams: m.blue, score: m.blueScore },
+    winner: winnerOf(m.redScore, m.blueScore),
+    breakdown: scores ? flatten(trim(scores.red), trim(scores.blue)) : [],
     videos: [],
     prediction: null,
-    external: [{ label: "FTCScout", url: `https://ftcscout.org/events/${season}/${code}/matches?scores=${id}` }],
+    external: [
+      { label: "FIRST", url: `https://ftc-events.firstinspires.org/${season}/${code}` },
+      { label: "FTCScout", url: `https://ftcscout.org/events/${season}/${code}/matches?scores=${id}` },
+    ],
   };
 }

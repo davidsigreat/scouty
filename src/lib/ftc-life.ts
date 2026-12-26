@@ -2,8 +2,8 @@
  * How long to keep saved FTC and FRC data, in seconds. Each save is a Vercel Runtime Cache write, and
  * crawlers visit every old event, so data that can't change anymore is kept as long as possible.
  * After `revalidate`, a visitor still gets the saved
- * copy right away while a new one loads (and keeps getting it if FTCScout is down). After `expire`,
- * the next visitor has to wait for FTCScout.
+ * copy right away while a new one loads (and keeps getting it if the source is down). After `expire`,
+ * the next visitor has to wait for the source.
  */
 export type Life = { stale: number; revalidate: number; expire: number };
 
@@ -21,6 +21,12 @@ const WAITING: Life = { stale: 5 * MINUTE, revalidate: 10 * MINUTE, expire: 6 * 
 const DONE: Life = { stale: 5 * MINUTE, revalidate: DAY, expire: 30 * DAY };
 /** Over for months. */
 const ARCHIVED: Life = { stale: 5 * MINUTE, revalidate: 14 * DAY, expire: 60 * DAY };
+
+/**
+ * For large lists also kept in a server's own memory ("use cache"), so that most pages needn't read
+ * the saved copy, which costs by its size. This only sets how soon it's looked up again.
+ */
+export const MEMORY_LIFE: Life = { stale: 5 * MINUTE, revalidate: 10 * MINUTE, expire: HOUR };
 
 /** Lists that cover a whole season, where no single event decides how fresh they must be. */
 export const LIST_LIFE = QUIET;
@@ -66,19 +72,6 @@ export const isSettled = (end: string, now: number): boolean => now >= day(end) 
 /** The life of one event's data. `scored`: it has results. Without any after `SETTLED` days, none are coming. */
 export function eventLife(event: { start: string; end: string }, scored: boolean, now: number): Life {
   return ftcLife([{ ...event, noResults: !scored }], scored || isSettled(event.end, now), now);
-}
-
-/** Days after an event when its pages still get enough visits to be worth saving. */
-const POPULAR = 60;
-
-/**
- * Whether to save an event's finished pages, which spares rendering them on each visit. Each save
- * counts toward Vercel's ISR write limit (about 20 to 45 units a page), so this leaves out events
- * that still change every few minutes, and old ones that mostly get a single visit from a crawler.
- */
-export function savesPages(end: string, now: number): boolean {
-  const days = (now - day(end)) / (DAY * 1000);
-  return days >= AFTER && days < POPULAR;
 }
 
 /** The life of a whole season's data: a past season doesn't change. */

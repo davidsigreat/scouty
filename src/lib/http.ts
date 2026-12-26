@@ -22,6 +22,8 @@ export class UpstreamError extends Error {
  */
 const GATES: Record<string, Gate | undefined> = {
   FTCScout: new Gate({ spacingMs: 550, maxActive: 4, maxWaitMs: 15_000, tripAfter: 4, breakMs: 20_000 }),
+  // FIRST gives no number, but blocks keys that ask for too much. An event takes about 8 requests of 0.15 s.
+  FIRST: new Gate({ spacingMs: 60, maxActive: 8, maxWaitMs: 20_000, tripAfter: 6, breakMs: 15_000 }),
 };
 
 /** Wait before asking a source again after it had trouble. */
@@ -70,6 +72,18 @@ export async function request(source: string, url: string, init: RequestInit, ti
   }
 }
 
+/** Asks once more if the connection drops partway through the answer. */
+export async function requestText(source: string, url: string, init: RequestInit, timeoutMs: number): Promise<{ res: Response; text: string }> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await request(source, url, init, timeoutMs);
+    try {
+      return { res, text: await res.text() };
+    } catch (e) {
+      if (attempt) throw new UpstreamError(source, 0, `request failed (${(e as Error).message})`);
+    }
+  }
+}
+
 /**
  * Fetch JSON from an upstream API.
  * Returns `null` for 404 (missing team/event), throws UpstreamError otherwise.
@@ -81,12 +95,12 @@ export async function fetchJson<T>(
   headers: Record<string, string> = {},
   timeoutMs = 10_000,
 ): Promise<T | null> {
-  const res = await request(source, url, { headers: { Accept: "application/json", ...headers } }, timeoutMs);
+  const { res, text: body } = await requestText(source, url, { headers: { Accept: "application/json", ...headers } }, timeoutMs);
 
   if (res.status === 404) return null;
   if (!res.ok) throw new UpstreamError(source, res.status, `HTTP ${res.status}`);
 
-  const text = (await res.text()).trim();
+  const text = body.trim();
   if (!text) return null;
   try {
     return JSON.parse(text) as T;

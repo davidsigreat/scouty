@@ -16,7 +16,7 @@ export function cleanRecipients(list: NAward["recipients"]): NAward["recipients"
 /** Events starting from this day give the FIRST Leadership Award, called the Dean's List Award before. */
 const LEADERSHIP_FROM = "2026-02-18";
 
-/** The name of FTC's student award at an event starting on `start`, or null for other awards. FTCScout always calls it Dean's List. */
+/** The name of FTC's student award at an event starting on `start`, or null for other awards. Our data always calls it Dean's List. */
 export function ftcStudentAward(type: string, start: string): string | null {
   const level = /^DeansList(Winner|Finalist|SemiFinalist)$/.exec(type)?.[1].replace("SemiF", "Semi-F");
   if (!level) return null;

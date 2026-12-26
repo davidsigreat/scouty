@@ -1,4 +1,3 @@
-import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { matchMetadata } from "@/components/event/match-metadata";
@@ -15,7 +14,6 @@ export async function generateMetadata({ params }: Props) {
 }
 
 async function Body({ params }: Props) {
-  await io(); // too many match pages to save (see saveOnlyIfWorthIt)
   const { season, code, match } = await params;
   const id = Number(match);
   if (!Number.isInteger(id)) notFound();

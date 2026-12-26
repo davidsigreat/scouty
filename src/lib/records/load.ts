@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { frcTitle, ftcTitle } from "@/lib/event/match";
 import { frcEventKind } from "@/lib/events/kind";
+import { matchOfId } from "@/lib/ftc-convert";
 import { seasonLife } from "@/lib/ftc-life";
 import { gql } from "@/lib/ftcscout";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonTypeSuffix } from "@/lib/seasons";
@@ -100,9 +101,6 @@ type RawRecord = {
     match: {
       id: number;
       eventCode: string;
-      tournamentLevel: string;
-      series: number;
-      matchNum: number;
       event: { name: string };
       teams: { teamNumber: number; alliance: "Red" | "Blue" | "Solo"; station: string }[];
       scores: { red?: RawSide; blue?: RawSide } | null;
@@ -116,7 +114,7 @@ async function ftcRecords(season: number, past: boolean): Promise<SeasonRecords>
   if (past) cacheLife(seasonLife(true));
   else cacheLife("hours");
   const fields = `data { data { alliance match {
-    id eventCode tournamentLevel series matchNum event { name } teams { teamNumber alliance station }
+    id eventCode event { name } teams { teamNumber alliance station }
     scores { ... on MatchScores${season}${ftcSeasonTypeSuffix(season)} { red { totalPoints totalPointsNp } blue { totalPoints totalPointsNp } } }
   } } }`;
   const which = "season: $s, type: Official, remote: Trad, sortDir: Desc";
@@ -141,7 +139,7 @@ async function ftcRecords(season: number, past: boolean): Promise<SeasonRecords>
       const [r, b] = [side("Red", red), side("Blue", blue)];
       const id = `${m.eventCode}/${m.id}`;
       const eventHref = `/ftc/event/${season}/${m.eventCode}`;
-      about.set(id, { match: ftcTitle(m), href: `${eventHref}/matches/${m.id}`, event: m.event.name, eventHref });
+      about.set(id, { match: ftcTitle(matchOfId(m.id)), href: `${eventHref}/matches/${m.id}`, event: m.event.name, eventHref });
       return [alliance === "Red" ? { id, own: r, other: b } : { id, own: b, other: r }];
     });
   const entry = (s: Scored, n: number): Entry => ({ n, teams: s.own.teams, against: s.other.teams, score: [s.own.total, s.other.total], ...about.get(s.id)! });

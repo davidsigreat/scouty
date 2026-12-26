@@ -1,7 +1,8 @@
 import "server-only";
 import { currentSeasons, ftcSeasonLabel } from "@/lib/seasons";
 import { sbRecentMatches, sbScoreSpread } from "@/lib/statbotics";
-import { ftcAllTeams } from "@/lib/ftcscout";
+import { ftcTeam } from "@/lib/ftc-first";
+import { ftcAllTeams, ftcTeamBasic } from "@/lib/ftcscout";
 import { tbaSearchIndex, tbaTeam } from "@/lib/tba";
 import { frcCurrentStats, frcLatestSeason } from "@/lib/teams/frc";
 import { ftcEpa } from "@/lib/ftc-epa/season";
@@ -22,12 +23,14 @@ export async function prepSeason(program: "frc" | "ftc"): Promise<PrepSeason> {
 /** A team's season so far. Null if there's no such team; throws if the source doesn't respond. */
 export async function prepTeam(program: "frc" | "ftc", team: number): Promise<PrepTeam | null> {
   if (program === "ftc") {
-    const [s, epa] = await Promise.all([ftcSeasonSummary(team, (await currentSeasons()).ftc), ftcEpa()]);
-    if (!s) return null;
+    const { ftc } = await currentSeasons();
+    const info = (await ftcTeamBasic(team).catch(() => null)) ?? (await ftcTeam(team, ftc));
+    if (!info) return null;
+    const [s, epa] = await Promise.all([ftcSeasonSummary(team, ftc), ftcEpa()]);
     if (!epa) throw new Error("FTC EPA isn't ready yet, try again in a minute");
     const e = epa.teams[team];
     const v = e ? { total: e[0], auto: e[1], teleop: e[2], endgame: null } : NO_STATS;
-    return { team, name: s.name, record: s.record && wltText(s.record), v, recent: s.recent };
+    return { team, name: info.name, record: s.record && wltText(s.record), v, recent: s.recent };
   }
   const { year, teams } = await frcCurrentStats();
   const row = teams[team];

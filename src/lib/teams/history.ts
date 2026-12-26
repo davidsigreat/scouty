@@ -2,7 +2,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { seasonLife } from "@/lib/ftc-life";
 import { fetchJson } from "@/lib/http";
-import { ftcTeam } from "@/lib/ftcscout";
+import { ftcTeam } from "@/lib/ftc-first";
+import { ftcTeamEvents } from "./ftc-record";
 import { frcSeasonFor } from "@/lib/seasons";
 import { SB_FIRST_YEAR, sbTeamYear, STATBOTICS_API } from "@/lib/statbotics";
 import type { TeamHistory } from "./history-types";
@@ -60,13 +61,10 @@ export async function frcHistory(team: number, year: number): Promise<TeamHistor
 /** A team's OPR at each event of a season, in date order. Null if it has none yet. */
 export async function ftcHistory(team: number, season: number): Promise<TeamHistory | null> {
   const t = await ftcTeam(team, season);
-  const points = [...(t?.events ?? [])]
-    .filter((e) => e.stats)
-    .sort((a, b) => a.event.start.localeCompare(b.event.start))
-    .map((e) => ({
-      label: e.event.name,
-      event: "",
-      v: { npopr: num(e.stats!.opr?.totalPointsNp), auto: num(e.stats!.opr?.autoPoints), teleop: num(e.stats!.opr?.dcPoints) },
-    }));
-  return t && points.length ? { team, name: t.name, points } : null;
+  if (!t) return null;
+  const points = (await ftcTeamEvents(t)).flatMap(({ event, loaded }) => {
+    const v = loaded?.rankings.find((r) => r.team === team)?.values;
+    return v && v.npopr !== null ? [{ label: event.name, event: "", v: { npopr: v.npopr, auto: v.auto, teleop: v.teleop } }] : [];
+  });
+  return points.length ? { team, name: t.name, points } : null;
 }

@@ -34,8 +34,8 @@ If a number looks wrong, or you have an idea, please [open an issue](https://git
 |---|---|---|
 | FRC results and OPR | [The Blue Alliance](https://www.thebluealliance.com/apidocs) API v3 | `TBA_API_KEY` (free read key) |
 | FRC EPA | [Statbotics](https://statbotics.popcornpenguins.com/docs/rest) API v3, through a community mirror | None |
-| FTC results and OPR, and the scores behind FTC EPA | [FTCScout](https://ftcscout.org/api) GraphQL and REST | None |
-| FTC Worlds spots | [FTC Events API](https://ftc-events.firstinspires.org/services/API) from *FIRST* | `FTC_API_USERNAME` and `FTC_API_KEY` (free) |
+| FTC teams, events, results, awards, logos and Worlds spots | [FTC Events API](https://ftc-events.firstinspires.org/services/API) from *FIRST* | `FTC_API_USERNAME` and `FTC_API_KEY` (free) |
+| FTC OPR and world ranks, season records, match records, and the scores behind FTC EPA | [FTCScout](https://ftcscout.org/api) GraphQL | None |
 
 AllianceScope would not be possible without the people behind these projects. The original event data is from [*FIRST*](https://www.firstinspires.org).
 
@@ -72,12 +72,14 @@ Without a TBA key, the FTC pages still work, and the FRC pages explain how to ad
 | `src/lib` | Data loading, stats, predictions and their tests |
 
 - **No database.** Responses from the data sources are saved in a shared cache (`"use cache: remote"`). How long depends on the event's dates: about a minute while scores may be changing, and weeks once an event is long over. See `src/lib/ftc-life.ts`.
-- **Event pages** are saved after their first visit once an event has been over for a few days, for about two months. Live and older events are rendered on each visit. See `src/lib/event/save.ts`.
+- **FTC events** are only downloaded and saved again when *FIRST*'s schedule, scores or awards change. A small copy with a `stamp` of those is checked every minute while an event is on. See `src/lib/ftc-first.ts`.
+- **Event pages** are made from that saved data on each visit. Saving the pages themselves cost much more than it saved, because crawlers open each old page about once.
+- **Large lists** that many pages read are also kept in memory for 10 minutes (`MEMORY_LIFE`), since reading a saved copy costs by its size.
 - **Live events** refresh in the browser every 60 seconds.
 - **API responses** are shaped in `src/lib/api/format.ts`. Other apps rely on them, so fields can be added but not renamed or removed without a `v2`. Other routes under `/api` are for the site itself and can change at any time.
 - **Worlds spots** are worked out in `src/lib/worlds/build.ts`. FTC declines aren't published, so before Worlds the FTC list shows who earned a spot, not who accepted it.
 - **The FRC race to Worlds** (`src/lib/race`) needs the number of spots, which *FIRST* posts every December. Add the new season to `rules.ts` once a year.
-- **FTC EPA** is worked out in `src/lib/ftc-epa`, from every official match of the season. The first load takes about a minute and predictions wait for it. After that it updates about hourly. Once a year, after the season ends, run `node scripts/ftc-last-season.mjs <season>` so the next one starts from it.
+- **FTC EPA, world ranks and season records** are worked out in `src/lib/ftc-epa`, from FTCScout's list of every event of the season. The first load takes about a minute and predictions wait for it. After that it updates about hourly. Once a year, after the season ends, run `node scripts/ftc-last-season.mjs <season>` so the next one starts from it.
 - **Finish odds** are in `src/lib/prep/simulate.ts`.
 - **Strength of Schedule** is in `src/lib/event/sos.ts`, and win chances are in `src/lib/prep/predict.ts`.
 
@@ -92,7 +94,7 @@ Import the repo in Vercel with the default Next.js settings, then set `TBA_API_K
 - **No revenue.** The data sources are for non-commercial use: no ads, paid features or sponsors.
 - **Keep the footer.** The data credits and trademark notice must be on every page. Use *FIRST* logos only on the win banners; they belong to *FIRST* and are not covered by the MIT License. The banners' font, Archivo, has its own license in `src/components/teams/banner/OFL.txt`.
 - **No student names.** Only mentor and volunteer award winners are named.
-- **Go easy on FTCScout.** `src/lib/http.ts` spaces out requests to stay within its limit.
+- **Go easy on FTCScout.** Use it only for what *FIRST* doesn't publish, and keep pages working when it's down. `src/lib/http.ts` spaces out requests to stay within its limit.
 - **Update `/privacy`** when adding accounts or another outside service.
 
 ## License

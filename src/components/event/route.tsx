@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
-import { io } from "next/cache";
 import { attempt, DataError, Skeleton } from "@/components/ui";
 import { sharing } from "@/lib/og";
-import { saveOnlyIfWorthIt } from "@/lib/event/save";
 import { eventPageText, mainEventPath, type EventPageName } from "@/lib/event/seo";
 import { eventTabs } from "@/lib/event/tabs";
 import type { NEvent } from "@/lib/event/types";
@@ -27,10 +25,7 @@ export function eventMetadata<P>(resolve: Resolve<P>, fallback: (p: P) => string
     const p = await params;
     const res = await attempt(resolve(p));
     const ev = res.data;
-    if (!ev) {
-      await io(); // don't save a page without its title
-      return { title: fallback(p) };
-    }
+    if (!ev) return { title: fallback(p) };
     const text = eventPageText(ev, page ?? "");
     return {
       // In full, because the layout's own title turns off the site's "· AllianceScope" ending for the tabs under it.
@@ -46,11 +41,7 @@ export function eventMetadata<P>(resolve: Resolve<P>, fallback: (p: P) => string
 export function eventLayout<P>(resolve: Resolve<P>) {
   async function Header({ params }: { params: Promise<P> }) {
     const res = await attempt(params.then(resolve));
-    if (res.error) {
-      await io(); // don't save a page without its header
-      return null; // the tab page shows the error
-    }
-    await saveOnlyIfWorthIt(res.data);
+    if (res.error) return null; // the tab page shows the error
     if (!res.data) notFound();
     return <EventHeader ev={res.data} />;
   }
@@ -70,7 +61,6 @@ export function eventPage<P>(resolve: Resolve<P>, View: View) {
   async function Body({ params }: { params: Promise<P> }) {
     const res = await attempt(params.then(resolve));
     if (res.error) return <DataError error={res.error} />;
-    await saveOnlyIfWorthIt(res.data);
     if (!res.data) notFound();
     // An event with no tabs shows the same note at every address.
     if (!eventTabs(res.data).length) return <AboutView ev={res.data} />;

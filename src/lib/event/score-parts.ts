@@ -46,9 +46,11 @@ export function frcParts(year: number, b: Breakdown | null | undefined, score: n
   return { auto, teleop: all - (endgame ?? 0), endgame, fouls, other: score - auto - all - fouls };
 }
 
-/** From FTCScout's totals. Until 2023-24 its teleop leaves out the endgame; since then there's no endgame number. */
-export function ftcParts(season: number, s: { totalPoints: number; totalPointsNp: number; autoPoints: number; dcPoints: number }): ScoreParts {
-  const rest = s.totalPointsNp - s.autoPoints - s.dcPoints;
-  const split = season <= 2023;
-  return { auto: s.autoPoints, teleop: s.dcPoints, endgame: split ? rest : null, fouls: s.totalPoints - s.totalPointsNp, other: split ? 0 : rest };
+/** `clean` is the score without the other side's fouls. Until 2023-24 FIRST's teleop leaves out the endgame; since then there's no endgame number. */
+export function ftcParts(season: number, s: { total: number; clean: number; auto: number; teleop: number | null }): ScoreParts {
+  const all = s.clean - s.auto;
+  const split = season <= 2023 && s.teleop !== null;
+  // A disqualified alliance's score can be less than what it made.
+  const teleop = split ? s.teleop! : Math.max(0, all);
+  return { auto: s.auto, teleop, endgame: split ? all - teleop : null, fouls: s.total - s.clean, other: split ? 0 : all - teleop };
 }

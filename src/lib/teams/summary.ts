@@ -1,12 +1,12 @@
 import "server-only";
 import { frcEventKind, ftcEventKind } from "@/lib/events/kind";
 import { allianceAward } from "@/lib/event/awards";
-import { ftcTeam } from "@/lib/ftcscout";
+import { ftcTeam } from "@/lib/ftc-first";
 import { place } from "@/lib/format";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 import { sbTeamYear } from "@/lib/statbotics";
 import { tbaTeam, tbaTeamEvents } from "@/lib/tba";
-import { ftcSeasonRecord } from "./ftc-record";
+import { ftcTeamBest, ftcTeamRecord } from "./ftc-record";
 import { lastMatch, pickEvents, type TeamEvent } from "./schedule";
 import { loadAnyEvent, nextMatch } from "./next-match";
 import type { TeamCard, TeamSummary } from "./summary-types";
@@ -30,9 +30,9 @@ async function oneSeason(program: Program, number: number, season: number): Prom
       stat: played && epa.total !== null ? { label: "EPA", value: epa.total, rank: epa.rank, count: epa.teamCount } : null,
     };
   }
-  const [team, record] = await Promise.all([ftcTeam(number, season), ftcSeasonRecord(number, season).catch(() => null)]);
+  const team = await ftcTeam(number, season);
   if (!team) return null;
-  const q = team.quickStats;
+  const [{ record }, best] = await Promise.all([ftcTeamRecord(team), ftcTeamBest(team, season)]);
   return {
     program,
     number,
@@ -41,7 +41,7 @@ async function oneSeason(program: Program, number: number, season: number): Prom
     season,
     seasonLabel: ftcSeasonLabel(season),
     record,
-    stat: q ? { label: "Best npOPR", value: q.tot.value, rank: q.tot.rank, count: q.count } : null,
+    stat: best && { label: "Best npOPR", value: best.total.value, rank: best.total.rank, count: best.count || null },
   };
 }
 
@@ -72,15 +72,14 @@ export async function teamEvents(program: Program, number: number, season: numbe
       noMatches: frcEventKind(e.event_type).noMatches === true,
     }));
   }
-  return ((await ftcTeam(number, season))?.events ?? []).map(({ eventCode, event, stats }) => ({
-    id: eventCode,
-    name: event.name,
-    href: `/ftc/event/${season}/${eventCode}`,
-    start: event.start,
-    end: event.end,
-    where: event.location ? place(event.location.city, event.location.state, event.location.country) : "",
-    noMatches: ftcEventKind(event.type, event.name).noMatches === true,
-    hasResults: stats !== null,
+  return ((await ftcTeam(number, season))?.events ?? []).map((e) => ({
+    id: e.code,
+    name: e.name,
+    href: `/ftc/event/${season}/${e.code}`,
+    start: e.start,
+    end: e.end,
+    where: place(e.city, e.state, e.country),
+    noMatches: ftcEventKind(e.type, e.name).noMatches === true,
   }));
 }
 

@@ -38,7 +38,7 @@ export async function loadPreview(ev: NEvent): Promise<Preview> {
   const { ftc: season } = await currentSeasons();
   const [epa, found] = await Promise.all([ftcEpa(), Promise.allSettled(ev.teams.map((t) => ftcSeasonSummary(Number(t.number), season)))]);
   const failed = found.filter((r) => r.status === "rejected").length;
-  if (failed && failed === found.length) throw new Error("FTCScout didn't respond");
+  if (failed && failed === found.length) throw new Error("FTC season stats aren't ready yet");
   const rows = ev.teams.map((t, i) => {
     const r = found[i];
     const s = r.status === "fulfilled" ? r.value : null;

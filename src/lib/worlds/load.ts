@@ -1,9 +1,10 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { place } from "@/lib/format";
-import { LIST_LIFE, seasonLife, type Life } from "@/lib/ftc-life";
+import { LIST_LIFE, MEMORY_LIFE, seasonLife, type Life } from "@/lib/ftc-life";
 import { FTC_SLOTS_FIRST, FTC_WORLDS_CODE, FTC_WORLDS_FIRST, ftcAdvancement, ftcAllocations, ftcSettledAdvancement, ftcWorldsSources, hasFtcKey, MissingFtcKeyError } from "@/lib/ftc-official";
-import { ftcAllTeams, ftcEvents, ftcEventTeamNumbers } from "@/lib/ftcscout";
+import { ftcEvents, ftcEventTeamNumbers } from "@/lib/ftc-first";
+import { ftcAllTeams } from "@/lib/ftcscout";
 import { currentSeasons, ftcSeasonFor, frcSeasonFor } from "@/lib/seasons";
 import { hasTbaKey, MissingTbaKeyError, tbaDistrictAdvancement, tbaDistricts, tbaEvents, tbaRegionalAdvancement, tbaSeasonTeams } from "@/lib/tba";
 import { frcSeason, ftcFromSlots, ftcFromSources, type FtcAdvancement, type Program, type WorldsSeason } from "./build";
@@ -42,15 +43,16 @@ async function ftcWorlds(season: number): Promise<WorldsSeason> {
   const now = Date.now();
   const today = dayOf(now);
   const past = season < ftcSeasonFor(new Date(now));
-  const [list, all] = await Promise.all([ftcEvents(season), ftcAllTeams()]);
-  const teams = new Map(all.map((t) => [t.number, t]));
+  // Only for the teams' names and places.
+  const [list, all] = await Promise.all([ftcEvents(season), ftcAllTeams().catch(() => null)]);
+  const teams = new Map((all ?? []).map((t) => [t.number, t]));
   const lookup = (n: number) => teams.get(n);
   const events = new Map(list.map((e) => [e.code, { ...e, where: place(e.city, e.state, e.country) }]));
   const worlds = events.get(FTC_WORLDS_CODE)?.start ?? null;
 
   if (season < FTC_SLOTS_FIRST) {
     const sources = await ftcWorldsSources(season);
-    cacheLife(seasonLife(true));
+    cacheLife(all ? seasonLife(true) : PARTIAL);
     return ftcFromSources({ season, sources, events, lookup, worlds });
   }
 
@@ -68,7 +70,7 @@ async function ftcWorlds(season: number): Promise<WorldsSeason> {
   if (lists.length && lists.every(([, l]) => l === "error")) throw new Error("FIRST: advancement lists didn't load");
 
   const active = started.some((a) => (events.get(a.code)?.end.slice(0, 10) ?? today) >= settledBefore);
-  cacheLife(lists.some(([, l]) => l === "error") ? PARTIAL : past ? seasonLife(true) : active ? ACTIVE : LIST_LIFE);
+  cacheLife(!all || lists.some(([, l]) => l === "error") ? PARTIAL : past ? seasonLife(true) : active ? ACTIVE : LIST_LIFE);
   return ftcFromSlots({ season, allocations, events, advancement: new Map(lists), lookup, attended: attended?.length ? new Set(attended) : null, worlds, today });
 }
 
@@ -105,11 +107,18 @@ export async function worldsSeasons(program: Program): Promise<number[]> {
   return Array.from({ length: Math.max(0, now[program] - first + 1) }, (_, i) => now[program] - i);
 }
 
+/** In memory too: every team page looks its team up in this large list. */
+async function memoryWorlds(program: Program, season: number): Promise<WorldsSeason> {
+  "use cache";
+  cacheLife(MEMORY_LIFE);
+  return program === "frc" ? frcWorlds(season) : ftcWorlds(season);
+}
+
 /** Who earned a Worlds spot in a season, or null for seasons without a list. */
 export async function loadWorlds(program: Program, season: number): Promise<WorldsSeason | null> {
   if (!(await worldsSeasons(program)).includes(season)) return null;
   // Checked out here because errors lose their type inside "use cache".
   if (program === "frc" && !hasTbaKey()) throw new MissingTbaKeyError();
   if (program === "ftc" && !hasFtcKey()) throw new MissingFtcKeyError();
-  return program === "frc" ? frcWorlds(season) : ftcWorlds(season);
+  return memoryWorlds(program, season);
 }

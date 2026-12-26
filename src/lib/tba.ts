@@ -1,7 +1,7 @@
 import "server-only";
 import { frcParts, type ScoreParts } from "@/lib/event/score-parts";
 import { cacheLife, cacheTag } from "next/cache";
-import { ftcLife, matchesLife, seasonLife } from "./ftc-life";
+import { ftcLife, matchesLife, MEMORY_LIFE, seasonLife } from "./ftc-life";
 import { fetchJson } from "./http";
 import { frcSeasonFor } from "./seasons";
 import type { PointsRow } from "./race/build";
@@ -380,6 +380,20 @@ async function get_tbaInsights(year: number) {
 
 /* ---------- public API ---------- */
 
+/* Large lists that many pages read are kept in memory too (see MEMORY_LIFE). */
+
+async function memory_tbaEvents(year: number) {
+  "use cache";
+  cacheLife(MEMORY_LIFE);
+  return cached_tbaEvents(year);
+}
+
+async function memory_tbaSearchIndex() {
+  "use cache";
+  cacheLife(MEMORY_LIFE);
+  return cached_tbaSearchIndex();
+}
+
 export const tbaTeam = withKey(cached_tbaTeam);
 export const tbaTeamYears = withKey(cached_tbaTeamYears);
 export const tbaTeamEvents = withKey(cached_tbaTeamEvents);
@@ -396,7 +410,7 @@ export const tbaEventRankings = withKey(get_tbaEventRankings);
 export const tbaEventOprs = withKey(get_tbaEventOprs);
 export const tbaEventAlliances = withKey(get_tbaEventAlliances);
 export const tbaEventAwards = withKey(get_tbaEventAwards);
-export const tbaEvents = withKey(cached_tbaEvents);
+export const tbaEvents = withKey(memory_tbaEvents);
 export const tbaRegionalAdvancement = withKey(get_tbaRegionalAdvancement);
 export const tbaDistricts = withKey(get_tbaDistricts);
 export const tbaDistrictAdvancement = withKey(get_tbaDistrictAdvancement);
@@ -405,7 +419,7 @@ export const tbaDistrictRankings = withKey(get_tbaDistrictRankings);
 export const tbaEventTeamKeys = withKey(get_tbaEventTeamKeys);
 export const tbaSeasonTeams = withKey(cached_tbaSeasonTeams);
 export const tbaInsights = withKey(get_tbaInsights);
-export const tbaSearchIndex = withKey(cached_tbaSearchIndex);
+export const tbaSearchIndex = withKey(memory_tbaSearchIndex);
 
 /* ---------- helpers ---------- */
 

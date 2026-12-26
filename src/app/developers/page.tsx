@@ -134,7 +134,7 @@ const ENDPOINTS: { title: string; list: Endpoint[] }[] = [
         example: "/frc/teams/254/logo",
         about: (
           <>
-            The team&apos;s logo, to use as an image&apos;s <C>src</C>. FRC logos are 40×40 PNGs, and FTC ones redirect to FTCScout. Teams without one give a
+            The team&apos;s logo, to use as an image&apos;s <C>src</C>. FRC logos are 40×40 PNGs, and FTC ones redirect to FIRST. Teams without one give a
             404.
           </>
         ),

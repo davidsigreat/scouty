@@ -15,16 +15,17 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { TeamEventCard } from "@/components/event/TeamEventCard";
 import { EventTypeBadge } from "@/components/EventTypeBadge";
-import { attempt, Card, DataError, Empty, LiveBadge, ProgramBadge, RecordStat, Skeleton, Stat } from "@/components/ui";
+import { attempt, Card, DataError, Empty, ProgramBadge, RecordStat, Skeleton, Stat } from "@/components/ui";
 import { ftcStudentAward } from "@/lib/event/awards";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcEventKind } from "@/lib/events/kind";
 import { ftcEpa } from "@/lib/ftc-epa/season";
-import { ftcTeam } from "@/lib/ftcscout";
+import { ftcTeam, ftcTeamLogo, type FtcTeamDetail } from "@/lib/ftc-first";
+import { ftcTeamBasic } from "@/lib/ftcscout";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { logoRequestHref, SMOOTH_LOGO_CLASS, submittedLogo } from "@/lib/submitted-logos";
 import { teamDescription } from "@/lib/teams/describe";
-import { ftcSeasonSummary } from "@/lib/teams/ftc-record";
+import { ftcTeamBest, ftcTeamRecord, type FtcBest } from "@/lib/teams/ftc-record";
 import { teamSummary } from "@/lib/teams/summary";
 import { dateRange, fmt, place, precise, spaced } from "@/lib/format";
 import { seasonIn, teamNumberIn } from "@/lib/address";
@@ -66,14 +67,10 @@ async function TeamContent({ params, searchParams }: Props) {
   const team = res.data;
   if (!team) notFound();
 
-  const seasons = [...new Set([current, ...team.activeSeasons])]
-    .filter((s) => s >= FTC_FIRST_SEASON && s <= current)
-    .sort((a, b) => b - a);
-  const qs = team.quickStats;
-  const events = [...team.events].sort((a, b) => a.event.start.localeCompare(b.event.start));
-  const eventByCode = new Map(team.events.map((e) => [e.eventCode, e.event]));
+  const { events } = team;
+  const eventByCode = new Map(events.map((e) => [e.code, e]));
   const sent = submittedLogo("ftc", number);
-  const logo = sent ?? team.avatar;
+  const logo = sent ?? (await attempt(ftcTeamLogo(number))).data;
   const sendLogo = logo ? null : logoRequestHref(CONTACT_EMAIL, number);
 
   const where = splitPlace(place(team.location.city, team.location.state, team.location.country));
@@ -83,7 +80,7 @@ async function TeamContent({ params, searchParams }: Props) {
       <Facts of={(site) => teamFacts(site, { program: "ftc", number, name: team.name, location: place(team.location.city, team.location.state, team.location.country), website: team.website })} />
       <header className="flex items-start gap-4">
         {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FTCScout's CDN, or one the team sent
+          // eslint-disable-next-line @next/next/no-img-element -- tiny avatar from FIRST's site, or one the team sent
           <img src={logo} alt={`FTC ${number} ${team.name} logo`} width={56} height={56} className={`h-14 w-14 rounded-lg bg-white/10 ${sent ? SMOOTH_LOGO_CLASS : "[image-rendering:pixelated]"}`} />
         ) : (
           <span title="No team logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-medium text-neutral-400">
@@ -128,55 +125,29 @@ async function TeamContent({ params, searchParams }: Props) {
         <StarButton program="ftc" number={number} />
       </header>
 
-      <nav className="flex flex-wrap gap-1.5">
-        {seasons.map((s) => (
-          <Link
-            key={s}
-            href={`/ftc/team/${number}?season=${s}`}
-            className={`tap rounded-md px-2.5 py-1 text-sm ${
-              s === season ? "bg-orange-500/20 text-orange-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"
-            }`}
-          >
-            {ftcSeasonLabel(s)}
-          </Link>
-        ))}
-      </nav>
+      <Suspense fallback={<SeasonNav number={number} season={season} seasons={[season]} />}>
+        <Seasons number={number} season={season} current={current} />
+      </Suspense>
 
       <Card title={`Season ${ftcSeasonLabel(season)} — ${season === current ? "Record, EPA and best OPR" : "Record and best OPR"} (non-penalty)`} action={<Link href="/about#which" className="text-xs text-sky-300 hover:underline">EPA or OPR?</Link>}>
-        {qs ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Suspense fallback={<RecordStat record={null} loading />}>
-              <SeasonRecord team={number} season={season} />
-            </Suspense>
-            <Stat label="Total npOPR" value={<Tinted tier={tierOfRank(qs.tot.rank, qs.count)} v={qs.tot.value}>{fmt(qs.tot.value)}</Tinted>} sub={`#${qs.tot.rank} of ${qs.count} worldwide`} />
-            <Stat label="Auto" value={<Tinted tier={tierOfRank(qs.auto.rank, qs.count)} v={qs.auto.value}>{fmt(qs.auto.value)}</Tinted>} sub={`#${qs.auto.rank}`} />
-            <Stat label="TeleOp" value={<Tinted tier={tierOfRank(qs.dc.rank, qs.count)} v={qs.dc.value}>{fmt(qs.dc.value)}</Tinted>} sub={`#${qs.dc.rank}`} />
-            <Stat label="Events" value={team.events.length} />
-            {season === current && (
-              <Suspense fallback={null}>
-                <SeasonEpa team={number} />
-              </Suspense>
-            )}
-            <div className="col-span-full pt-1">
-              <PercentileKey note="among all teams this season" />
-            </div>
-          </div>
-        ) : (
-          <Empty>No match data for this season yet.</Empty>
-        )}
+        <Suspense fallback={<Skeleton lines={3} />}>
+          <SeasonStats team={team} season={season} current={season === current} />
+        </Suspense>
       </Card>
 
       <Suspense fallback={null}>
-        <WinBanners team={number} events={events.map((e) => loadFtcEvent(season, e.eventCode))} />
+        <WinBanners team={number} events={events.map((e) => loadFtcEvent(season, e.code))} />
       </Suspense>
 
-      {qs && <HistoryCard program="ftc" team={number} season={season} seasonLabel={ftcSeasonLabel(season)} />}
+      <Suspense fallback={null}>
+        <History team={team} season={season} />
+      </Suspense>
 
       {events.length ? (
         <div className="space-y-4">
-          {events.map(({ eventCode, event }) => (
+          {events.map((event) => (
             <Suspense
-              key={eventCode}
+              key={event.code}
               fallback={
                 <section className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                   <p className="mb-3 font-bold text-neutral-300">{event.name}</p>
@@ -184,7 +155,7 @@ async function TeamContent({ params, searchParams }: Props) {
                 </section>
               }
             >
-              <FtcTeamEvent season={season} code={eventCode} team={number} name={event.name} start={event.start} end={event.end} ongoing={event.ongoing} type={event.type} />
+              <FtcTeamEvent season={season} code={event.code} team={number} name={event.name} start={event.start} end={event.end} type={event.type} />
             </Suspense>
           ))}
         </div>
@@ -211,11 +182,62 @@ async function TeamContent({ params, searchParams }: Props) {
   );
 }
 
-async function SeasonRecord({ team, season }: { team: number; season: number }) {
-  const { data } = await attempt(ftcSeasonSummary(team, season));
-  // Scrimmages don't count, but a team that has only played those would look like its record is missing.
-  if (data && !data.record && data.scrimmages) return <RecordStat record={data.scrimmages} note="Scrimmages only, unofficial" />;
-  return <RecordStat record={data?.record ?? null} />;
+function SeasonNav({ number, season, seasons }: { number: number; season: number; seasons: number[] }) {
+  return (
+    <nav className="flex flex-wrap gap-1.5">
+      {seasons.map((s) => (
+        <Link
+          key={s}
+          href={`/ftc/team/${number}?season=${s}`}
+          className={`tap rounded-md px-2.5 py-1 text-sm ${s === season ? "bg-orange-500/20 text-orange-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
+        >
+          {ftcSeasonLabel(s)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** The seasons a team played in. */
+async function Seasons({ number, season, current }: { number: number; season: number; current: number }) {
+  const played = (await attempt(ftcTeamBasic(number))).data?.seasons ?? [];
+  const seasons = [...new Set([current, season, ...played])].filter((s) => s >= FTC_FIRST_SEASON && s <= current).sort((a, b) => b - a);
+  return <SeasonNav number={number} season={season} seasons={seasons} />;
+}
+
+async function SeasonStats({ team, season, current }: { team: FtcTeamDetail; season: number; current: boolean }) {
+  const [record, best] = await Promise.all([attempt(ftcTeamRecord(team)), attempt(ftcTeamBest(team, season))]);
+  const r = record.data;
+  const b = best.data;
+  if (!b && !r?.record && !r?.scrimmages) return <Empty>No match data for this season yet.</Empty>;
+  const stat = (label: string, { value, rank }: FtcBest, sub: string) => (
+    <Stat label={label} value={rank === null ? fmt(value) : <Tinted tier={tierOfRank(rank, b!.count)} v={value}>{fmt(value)}</Tinted>} sub={rank === null ? undefined : `#${rank}${sub}`} />
+  );
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {/* Scrimmages don't count, but a team that has only played those would look like its record is missing. */}
+      {r && !r.record && r.scrimmages ? <RecordStat record={r.scrimmages} note="Scrimmages only, unofficial" /> : <RecordStat record={r?.record ?? null} />}
+      {b && stat("Total npOPR", b.total, ` of ${b.count} worldwide`)}
+      {b && stat("Auto", b.auto, "")}
+      {b && stat("TeleOp", b.teleop, "")}
+      <Stat label="Events" value={team.events.length} />
+      {current && (
+        <Suspense fallback={null}>
+          <SeasonEpa team={team.number} />
+        </Suspense>
+      )}
+      {b?.total.rank ? (
+        <div className="col-span-full pt-1">
+          <PercentileKey note="among all teams this season" />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+async function History({ team, season }: { team: FtcTeamDetail; season: number }) {
+  if (!(await attempt(ftcTeamBest(team, season))).data) return null;
+  return <HistoryCard program="ftc" team={team.number} season={season} seasonLabel={ftcSeasonLabel(season)} />;
 }
 
 /** Only the current season has EPA. */
@@ -240,7 +262,6 @@ async function FtcTeamEvent({
   name,
   start,
   end,
-  ongoing,
   type,
 }: {
   season: number;
@@ -249,7 +270,6 @@ async function FtcTeamEvent({
   name: string;
   start: string;
   end: string;
-  ongoing: boolean;
   type: string;
 }) {
   const res = await attempt(loadFtcEvent(season, code));
@@ -259,7 +279,6 @@ async function FtcTeamEvent({
         <Link href={`/ftc/event/${season}/${code}`} className="font-bold text-sky-300 hover:underline">
           {name}
         </Link>{" "}
-        {ongoing && <LiveBadge />}
         <p className="text-neutral-400">
           {dateRange(start, end)} · <EventTypeBadge kind={ftcEventKind(type, name)} full />
         </p>

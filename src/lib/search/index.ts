@@ -1,14 +1,15 @@
 import "server-only";
 import { frcEventKind, ftcEventKind } from "@/lib/events/kind";
 import { place } from "@/lib/format";
-import { ftcEvents, ftcSearchTeams } from "@/lib/ftcscout";
+import { ftcEvents } from "@/lib/ftc-first";
+import { ftcSearchTeams } from "@/lib/ftcscout";
 import { currentSeasons, FTC_FIRST_SEASON, ftcSeasonLabel } from "@/lib/seasons";
 import { tbaEvents, tbaSearchIndex } from "@/lib/tba";
 import type { Hit, HitPage, SearchList } from "./types";
 
 const PAGE = 20;
 
-/** Most FTC seasons to read for one page: each is a separate, large FTCScout list. */
+/** Most FTC seasons to read for one page: each is a separate, large list. */
 const SEASONS_PER_PAGE = 2;
 
 /** Event codes: exact, or a prefix of at least 3 characters ("ushi" finds every USHI… event). */

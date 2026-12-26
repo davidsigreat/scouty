@@ -6,7 +6,7 @@ import { tbaEventMatchExtras, type TbaMatchExtras } from "@/lib/tba";
 import { parseEventId } from "./format";
 import { notFound, seasonRange } from "./v1";
 
-/** FRC score splits and videos by match. FTC's splits come with the event, and FTCScout has no match videos. */
+/** FRC score splits and videos by match. FTC's splits come with the event, and FIRST lists no match videos. */
 export const loadMatchExtras = async (program: Program, id: string): Promise<TbaMatchExtras> => (program === "frc" ? tbaEventMatchExtras(id) : {});
 
 export async function loadEvent(program: Program, rawId: string) {

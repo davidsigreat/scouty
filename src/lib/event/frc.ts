@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
 import {
   hasTbaKey,
   MissingTbaKeyError,
@@ -260,7 +261,7 @@ async function cachedFrcEvent(key: string): Promise<NEvent | null> {
   return { ...result, preview: hasPreview(result, ev.year >= Number(today.slice(0, 4))) };
 }
 
-/** The key check happens outside the cache so the "add a TBA key" notice survives production builds. */
-export function loadFrcEvent(key: string): Promise<NEvent | null> {
-  return hasTbaKey() ? cachedFrcEvent(key) : Promise.reject(new MissingTbaKeyError());
-}
+/** Remembered while a page is being made. The key check happens outside the saved copy so the "add a TBA key" notice survives production builds. */
+export const loadFrcEvent = cache(
+  (key: string): Promise<NEvent | null> => (hasTbaKey() ? cachedFrcEvent(key) : Promise.reject(new MissingTbaKeyError())),
+);

@@ -27,9 +27,9 @@ test("no split without a breakdown, a score or known fields", () => {
 });
 
 test("FTC has a separate endgame only until 2023-24", () => {
-  const old = ftcParts(2022, { autoPoints: 37, dcPoints: 46, totalPointsNp: 102, totalPoints: 112 });
+  const old = ftcParts(2022, { auto: 37, teleop: 46, clean: 102, total: 112 });
   assert.deepEqual(old, { auto: 37, teleop: 46, endgame: 19, fouls: 10, other: 0 });
-  const now = ftcParts(2025, { autoPoints: 39, dcPoints: 92, totalPointsNp: 131, totalPoints: 166 });
+  const now = ftcParts(2025, { auto: 39, teleop: null, clean: 131, total: 166 });
   assert.deepEqual(now, { auto: 39, teleop: 92, endgame: null, fouls: 35, other: 0 });
   assert.equal(sum(old), 112);
   assert.equal(sum(now), 166);

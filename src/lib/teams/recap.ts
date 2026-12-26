@@ -3,10 +3,10 @@ import { allianceAward } from "@/lib/event/awards";
 import { loadFrcEvent } from "@/lib/event/frc";
 import { loadFtcEvent } from "@/lib/event/ftc";
 import { ftcEventKind } from "@/lib/events/kind";
-import { ftcTeam } from "@/lib/ftcscout";
+import { ftcTeam } from "@/lib/ftc-first";
 import { currentSeasons } from "@/lib/seasons";
 import { tbaTeamEvents } from "@/lib/tba";
-import { isOfficialFtc } from "./ftc-record";
+import { ftcTeamEvents, isOfficialFtc } from "./ftc-record";
 import { frcHistory } from "./history";
 import { bestEvent, countAwards, eventResult, type RecapEvent } from "./recap-pick";
 import { teamSummary } from "./summary";
@@ -24,15 +24,17 @@ export type Recap = {
   ongoing: boolean;
 };
 
+async function ftcOfficialEvents(number: number, season: number) {
+  const team = await ftcTeam(number, season);
+  return team ? (await ftcTeamEvents(team)).filter((e) => isOfficialFtc(e.event)) : [];
+}
+
 /** EPA before each match, or npOPR at each official event (scrimmages aren't a measure of growth). */
 async function statOverSeason(program: "frc" | "ftc", number: number, season: number): Promise<number[]> {
   const values =
     program === "frc"
       ? ((await frcHistory(number, season))?.points ?? []).map((p) => p.v.epa)
-      : ((await ftcTeam(number, season))?.events ?? [])
-          .filter((e) => isOfficialFtc(e.event))
-          .sort((a, b) => a.event.start.localeCompare(b.event.start))
-          .map((e) => e.stats?.opr?.totalPointsNp);
+      : (await ftcOfficialEvents(number, season)).map(({ loaded }) => loaded?.rankings.find((r) => r.team === number)?.values.npopr);
   return values.filter((v): v is number => typeof v === "number");
 }
 
@@ -49,8 +51,8 @@ export async function teamRecap(program: "frc" | "ftc", number: number, season: 
     program === "frc"
       ? (await tbaTeamEvents(number, season)).filter((e) => e.event_type >= 0 && e.event_type < 99).map((e) => ({ id: e.key, start: e.start_date }))
       : ((await ftcTeam(number, season))?.events ?? [])
-          .filter((e) => isOfficialFtc(e.event) && !ftcEventKind(e.event.type, e.event.name).noMatches)
-          .map((e) => ({ id: e.eventCode, start: e.event.start }));
+          .filter((e) => isOfficialFtc(e) && !ftcEventKind(e.type, e.name).noMatches)
+          .map((e) => ({ id: e.code, start: e.start }));
   const started = list.filter((e) => e.start.slice(0, 10) <= today);
   const loaded = await Promise.all(started.map((e) => (program === "frc" ? loadFrcEvent(e.id) : loadFtcEvent(season, e.id))));
   const events = loaded.flatMap((ev): RecapEvent[] => {

@@ -149,7 +149,7 @@ function Pair({ program, a, b, retry }: { program: Program; a: number; b: number
       )}
       <p className="text-xs text-neutral-500">
         Every season, newest first, with playoffs{program === "frc" ? " and offseason events" : ", scrimmages and offseason events"}. Matches from{" "}
-        {program === "frc" ? "The Blue Alliance" : "FTCScout, which starts in 2019"}.
+        {program === "frc" ? "The Blue Alliance" : "FIRST, from the 2019-20 season on"}.
       </p>
     </div>
   );

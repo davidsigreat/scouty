@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eventLife, ftcLife, isSettled, matchesLife, savesPages, seasonLife } from "./ftc-life.ts";
+import { eventLife, ftcLife, isSettled, matchesLife, seasonLife } from "./ftc-life.ts";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -80,12 +80,3 @@ test("an event is settled once late results can't come anymore", () => {
   assert.equal(isSettled("", at("2027-06-01T00:00:00Z")), false, "missing date");
 });
 
-test("saves pages of events that ended lately, once results settle", () => {
-  assert.equal(savesPages(event.end, at("2026-12-01T00:00:00Z")), false, "upcoming");
-  assert.equal(savesPages(event.end, at("2026-12-13T12:00:00Z")), false, "live");
-  assert.equal(savesPages(event.end, at("2026-12-15T23:59:00Z")), false, "late results");
-  assert.equal(savesPages(event.end, at("2026-12-16T00:00:00Z")), true, "over");
-  assert.equal(savesPages(event.end, at("2027-02-10T00:00:00Z")), true, "two months on");
-  assert.equal(savesPages(event.end, at("2027-02-12T00:00:00Z")), false, "old");
-  assert.equal(savesPages("", at("2026-12-20T00:00:00Z")), false, "missing date");
-});

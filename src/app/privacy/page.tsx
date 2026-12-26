@@ -80,15 +80,11 @@ export default function Page() {
             when one of those pages loads. See <Ext href="https://policies.google.com/privacy">Google&apos;s privacy policy</Ext>.
           </li>
           <li>
-            <b>FTCScout</b> hosts most FTC team logos, so your browser loads them from its servers (logos that teams emailed to us are
-            hosted here). See{" "}
-            <Ext href="https://ftcscout.org/privacy">FTCScout&apos;s privacy policy</Ext>.
+            <b>FIRST</b> hosts most FTC team logos, so your browser loads them from its servers (logos that teams emailed to us are
+            hosted here). See <Ext href="https://www.firstinspires.org/about/privacy-policy">FIRST&apos;s privacy policy</Ext>.
           </li>
         </ul>
-        <p>
-          If you search for something, the words you type may be sent from our server to FTCScout to find matching teams, without your IP
-          address.
-        </p>
+        <p>If you search for something, our server looks it up in its own lists. The words you type aren&apos;t sent to anyone else.</p>
       </Section>
 
       <Section title="Names of people">

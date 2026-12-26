@@ -62,7 +62,7 @@ export function SearchTabs({
             type="button"
             aria-pressed={view === v}
             onClick={() => show(v)}
-            className={`rounded-md px-4 py-2 text-sm font-medium ${
+            className={`fill-phone rounded-md px-4 py-2 text-sm font-medium ${
               view === v ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"
             }`}
           >

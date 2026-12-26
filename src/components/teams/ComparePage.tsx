@@ -35,7 +35,7 @@ export function ComparePage({
       <CompareTeams key={season.value} program={program} season={season.value} seasonLabel={season.label} teams={list}>
         <form className="flex items-end gap-2">
           {list.length > 0 && <input type="hidden" name="teams" value={list.join(",")} />}
-          <label className="flex flex-col gap-1 text-xs text-neutral-400">
+          <label className="flex flex-col gap-1 text-xs max-sm:min-w-0 max-sm:grow text-neutral-400">
             Season
             <select
               key={season.value}

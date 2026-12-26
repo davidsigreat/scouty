@@ -39,6 +39,15 @@ body {
   }
 }
 
+/* A button in a row of them: on phones they share the row's full width, so the row lines up with what's around it. */
+@utility fill-phone {
+  @media (width < 40rem) {
+    flex-grow: 1;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 /* A small text link: takes a finger's worth of space on touch screens without pushing its neighbors away. */
 @utility tap-text {
   @media (pointer: coarse) {

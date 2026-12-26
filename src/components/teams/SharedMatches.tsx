@@ -135,7 +135,7 @@ function Pair({ program, a, b, retry }: { program: Program; a: number; b: number
             aria-pressed={show === key}
             disabled={!count}
             onClick={() => setShow(key)}
-            className={`tap cursor-pointer rounded-md px-2.5 py-1 text-sm disabled:cursor-default disabled:opacity-50 ${show === key ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
+            className={`tap fill-phone cursor-pointer rounded-md px-2.5 py-1 text-sm disabled:cursor-default disabled:opacity-50 ${show === key ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
           >
             {label} ({count})
           </button>

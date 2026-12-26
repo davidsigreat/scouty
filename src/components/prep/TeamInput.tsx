@@ -76,7 +76,7 @@ export function TeamInput({
   };
 
   return (
-    <div className="peer relative w-24 shrink-0">
+    <div className="peer relative w-24 shrink-0 max-sm:w-full">
       <input
         value={value}
         onChange={(e) => {

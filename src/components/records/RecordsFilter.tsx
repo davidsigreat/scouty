@@ -10,7 +10,7 @@ export function RecordsFilter({ program, season, seasons }: { program: "frc" | "
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
-    <div className="flex items-end gap-3">
+    <div className="grid grid-cols-2 items-end gap-3 sm:flex">
       <Select label="Season" value={String(season)} onChange={(v) => start(() => router.push(recordsHref(program, Number(v)), { scroll: false }))}>
         {seasons.map((s) => (
           <option key={s.value} value={s.value}>

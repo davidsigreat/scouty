@@ -13,7 +13,7 @@ export function ShareImage({ image, file, hint }: { image: string; file: string;
       setNote("Couldn't copy. Copy it from the address bar instead.");
     }
   };
-  const button = "rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/15";
+  const button = "tap fill-phone rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/15";
   return (
     <div className="flex flex-wrap items-center gap-2">
       <a href={image} download={file} className={button}>
@@ -22,7 +22,7 @@ export function ShareImage({ image, file, hint }: { image: string; file: string;
       <button type="button" onClick={copy} className={button}>
         Copy link
       </button>
-      <span role="status" className="text-sm text-neutral-400">
+      <span role="status" className="text-sm text-neutral-400 max-sm:basis-full">
         {note || hint}
       </span>
     </div>

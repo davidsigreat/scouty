@@ -152,7 +152,7 @@ export default function Home() {
         <div className="mt-5">
           <SearchBox big />
         </div>
-        <nav aria-label="Tools" className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
+        <nav aria-label="Tools" className="mt-4 flex flex-wrap justify-center gap-2 text-sm max-sm:grid max-sm:grid-cols-2">
           {[
             ["/frc/match-prediction", "FRC match prediction"],
             ["/ftc/match-prediction", "FTC match prediction"],
@@ -160,7 +160,7 @@ export default function Home() {
             ["/ftc/compare", "Compare FTC teams"],
             ["/records", "Match records"],
           ].map(([href, label]) => (
-            <Link key={href} href={href} className="tap rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-neutral-200 hover:bg-white/10">
+            <Link key={href} href={href} className="tap fill-phone rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-neutral-200 hover:bg-white/10 max-sm:px-1.5 max-sm:last:col-span-2">
               {label}
             </Link>
           ))}

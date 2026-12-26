@@ -57,16 +57,17 @@ export function ColumnPicker({
   }, [stats, f]);
 
   return (
-    <div ref={box} className="relative">
+    // The menu opens leftward from the button's right edge, so the button has to end at the right of the toolbar.
+    <div ref={box} className="relative ml-auto max-sm:grow">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="rounded-md border border-white/15 bg-white/5 px-3 py-1.5 text-sm hover:bg-white/10"
+        className="whitespace-nowrap rounded-md bg-white/5 px-3 py-1.5 text-sm font-medium text-neutral-300 hover:bg-white/10 max-sm:w-full max-sm:px-1.5"
         aria-expanded={open}
       >
-        Columns <span className="text-neutral-400">({cols.length})</span> ▾
+        Columns <span className="text-neutral-400 max-[359px]:hidden">({cols.length})</span> ▾
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-2 flex max-h-[70dvh] w-80 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-lg border border-white/15 bg-neutral-900 shadow-xl">
+        <div className="absolute right-0 z-30 mt-2 flex max-h-[70dvh] w-80 flex-col max-sm:w-[calc(100vw-4rem-2px)] overflow-hidden rounded-lg border border-white/15 bg-neutral-900 shadow-xl">
           <div className="border-b border-white/10 p-3">
             <div className="mb-2 flex items-center justify-between text-xs uppercase tracking-wider text-neutral-400">
               <span>Shown, in order</span>

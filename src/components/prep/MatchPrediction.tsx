@@ -117,7 +117,7 @@ export function MatchPrediction({
                 const t = typeof d === "object" ? d : null;
                 return (
                   <li key={i} className="min-w-0 text-sm">
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className={`flex min-w-0 items-center gap-2 ${options ? "" : "max-sm:flex-wrap max-sm:gap-y-1"}`}>
                       {editable && options && (
                         <select
                           value={text[c][i]}
@@ -149,7 +149,7 @@ export function MatchPrediction({
                           }}
                         />
                       )}
-                      {id && (
+                      {id && (t || options || !editable) && (
                         <Link href={`/${program}/team/${teamNumberOf(id)}`} className={`hover:underline ${options ? "shrink-0" : "truncate"}`}>
                           {!editable && <span className="font-semibold text-neutral-50">{id} </span>}
                           <span className="text-neutral-300">{options ? "View" : t?.name || (editable && t ? "View team" : "")}</span>

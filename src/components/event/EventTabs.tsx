@@ -72,7 +72,7 @@ export function EventTabs({ basePath, tabs }: { basePath: string; tabs: EventTab
               <Link
                 key={v.label}
                 href={basePath + (v.path || qualsPath)}
-                className={`tap rounded-md px-2.5 py-1 text-sm ${
+                className={`tap fill-phone rounded-md px-2.5 py-1 text-sm ${
                   active ? "bg-white/15 text-white" : "bg-white/5 text-neutral-300 hover:bg-white/10"
                 }`}
               >

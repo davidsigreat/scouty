@@ -1,5 +1,5 @@
-import Link from "@/components/Link";
 import { MatchPrediction } from "@/components/prep/MatchPrediction";
+import { ProgramPicker } from "@/components/ProgramPicker";
 import { attempt, Card, DataError, ProgramBadge } from "@/components/ui";
 import { prepSeason } from "@/lib/prep/load";
 import { ALLIANCE_SIZE, parseAlliance } from "@/lib/prep/predict";
@@ -16,18 +16,9 @@ export async function PredictionPage({ program, red, blue }: { program: "frc" | 
         </div>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Match prediction</h1>
         <p className="text-sm text-neutral-400">Pick the teams in a match to see each alliance&apos;s strengths and chance to win. The address updates as you type, so you can share it.</p>
-        <nav className="mt-3 flex gap-1.5 text-sm">
-          {(["frc", "ftc"] as const).map((p) => (
-            <Link
-              key={p}
-              href={`/${p}/match-prediction`}
-              aria-current={p === program ? "page" : undefined}
-              className={`tap rounded-md px-2.5 py-1 ${p === program ? "bg-white/15 text-white" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
-            >
-              {p.toUpperCase()}
-            </Link>
-          ))}
-        </nav>
+        <div className="mt-3 flex">
+          <ProgramPicker value={program} hrefs={{ frc: "/frc/match-prediction", ftc: "/ftc/match-prediction" }} />
+        </div>
       </header>
       <Card>
         {res.error ? (

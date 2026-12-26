@@ -59,7 +59,7 @@ async function Content({ searchParams }: PageProps<"/worlds">) {
         <DataError error={res.error} />
       ) : !list ? null : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3">
             <Stat label={list.checked ? "Teams at Worlds" : "Teams with a spot"} value={teamsIn(groups)} />
             {openSpots > 0 && <Stat label="Spots still to be won" value={openSpots} sub={`at ${open.length} ${open.length === 1 ? "event" : "events"}`} />}
             {list.worlds && <Stat label={over ? "Worlds started" : "Worlds starts"} value={dateRange(list.worlds, list.worlds)} />}

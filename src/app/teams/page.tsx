@@ -99,7 +99,7 @@ async function ProgramTeams({ program, asked }: { program: "frc" | "ftc"; asked:
               districts={frc ? FRC_DISTRICTS : undefined}
               stateLabel={frc ? undefined : "State / region"}
             />
-            {frc && page.total !== null && <span className="text-sm text-neutral-400">{page.total.toLocaleString("en-US")} teams</span>}
+            {frc && page.total !== null && <span className="text-sm text-neutral-400 max-sm:py-2.5">{page.total.toLocaleString("en-US")} teams</span>}
           </div>
           {!region ? (
             <Empty>Pick a province to see Canadian teams.</Empty>

@@ -78,13 +78,13 @@ function Picker({ program, id, teams, source, stat }: { program: Program; id: st
   const full = us.length > PARTNERS[program];
   const total = us.every((t) => t.v.total !== null) ? us.reduce((n, t) => n + t.v.total!, 0) : null;
   const ranked = teams.some((t) => t.rank !== null);
-  const chip = "rounded-md px-2.5 py-1 text-sm";
+  const chip = "fill-phone rounded-md px-2.5 py-1 text-sm";
   const act = "rounded-md bg-white/10 px-2 py-1 text-xs hover:bg-white/20 disabled:opacity-40";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-neutral-400">
+        <label className="flex min-w-0 flex-col max-sm:grow gap-1 text-xs text-neutral-400">
           Your team
           <select
             value={board.us[0] ?? ""}
@@ -145,7 +145,7 @@ function Picker({ program, id, teams, source, stat }: { program: Program; id: st
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-sm text-neutral-400">Sort by</span>
+        <span className="text-sm text-neutral-400 max-sm:basis-full">Sort by</span>
         {([...(us.length ? [["fit", "Best fit"]] : []), ...cols.map(([k, l]) => [k, k === "total" ? "Overall" : l])] as [PickSort, string][]).map(([k, label]) => {
           const on = sort === k || (!us.length && sort === "fit" && k === "total");
           return (

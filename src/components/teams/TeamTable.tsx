@@ -171,9 +171,9 @@ export function TeamTable({
 
   return (
     <div className={sorting ? "opacity-60 transition-opacity" : ""}>
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm max-sm:gap-1.5">
         {catalog.breakdown.length > 0 && (
-          <div className="flex gap-1.5" role="group" aria-label="View">
+          <div className="flex gap-1.5 max-sm:grow-2" role="group" aria-label="View">
             {(["", "breakdown"] as const).map((v) => {
               const on = breakdown === (v === "breakdown");
               return (
@@ -182,7 +182,7 @@ export function TeamTable({
                   type="button"
                   aria-pressed={on}
                   onClick={() => changeView(v)}
-                  className={`rounded-md px-3 py-1.5 font-medium ${on ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
+                  className={`rounded-md px-3 py-1.5 font-medium max-sm:grow max-sm:px-1.5 ${on ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
                 >
                   {v === "breakdown" ? "Breakdown" : "Overview"}
                 </button>
@@ -190,9 +190,9 @@ export function TeamTable({
             })}
           </div>
         )}
-        <span className="flex-1" />
+        <span className="flex-1 max-sm:hidden" />
         {sortStat && !shownKeys.includes(sortKey) && (
-          <span className="text-neutral-400">
+          <span className="text-neutral-400 max-sm:order-last max-sm:mt-1 max-sm:basis-full">
             Sorted by <span className="text-neutral-200">{sortStat.label}</span> {q.asc ? "▲" : "▼"}
           </span>
         )}

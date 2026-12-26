@@ -99,7 +99,7 @@ async function TeamContent({ params, searchParams }: Props) {
             <BigFlags flags={where.flags} />
             <div className="min-w-0 flex-1 basis-40">
               <p className="text-neutral-400">{[where.text, team.rookieYear && `Rookie ${team.rookieYear}`].filter(Boolean).join(" · ")}</p>
-              {team.schoolName && <p className="text-sm text-neutral-500">{team.schoolName}</p>}
+              {team.schoolName && <p className="break-words text-sm text-neutral-500">{team.schoolName}</p>}
             </div>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-sm pointer-coarse:mt-0">
@@ -184,12 +184,12 @@ async function TeamContent({ params, searchParams }: Props) {
 
 function SeasonNav({ number, season, seasons }: { number: number; season: number; seasons: number[] }) {
   return (
-    <nav className="flex flex-wrap gap-1.5">
+    <nav className="flex flex-wrap gap-1.5 max-sm:grid max-sm:grid-cols-4">
       {seasons.map((s) => (
         <Link
           key={s}
           href={`/ftc/team/${number}?season=${s}`}
-          className={`tap rounded-md px-2.5 py-1 text-sm ${s === season ? "bg-orange-500/20 text-orange-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
+          className={`tap fill-phone rounded-md px-2.5 py-1 text-sm whitespace-nowrap max-sm:px-1 ${s === season ? "bg-orange-500/20 text-orange-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
         >
           {ftcSeasonLabel(s)}
         </Link>

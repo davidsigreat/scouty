@@ -127,7 +127,7 @@ export function HistoryChart({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs text-neutral-400">
+        <label className="flex flex-col gap-1 text-xs text-neutral-400 max-sm:w-full">
           Stat
           <select value={stat} onChange={(e) => setStat(e.target.value)} className={control}>
             {stats.map((s) => (
@@ -137,10 +137,10 @@ export function HistoryChart({
             ))}
           </select>
         </label>
-        <form onSubmit={add} className="flex items-end gap-2">
-          <label className="flex flex-col gap-1 text-xs text-neutral-400">
+        <form onSubmit={add} className="flex items-end gap-2 max-sm:w-full">
+          <label className="flex min-w-0 max-sm:grow flex-col gap-1 text-xs text-neutral-400">
             Compare with
-            <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="numeric" placeholder="Team number" className={`${control} w-32`} />
+            <input value={input} onChange={(e) => setInput(e.target.value)} inputMode="numeric" placeholder="Team number" className={`${control} w-32 max-sm:w-full`} />
           </label>
           <button type="submit" className="rounded-md bg-white/10 px-3 py-1.5 text-sm hover:bg-white/15">
             Add
@@ -158,7 +158,7 @@ export function HistoryChart({
           {teams.map(({ team, color }) => {
             const d = data[team];
             return (
-              <li key={team} className="flex items-center gap-2 rounded-md bg-white/5 py-1 pl-2 pr-1">
+              <li key={team} className="flex items-center gap-2 rounded-md bg-white/5 py-1 pl-2 pr-1 max-sm:w-full">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
                 <Link href={`/${program}/team/${team}?${program === "frc" ? "year" : "season"}=${season}`} className="hover:underline">
                   <span className="font-medium">{team}</span>{" "}
@@ -174,7 +174,7 @@ export function HistoryChart({
                   type="button"
                   onClick={() => change(slots.map((t) => (t === team ? null : t)))}
                   aria-label={`Remove team ${team}`}
-                  className="rounded px-1.5 text-neutral-500 hover:bg-white/10 hover:text-neutral-100"
+                  className="rounded px-1.5 text-neutral-500 hover:bg-white/10 hover:text-neutral-100 max-sm:ml-auto"
                 >
                   ✕
                 </button>

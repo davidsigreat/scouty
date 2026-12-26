@@ -64,7 +64,7 @@ export function RaceBar({ find, onFind, show, onShow, racing }: { find: string; 
         aria-label="Find a team"
         className="w-full rounded-md border border-white/10 bg-neutral-900 px-2.5 py-1.5 text-sm focus:border-sky-400 focus:outline-none sm:w-56"
       />
-      <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5 text-sm">
+      <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5 text-sm max-sm:grid max-sm:w-full max-sm:grid-cols-2">
         {(Object.keys(SHOW) as Show[])
           .filter((s) => racing || s === "all" || s === "in")
           .map((s) => (
@@ -73,7 +73,7 @@ export function RaceBar({ find, onFind, show, onShow, racing }: { find: string; 
               type="button"
               aria-pressed={show === s}
               onClick={() => onShow(s)}
-              className={`tap rounded-md px-2.5 py-1 ${show === s ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
+              className={`tap fill-phone rounded-md px-2.5 py-1 ${show === s ? "bg-sky-500/20 text-sky-200" : "bg-white/5 text-neutral-300 hover:bg-white/10"}`}
             >
               {SHOW[s]}
             </button>

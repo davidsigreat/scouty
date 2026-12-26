@@ -112,7 +112,7 @@ async function TeamContent({ params, searchParams }: Props) {
             <BigFlags flags={where.flags} />
             <div className="min-w-0 flex-1 basis-40">
               <p className="text-neutral-400">{[where.text, team.rookie_year && `Rookie ${team.rookie_year}`].filter(Boolean).join(" · ")}</p>
-              {team.school_name && <p className="text-sm text-neutral-500">{team.school_name}</p>}
+              {team.school_name && <p className="break-words text-sm text-neutral-500">{team.school_name}</p>}
             </div>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-sm pointer-coarse:mt-0">
@@ -157,12 +157,12 @@ async function TeamContent({ params, searchParams }: Props) {
       </header>
 
       {years.length > 0 && (
-        <nav className="flex flex-wrap gap-1.5">
+        <nav className="flex flex-wrap gap-1.5 max-sm:grid max-sm:grid-cols-6">
           {years.slice(0, 12).map((y) => (
             <Link
               key={y}
               href={`/frc/team/${number}?year=${y}`}
-              className={`tap rounded-md px-2.5 py-1 text-sm ${
+              className={`tap fill-phone rounded-md px-2.5 py-1 text-sm max-sm:px-1 ${
                 y === year
                   ? "bg-sky-500/20 text-sky-200"
                   : "bg-white/5 text-neutral-300 hover:bg-white/10"

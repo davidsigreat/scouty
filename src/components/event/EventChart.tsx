@@ -89,7 +89,7 @@ export function EventChart({ chart, program }: { chart: NChart; program: Program
   const sel = active !== null ? plot?.dots[active] : undefined;
   const href = (team: number | string) => `/${program}/team/${teamNumberOf(team)}`;
   const axisSelect = (name: string, value: string, set: (v: string) => void) => (
-    <label className="flex flex-col gap-1 text-xs text-neutral-400">
+    <label className="flex flex-col gap-1 text-xs text-neutral-400 max-sm:w-full">
       {name}
       <select
         value={value}
